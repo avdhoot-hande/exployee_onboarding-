@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="dev-mode" content="{{ dev_mode }}">
+  <script>
+    window.csrf_token = "{{ csrf_token }}";
+  </script>
+  <title data-i18n="pageTitle">Employee Onboarding</title>
+  <link rel="stylesheet" href="/assets/employee_onboarding/css/onboarding_portal.css">
+</head>
+<body class="onboarding-page-body">
+
+  <!-- Header -->
+  <header class="portal-header" role="banner">
+    <div class="portal-brand">
+      <span class="portal-logo" aria-hidden="true">🏢</span>
+      <span class="portal-brand-text" data-i18n="portalBrand">Sheetal Jewellery — Employee Onboarding</span>
+    </div>
+    <div class="portal-header-actions">
+      <span class="portal-lang-badge" id="currentLangBadge" aria-live="polite">English</span>
+      <button type="button" class="btn-text-sm" id="btnChangeLang" style="display: none;" onclick="showLanguageSelection()" data-i18n-aria="ariaChangeLang" data-i18n="btnChangeLang">Change Language</button>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="portal-container" id="mainContainer" role="main">
+
+    <!-- Stepper Progress Bar -->
+    <nav class="stepper-container" data-i18n-aria="ariaOnboardingProgress" aria-label="Onboarding Progress">
+      <div class="stepper-header">
+        <span id="stepTitle" class="step-title-text" aria-live="polite" data-i18n="step1">Step 1: Language Selection</span>
+        <span id="stepCounter" class="step-counter-text" aria-live="polite">1 of 5</span>
+      </div>
+      <div class="stepper-track" role="progressbar" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1" id="stepperProgressBar">
+        <div class="stepper-progress" id="stepperFill" style="width: 20%;"></div>
+      </div>
+    </nav>
+
+    <!-- Global Alert / Status Box -->
+    <div id="globalAlert" class="alert-banner" style="display: none;" role="alert">
+      <span id="globalAlertIcon">ℹ️</span>
+      <span id="globalAlertText"></span>
+      <button type="button" class="alert-close-btn" onclick="hideGlobalAlert()" data-i18n-aria="ariaCloseAlert" aria-label="Close alert">&times;</button>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- STAGE 1: LANGUAGE SELECTION                                   -->
+    <!-- ============================================================ -->
+    <section class="stage-card active" id="stageLanguage" aria-labelledby="langHeading">
+      <h1 class="stage-heading" id="langHeading" data-i18n="langHeading">Select Your Preferred Language</h1>
+      <p class="stage-subheading" id="langSubheading" data-i18n="langSubheading">
+        Please choose the language you are most comfortable with. Instructions, document guidance, and voice questions will adapt to your choice.
+      </p>
+
+      <div class="lang-grid" role="group" aria-label="Available Languages">
+        <button type="button" class="lang-btn" onclick="selectLanguage('mr', 'मराठी (Marathi)')" aria-label="मराठी Marathi">
+          <div class="lang-info">
+            <span class="lang-native">मराठी</span>
+            <span class="lang-latin">Marathi</span>
+          </div>
+          <span class="lang-arrow" aria-hidden="true">&rarr;</span>
+        </button>
+
+        <button type="button" class="lang-btn" onclick="selectLanguage('hi', 'हिन्दी (Hindi)')" aria-label="हिन्दी Hindi">
+          <div class="lang-info">
+            <span class="lang-native">हिन्दी</span>
+            <span class="lang-latin">Hindi</span>
+          </div>
+          <span class="lang-arrow" aria-hidden="true">&rarr;</span>
+        </button>
+
+        <button type="button" class="lang-btn" onclick="selectLanguage('en', 'English')" aria-label="English">
+          <div class="lang-info">
+            <span class="lang-native">English</span>
+            <span class="lang-latin">English</span>
+          </div>
+          <span class="lang-arrow" aria-hidden="true">&rarr;</span>
+        </button>
+
+        <button type="button" class="lang-btn" onclick="selectLanguage('gu', 'ગુજરાતી (Gujarati)')" aria-label="ગુજરાતી Gujarati">
+          <div class="lang-info">
+            <span class="lang-native">ગુજરાતી</span>
+            <span class="lang-latin">Gujarati</span>
+          </div>
+          <span class="lang-arrow" aria-hidden="true">&rarr;</span>
+        </button>
+
+        <button type="button" class="lang-btn" onclick="selectLanguage('bn', 'বাংলা (Bengali)')" aria-label="বাংলা Bengali">
+          <div class="lang-info">
+            <span class="lang-native">বাংলা</span>
+            <span class="lang-latin">Bengali</span>
+          </div>
+          <span class="lang-arrow" aria-hidden="true">&rarr;</span>
+        </button>
+      </div>
+
+      <div class="tts-capability-note" id="ttsCapabilityNote" style="display: none;" aria-live="polite">
+        <!-- Injected dynamically if browser lacks speech voice for chosen language -->
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- STAGE 2: MOBILE OTP SIGN IN                                   -->
+    <!-- ============================================================ -->
+    <section class="stage-card" id="stageAuth" aria-labelledby="authHeading">
+      <h1 class="stage-heading" id="authHeading" data-i18n="authHeading">Sign In with Mobile OTP</h1>
+      <p class="stage-subheading" id="authSubheading" data-i18n="authSubheading">
+        Enter your 10-digit mobile number. We will send a secure one-time verification code to establish your confidential onboarding session.
+      </p>
+
+      <div class="auth-card">
+        <!-- Phone Number Input Group -->
+        <div id="otpPhoneGroup">
+          <div class="form-group">
+            <label class="form-label" for="phoneInput" id="lblPhoneInput" data-i18n="lblPhoneInput">10-Digit Mobile Number</label>
+            <div class="input-with-prefix">
+              <span class="input-prefix" aria-hidden="true">+91</span>
+              <input type="tel" class="form-input form-input-lg" id="phoneInput" placeholder="9876543210" maxlength="10" inputmode="numeric" autocomplete="tel" aria-describedby="phoneHint" data-i18n-placeholder="phonePlaceholder">
+            </div>
+            <p class="form-hint" id="phoneHint" data-i18n="phoneHint">Enter Indian mobile number without leading zero or +91.</p>
+          </div>
+          <button type="button" class="btn-primary btn-lg" id="btnSendOtp" onclick="handleSendOtp()" data-i18n="btnSendOtp">
+            Send Verification Code &rarr;
+          </button>
+        </div>
+
+        <!-- Dev Mode OTP Display -->
+        <div id="devOtpBanner" class="dev-otp-banner" style="display: none;" role="status">
+          <span class="dev-otp-tag" data-i18n="tagDevMode">DEVELOPMENT MODE</span>
+          <span id="devOtpText" data-i18n-html="devOtpMessage">Development mode: use test OTP <strong>123456</strong>. No SMS will be sent.</span>
+        </div>
+
+        <!-- OTP Verification Input Group -->
+        <div id="otpCodeGroup" style="display: none;">
+          <div class="form-group">
+            <div style="display: flex; justify-content: space-between; align-items: baseline;">
+              <label class="form-label" for="otpInput" id="lblOtpInput" data-i18n="lblOtpInput">Enter 6-Digit Code</label>
+              <button type="button" class="btn-link-sm" onclick="handleEditPhone()" data-i18n-aria="ariaChangePhone" data-i18n="btnChangePhone">Change Phone</button>
+            </div>
+            <input type="text" class="form-input form-input-lg otp-field" id="otpInput" placeholder="• • • • • •" maxlength="6" inputmode="numeric" autocomplete="one-time-code" aria-describedby="otpHint" data-i18n-placeholder="otpPlaceholder">
+            <p class="form-hint" id="otpHint" data-i18n="otpHint">Code expires in 5 minutes. Never share this code with anyone.</p>
+          </div>
+
+          <div style="display: flex; gap: 12px; align-items: center; margin-top: 16px;">
+            <button type="button" class="btn-primary btn-lg" id="btnVerifyOtp" onclick="handleVerifyOtp()" style="flex: 1;" data-i18n="btnVerifyOtp">
+              Verify &amp; Continue &rarr;
+            </button>
+            <button type="button" class="btn-secondary btn-lg" id="btnResendOtp" onclick="handleResendOtp()" style="flex: 0 0 auto;" data-i18n="btnResendOtp">
+              Resend Code
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- DigiLocker (Deferred notice) -->
+      <div class="digilocker-card-disabled" aria-disabled="true">
+        <div class="digilocker-header">
+          <span class="digilocker-title" data-i18n="digilockerTitle">🔒 DigiLocker Verification</span>
+          <span class="badge-coming-soon" data-i18n="badgeComingSoon">Available in Phase 2</span>
+        </div>
+        <p class="digilocker-desc" data-i18n="digilockerDesc">
+          Direct government credential verification via DigiLocker will be enabled once production API credentials are authorized. Mobile OTP is required for Phase 1.
+        </p>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- STAGE 3: DOCUMENT INTAKE (DOCUMENT-FIRST)                     -->
+    <!-- ============================================================ -->
+    <section class="stage-card" id="stageDocuments" aria-labelledby="docHeading">
+      <h1 class="stage-heading" id="docHeading" data-i18n="docHeading">Identity Document Intake</h1>
+      <p class="stage-subheading" id="docSubheading" data-i18n="docSubheading">
+        Please upload or photograph your identity documents. Our automated OCR system will extract your details to save you from manual typing.
+      </p>
+
+      <div class="document-intake-disclaimer" role="note">
+        <span aria-hidden="true">💡</span>
+        <span><strong data-i18n="docTipPrefix">Tip:</strong> <span data-i18n="docTip">Position documents flat, avoid flash glare, and ensure all corners and text are sharp and readable.</span></span>
+      </div>
+
+      <!-- DOCUMENT CARD 1: AADHAAR CARD -->
+      <article class="doc-card" id="cardAadhaar" aria-labelledby="titleAadhaar">
+        <div class="doc-card-header">
+          <div class="doc-card-title-group">
+            <span class="doc-card-icon" aria-hidden="true">🪪</span>
+            <div>
+              <h2 class="doc-card-title" id="titleAadhaar"><span data-i18n="titleAadhaar">Aadhaar Card</span> <span class="required-asterisk" aria-hidden="true">*</span></h2>
+              <p class="doc-card-desc" id="descAadhaar" data-i18n="descAadhaar">Front side showing your photo, name, date of birth, gender, and Aadhaar number.</p>
+            </div>
+          </div>
+          <span class="status-badge badge-pending" id="badgeAadhaar" data-i18n="badgeNotUploaded">Not Uploaded</span>
+        </div>
+
+        <div class="doc-card-body">
+          <!-- Guidance -->
+          <div class="doc-format-guidance">
+            <span id="guideAcceptedAadhaar" data-i18n-html="docAcceptedFormats">Accepted: <strong>JPG, PNG, PDF</strong></span>
+            <span id="guideMaxSizeAadhaar" data-i18n="docMaxSize">Max Size: 15 MB</span>
+          </div>
+
+          <!-- Controls: Upload & Camera -->
+          <div class="doc-action-row" id="actionsAadhaar">
+            <button type="button" class="btn-action" id="btnUploadAadhaar" onclick="triggerFileInput('Aadhaar')" data-i18n-aria="ariaUploadAadhaar" aria-label="Upload Aadhaar file from device">
+              <span aria-hidden="true">📁</span> <span data-i18n="btnUploadFileText">Upload File</span>
+            </button>
+            <button type="button" class="btn-action" id="btnCameraAadhaar" onclick="openCameraModal('Aadhaar')" data-i18n-aria="ariaCameraAadhaar" aria-label="Take Aadhaar photo with camera">
+              <span aria-hidden="true">📷</span> <span data-i18n="btnTakePhotoText">Take Photo</span>
+            </button>
+            <input type="file" id="fileInputAadhaar" style="display: none;" accept="image/jpeg,image/png,application/pdf" onchange="onFileSelected('Aadhaar', this)">
+          </div>
+
+          <!-- Upload & Processing Progress Bar -->
+          <div class="doc-progress-container" id="progressAadhaar" style="display: none;" aria-live="polite">
+            <div class="doc-progress-spinner" aria-hidden="true"></div>
+            <span class="doc-progress-text" id="progressTextAadhaar" data-i18n="progressUploading">Uploading &amp; analyzing document...</span>
+          </div>
+
+          <!-- Extraction Results Box -->
+          <div class="doc-results-box" id="resultsAadhaar" style="display: none;" aria-live="polite">
+            <h3 class="results-heading" data-i18n="resultsHeading">Extracted Information</h3>
+            <p class="results-subtext" data-i18n="resultsSubtext">Please review carefully. A checksum or extraction match is not legal proof of identity.</p>
+            <div class="extracted-fields-grid" id="fieldsAadhaar"></div>
+
+            <div class="doc-confirmation-actions" id="confirmActionsAadhaar">
+              <button type="button" class="btn-primary" id="btnConfirmAadhaar" onclick="confirmDocument('Aadhaar')" data-i18n="btnConfirmDetails">
+                &check; Confirm These Details
+              </button>
+              <button type="button" class="btn-secondary" id="btnEditAadhaar" onclick="openManualCorrection('Aadhaar')" data-i18n="btnEditValues">
+                ✏️ Edit Values
+              </button>
+              <button type="button" class="btn-secondary" id="btnRetryAadhaar" onclick="retryDocument('Aadhaar')" data-i18n="btnReupload">
+                🔄 Re-upload / Retake
+              </button>
+            </div>
+          </div>
+
+          <!-- Failure / Retry Box -->
+          <div class="doc-error-box" id="errorAadhaar" style="display: none;" role="alert">
+            <span class="doc-error-icon" aria-hidden="true">⚠️</span>
+            <div class="doc-error-content">
+              <strong id="errorTitleAadhaar" data-i18n="errorTitleExtraction">Extraction Incomplete</strong>
+              <p id="errorMsgAadhaar"></p>
+              <div style="margin-top: 10px; display: flex; gap: 8px;">
+                <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('Aadhaar')" data-i18n="btnTryAgain">Try Again</button>
+                <button type="button" class="btn-link-sm" onclick="openManualCorrection('Aadhaar')" data-i18n="btnEnterManually">Enter Manually</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- DOCUMENT CARD 2: PAN CARD -->
+      <article class="doc-card" id="cardPAN" aria-labelledby="titlePAN" style="margin-top: 20px;">
+        <div class="doc-card-header">
+          <div class="doc-card-title-group">
+            <span class="doc-card-icon" aria-hidden="true">📄</span>
+            <div>
+              <h2 class="doc-card-title" id="titlePAN"><span data-i18n="titlePAN">Income Tax PAN Card</span> <span class="required-asterisk" aria-hidden="true">*</span></h2>
+              <p class="doc-card-desc" id="descPAN" data-i18n="descPAN">Clear image showing your 10-character alphanumeric PAN number and name.</p>
+            </div>
+          </div>
+          <span class="status-badge badge-pending" id="badgePAN" data-i18n="badgeNotUploaded">Not Uploaded</span>
+        </div>
+
+        <div class="doc-card-body">
+          <div class="doc-format-guidance">
+            <span id="guideAcceptedPAN" data-i18n-html="docAcceptedFormats">Accepted: <strong>JPG, PNG, PDF</strong></span>
+            <span id="guideMaxSizePAN" data-i18n="docMaxSize">Max Size: 15 MB</span>
+          </div>
+
+          <div class="doc-action-row" id="actionsPAN">
+            <button type="button" class="btn-action" id="btnUploadPAN" onclick="triggerFileInput('PAN')" data-i18n-aria="ariaUploadPAN" aria-label="Upload PAN file from device">
+              <span aria-hidden="true">📁</span> <span data-i18n="btnUploadFileText">Upload File</span>
+            </button>
+            <button type="button" class="btn-action" id="btnCameraPAN" onclick="openCameraModal('PAN')" data-i18n-aria="ariaCameraPAN" aria-label="Take PAN photo with camera">
+              <span aria-hidden="true">📷</span> <span data-i18n="btnTakePhotoText">Take Photo</span>
+            </button>
+            <input type="file" id="fileInputPAN" style="display: none;" accept="image/jpeg,image/png,application/pdf" onchange="onFileSelected('PAN', this)">
+          </div>
+
+          <!-- Progress -->
+          <div class="doc-progress-container" id="progressPAN" style="display: none;" aria-live="polite">
+            <div class="doc-progress-spinner" aria-hidden="true"></div>
+            <span class="doc-progress-text" id="progressTextPAN" data-i18n="progressUploading">Uploading &amp; analyzing document...</span>
+          </div>
+
+          <!-- Extraction Results Box -->
+          <div class="doc-results-box" id="resultsPAN" style="display: none;" aria-live="polite">
+            <h3 class="results-heading" data-i18n="resultsHeading">Extracted Information</h3>
+            <p class="results-subtext" data-i18n="resultsSubtextPAN">Please verify that all characters match your physical card.</p>
+            <div class="extracted-fields-grid" id="fieldsPAN"></div>
+
+            <div class="doc-confirmation-actions" id="confirmActionsPAN">
+              <button type="button" class="btn-primary" id="btnConfirmPAN" onclick="confirmDocument('PAN')" data-i18n="btnConfirmDetails">
+                &check; Confirm These Details
+              </button>
+              <button type="button" class="btn-secondary" id="btnEditPAN" onclick="openManualCorrection('PAN')" data-i18n="btnEditValues">
+                ✏️ Edit Values
+              </button>
+              <button type="button" class="btn-secondary" id="btnRetryPAN" onclick="retryDocument('PAN')" data-i18n="btnReupload">
+                🔄 Re-upload / Retake
+              </button>
+            </div>
+          </div>
+
+          <!-- Failure / Retry Box -->
+          <div class="doc-error-box" id="errorPAN" style="display: none;" role="alert">
+            <span class="doc-error-icon" aria-hidden="true">⚠️</span>
+            <div class="doc-error-content">
+              <strong id="errorTitlePAN" data-i18n="errorTitleExtraction">Extraction Incomplete</strong>
+              <p id="errorMsgPAN"></p>
+              <div style="margin-top: 10px; display: flex; gap: 8px;">
+                <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PAN')" data-i18n="btnTryAgain">Try Again</button>
+                <button type="button" class="btn-link-sm" onclick="openManualCorrection('PAN')" data-i18n="btnEnterManually">Enter Manually</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Advance Button -->
+      <div class="stage-footer-actions">
+        <button type="button" class="btn-primary btn-lg" id="btnContinueToQuestions" onclick="proceedToQuestions()" disabled data-i18n="btnContinueToQuestions">
+          Continue to Questionnaire &rarr;
+        </button>
+        <p class="stage-footer-note" id="docCompletionHint" data-i18n="docCompletionHint">Both Aadhaar and PAN documents must be confirmed before proceeding.</p>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- STAGE 4: VOICE-GUIDED QUESTIONNAIRE                           -->
+    <!-- ============================================================ -->
+    <section class="stage-card" id="stageQuestionnaire" aria-labelledby="questionHeading">
+      <div class="question-header-row">
+        <h1 class="stage-heading" id="questionHeading" style="margin-bottom: 0;" data-i18n="questionHeading">Missing Information</h1>
+        <span class="question-counter-badge" id="questionCounterBadge">1 of 1</span>
+      </div>
+      <p class="stage-subheading" data-i18n="questionSubheading">
+        We only ask for information not found on your identity documents. You can speak into your microphone or type your answer.
+      </p>
+
+      <!-- Active Question Box -->
+      <div class="active-question-card">
+        <div class="question-audio-controls">
+          <button type="button" class="btn-audio-speak" id="btnRepeatQuestion" onclick="speakCurrentQuestion()" data-i18n-aria="ariaRepeatQuestion" aria-label="Listen to question aloud">
+            <span aria-hidden="true">🔊</span> <span id="lblRepeatQuestion" data-i18n="lblRepeatQuestion">Repeat Question</span>
+          </button>
+          <span class="voice-status-indicator" id="voiceStatusIndicator" aria-live="polite"></span>
+        </div>
+
+        <div class="question-prompt-text" id="questionPromptText" aria-live="polite" data-i18n="loadingQuestion">Loading question...</div>
+
+        <!-- Conversational Response Controls -->
+        <div class="response-controls-container">
+          <div class="voice-mic-wrapper">
+            <button type="button" class="mic-button" id="btnMic" onclick="toggleSpeechRecognition()" data-i18n-aria="ariaMicButton" aria-label="Start voice input" aria-pressed="false">
+              <span class="mic-icon" aria-hidden="true">🎤</span>
+            </button>
+            <span class="mic-status-label" id="micStatusLabel" aria-live="polite" data-i18n="micTapToSpeak">Tap mic to speak</span>
+          </div>
+
+          <!-- Answer Input with Typing Fallback -->
+          <div class="answer-input-wrapper">
+            <label for="questionAnswerInput" class="visually-hidden" data-i18n="lblYourAnswer">Your Answer</label>
+            <input type="text" class="form-input form-input-lg" id="questionAnswerInput" placeholder="Speak into mic or type answer here..." autocomplete="off" data-i18n-placeholder="answerPlaceholder">
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation buttons -->
+      <div class="questionnaire-nav-row">
+        <button type="button" class="btn-secondary btn-lg" id="btnPrevQuestion" onclick="previousQuestion()" style="visibility: hidden;" data-i18n="btnPrev">
+          &larr; Back
+        </button>
+        <button type="button" class="btn-primary btn-lg" id="btnNextQuestion" onclick="nextQuestion()" data-i18n="btnNext">
+          Next &rarr;
+        </button>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- STAGE 5: FINAL REVIEW & SUBMIT                                -->
+    <!-- ============================================================ -->
+    <section class="stage-card" id="stageReview" aria-labelledby="reviewHeading">
+      <h1 class="stage-heading" id="reviewHeading" data-i18n="reviewHeading">Review Your Application</h1>
+      <p class="stage-subheading" data-i18n="reviewSubheading">
+        Please verify that your identity details and answered questions are correct before final submission.
+      </p>
+
+      <div class="review-sections-container" id="reviewContainer">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <div class="stage-footer-actions">
+        <button type="button" class="btn-primary btn-lg" id="btnFinalSubmit" onclick="handleFinalSubmit()" data-i18n="btnFinalSubmit">
+          &check; Submit Application
+        </button>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- STAGE 6: SUBMISSION SUCCESS                                   -->
+    <!-- ============================================================ -->
+    <section class="stage-card" id="stageSuccess" aria-labelledby="successHeading">
+      <div class="success-card-content">
+        <span class="success-icon" aria-hidden="true">🎉</span>
+        <h1 class="stage-heading" id="successHeading" data-i18n="successHeading">Onboarding Application Submitted!</h1>
+        <p class="stage-subheading" data-i18n="successSubheading">
+          Your onboarding records have been securely created in our HR database.
+        </p>
+
+        <div class="employee-id-badge" role="region" aria-label="Assigned Employee ID">
+          <span class="emp-id-label" data-i18n="empIdLabel">Application Reference:</span>
+          <span class="emp-id-value" id="successEmployeeId">EMP-XXXXX</span>
+        </div>
+
+        <p class="success-note" data-i18n="successNote">
+          Please retain your reference number. Our HR team will reach out for physical document verification on your joining date.
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============================================================ -->
+  <!-- CAMERA CAPTURE MODAL                                         -->
+  <!-- ============================================================ -->
+  <div class="portal-modal-backdrop" id="cameraModal" role="dialog" aria-modal="true" aria-labelledby="cameraModalTitle" style="display: none;">
+    <div class="portal-modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="cameraModalTitle" data-i18n="cameraModalTitle">Capture Document Photo</h3>
+        <button type="button" class="modal-close-btn" onclick="closeCameraModal()" data-i18n-aria="ariaCloseCamera" aria-label="Close camera">&times;</button>
+      </div>
+
+      <div class="camera-body">
+        <!-- Live Video Viewfinder -->
+        <div class="camera-viewport-container" id="cameraViewport">
+          <video id="cameraVideo" autoplay playsinline aria-label="Camera live preview"></video>
+          <div class="camera-guidance-overlay" aria-hidden="true">
+            <div class="document-target-box"></div>
+            <span class="camera-overlay-text" data-i18n="cameraOverlayText">Position document within the frame</span>
+          </div>
+        </div>
+
+        <!-- Captured Image Preview (Shown after capture) -->
+        <div class="camera-preview-container" id="cameraSnapshotContainer" style="display: none;">
+          <img id="cameraSnapshotImg" alt="Captured document preview">
+        </div>
+
+        <!-- Hidden Canvas for Rasterization -->
+        <canvas id="cameraCanvas" style="display: none;"></canvas>
+
+        <!-- Error Feedback in Camera View -->
+        <div id="cameraErrorBox" class="alert-banner alert-danger" style="display: none;" role="alert">
+          <span id="cameraErrorText" data-i18n="cameraErrorText">Could not access camera.</span>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <!-- Live Viewfinder Controls -->
+        <div id="cameraLiveControls" style="display: flex; gap: 10px; width: 100%; justify-content: center;">
+          <button type="button" class="btn-primary btn-lg" id="btnSnapPhoto" onclick="captureSnapshot()" data-i18n="btnSnapPhoto">
+            📸 Capture Photo
+          </button>
+          <button type="button" class="btn-secondary" onclick="closeCameraModal()" data-i18n="btnCancel">Cancel</button>
+        </div>
+
+        <!-- Snapshot Review Controls -->
+        <div id="cameraReviewControls" style="display: none; gap: 10px; width: 100%; justify-content: center;">
+          <button type="button" class="btn-secondary" onclick="retakeSnapshot()" data-i18n="btnRetake">🔄 Retake</button>
+          <button type="button" class="btn-primary btn-lg" onclick="useCapturedSnapshot()" data-i18n="btnUseSnapshot">Use This Photo &rarr;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- MANUAL / CORRECTION MODAL                                    -->
+  <!-- ============================================================ -->
+  <div class="portal-modal-backdrop" id="manualEditModal" role="dialog" aria-modal="true" aria-labelledby="manualModalTitle" style="display: none;">
+    <div class="portal-modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="manualModalTitle" data-i18n="manualModalTitle">Edit Extracted Details</h3>
+        <button type="button" class="modal-close-btn" onclick="closeManualModal()" data-i18n-aria="ariaCloseModal" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="modal-body" id="manualFormFields">
+        <!-- Injected dynamically based on PAN vs Aadhaar -->
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-primary" onclick="saveManualCorrection()" data-i18n="btnSaveConfirm">Save &amp; Confirm</button>
+        <button type="button" class="btn-secondary" onclick="closeManualModal()" data-i18n="btnCancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- DISCREPANCY RESOLUTION MODAL                                 -->
+  <!-- ============================================================ -->
+  <div class="portal-modal-backdrop" id="discrepancyModal" role="dialog" aria-modal="true" aria-labelledby="discrepancyModalTitle" style="display: none;">
+    <div class="portal-modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="discrepancyModalTitle" style="color: var(--danger-color);" data-i18n="discrepancyTitle">⚠️ Difference Detected</h3>
+      </div>
+
+      <div class="modal-body">
+        <p class="modal-desc" data-i18n="discrepancyDesc">
+          Your spoken/typed response differs from what was found on your verified document. Which value would you like us to record?
+        </p>
+
+        <div class="discrepancy-choices-grid">
+          <button type="button" class="discrepancy-card-btn" onclick="resolveDiscrepancy('document')">
+            <span class="disc-label" data-i18n="discrepancyDocLabel">DOCUMENT VALUE:</span>
+            <span class="disc-val" id="discDocVal"></span>
+          </button>
+          <button type="button" class="discrepancy-card-btn" onclick="resolveDiscrepancy('candidate')">
+            <span class="disc-label" data-i18n="discrepancyCandidateLabel">YOUR SPOKEN/ENTERED VALUE:</span>
+            <span class="disc-val" id="discCandidateVal"></span>
+          </button>
+        </div>
+
+        <div class="form-group" style="margin-top: 16px;">
+          <label class="form-label" for="discReasonInput" data-i18n="discrepancyReasonLabel">Reason for Difference (Optional):</label>
+          <input type="text" class="form-input" id="discReasonInput" placeholder="e.g. Typo in old identity card" data-i18n-placeholder="discrepancyReasonPlaceholder">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/assets/employee_onboarding/js/onboarding_portal.js"></script>
+</body>
+</html>

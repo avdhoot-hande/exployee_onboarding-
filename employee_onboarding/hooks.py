@@ -296,6 +296,11 @@ export_python_type_annotations = True
 # Require all whitelisted methods to have type annotations
 require_type_annotated_api_methods = True
 
+update_website_context = [
+	"employee_onboarding.api.onboarding.update_website_context"
+]
+
+
 # default_log_clearing_doctypes = {
 # 	"Logging DocType Name": 30  # days to retain logs
 # }

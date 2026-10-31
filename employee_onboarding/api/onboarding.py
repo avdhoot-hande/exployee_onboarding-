@@ -1,0 +1,644 @@
+# Copyright (c) 2026, Avdhoot Hande and contributors
+# For license information, please see license.txt
+
+import json
+import re
+import frappe
+from frappe import _
+from employee_onboarding.api.auth import get_authenticated_session
+from employee_onboarding.api.ocr import mask_aadhaar_number, validate_verhoeff
+
+
+def populate_name_fields(doc, raw_full_name: str):
+	"""
+	Non-destructive candidate name mapping:
+	Preserves the exact candidate confirmed string in candidate_name,
+	while populating legacy first_name and optional last_name for report compatibility.
+	"""
+	cleaned = " ".join((raw_full_name or "").strip().split())
+	if not cleaned:
+		return
+
+	doc.candidate_name = cleaned
+	tokens = cleaned.split(" ")
+
+	if len(tokens) == 1:
+		doc.first_name = tokens[0]
+		doc.last_name = None
+	elif len(tokens) == 2:
+		doc.first_name = tokens[0]
+		doc.last_name = tokens[1]
+	else:
+		# Preserve compound names: first 2 tokens as first_name, remainder as last_name
+		doc.first_name = f"{tokens[0]} {tokens[1]}"
+		doc.last_name = " ".join(tokens[2:])
+
+
+@frappe.whitelist(allow_guest=True)
+def get_onboarding_context() -> dict:
+	"""
+	Returns the authenticated candidate's current draft profile,
+	language preference, and list of attached documents with extraction statuses.
+	"""
+	frappe.local.flags.ignore_csrf = True
+	session = get_authenticated_session()
+	draft = frappe.get_doc("employee_details", session["draft_name"])
+
+	documents = []
+	for d in draft.document:
+		doc_id_val = d.doc_id
+		doc_ext = json.loads(d.extracted_data) if d.extracted_data else {}
+		if (d.type or "").strip().lower() == "aadhaar":
+			if doc_id_val:
+				doc_id_val = mask_aadhaar_number(doc_id_val)
+			if "aadhaar_full" in doc_ext:
+				doc_ext["aadhaar_full"] = mask_aadhaar_number(doc_ext["aadhaar_full"])
+			if "aadhaar_id" in doc_ext:
+				doc_ext["aadhaar_id"] = mask_aadhaar_number(doc_ext["aadhaar_id"])
+
+		documents.append({
+			"type": d.type,
+			"extraction_status": d.extraction_status,
+			"doc_id": doc_id_val,
+			"retry_count": d.retry_count,
+			"is_manually_entered": d.is_manually_entered,
+			"extracted_data": doc_ext,
+		})
+
+	# Mask Aadhaar number for unauthorized client/portal views
+	aadhaar_display = draft.aadhaar_number
+	if aadhaar_display:
+		aadhaar_display = mask_aadhaar_number(aadhaar_display)
+
+	return {
+		"success": True,
+		"draft_name": draft.name,
+		"candidate_name": draft.candidate_name,
+		"first_name": draft.first_name,
+		"last_name": draft.last_name,
+		"full_name": draft.full_name,
+		"phone_no": draft.phone_no,
+		"selected_language": draft.selected_language or "en",
+		"pan_number": draft.pan_number,
+		"aadhaar_number": aadhaar_display,
+		"date_of_birth": str(draft.date_of_birth) if draft.date_of_birth else None,
+		"gender": draft.gender,
+		"address": draft.address,
+		"city": draft.city,
+		"state": draft.state,
+		"zip_code": draft.zip_code,
+		"email_id": draft.email_id,
+		"emergency_contact": draft.emergency_contact,
+		"emp_detail_status": draft.emp_detail_status,
+		"has_discrepancies": draft.has_discrepancies,
+		"discrepancies": json.loads(draft.discrepancies_json) if draft.discrepancies_json else [],
+		"documents": documents,
+	}
+
+
+DEFAULT_ONBOARDING_QUESTIONS = [
+	{
+		"field_name": "full_name",
+		"sequence": 1,
+		"question": "What is your full name?",
+		"question_hi": "आपका पूरा नाम क्या है?",
+		"question_mr": "तुमचे पूर्ण नाव काय आहे?",
+		"question_gu": "તમારું પૂરું નામ શું છે?",
+		"question_bn": "আপনার পুরো নাম কি?",
+		"answer_type": "Data",
+		"input_mode": "Type or Voice",
+		"required": 1,
+		"skip_if_value_exists": 1,
+	},
+	{
+		"field_name": "date_of_birth",
+		"sequence": 2,
+		"question": "What is your date of birth?",
+		"question_hi": "आपकी जन्म तिथि क्या है?",
+		"question_mr": "तुमची जन्मतारीख काय आहे?",
+		"question_gu": "તમારી જન્મતારીખ શું છે?",
+		"question_bn": "আপনার জন্মতারিখ কি?",
+		"answer_type": "Date",
+		"input_mode": "Type or Voice",
+		"required": 1,
+		"skip_if_value_exists": 1,
+	},
+	{
+		"field_name": "gender",
+		"sequence": 3,
+		"question": "What is your gender?",
+		"question_hi": "आपका लिंग क्या है?",
+		"question_mr": "तुमचे लिंग काय आहे?",
+		"question_gu": "તમારું લિંગ શું છે?",
+		"question_bn": "আপনার লিঙ্গ কি?",
+		"answer_type": "Select",
+		"options": "Male\nFemale\nOther",
+		"input_mode": "Type or Voice",
+		"required": 1,
+		"skip_if_value_exists": 1,
+	},
+	{
+		"field_name": "aadhaar_document",
+		"sequence": 4,
+		"question": "Upload a photo of your Aadhaar card.",
+		"question_hi": "अपने आधार कार्ड की फोटो अपलोड करें।",
+		"question_mr": "तुमच्या आधार कार्डचा फोटो अपलोड करा.",
+		"question_gu": "તમારા આધાર કાર્ડનો ફોટો અપલોડ કરો.",
+		"question_bn": "আপনার আধার কার্ডের ছবি আপলোড করুন।",
+		"answer_type": "Data",
+		"input_mode": "Document Upload",
+		"document_type": "Aadhaar",
+		"required": 1,
+		"skip_if_value_exists": 1,
+	},
+	{
+		"field_name": "address",
+		"sequence": 5,
+		"question": "What is your current residential address?",
+		"question_hi": "आपका वर्तमान आवासीय पता क्या है?",
+		"question_mr": "तुमचा सध्याचा राहता पत्ता काय आहे?",
+		"question_gu": "તમારું વર્તમાન રહેણાંક સરનામું શું છે?",
+		"question_bn": "আপনার বর্তমান আবাসিক ঠিকানা কি?",
+		"answer_type": "Data",
+		"input_mode": "Type or Voice",
+		"required": 1,
+		"skip_if_value_exists": 1,
+	},
+	{
+		"field_name": "city",
+		"sequence": 6,
+		"question": "Which city do you reside in?",
+		"question_hi": "आप किस शहर में रहते हैं?",
+		"question_mr": "तुम्ही कोणत्या शहरात राहता?",
+		"question_gu": "તમે કયા શહેરમાં રહો છો?",
+		"question_bn": "আপনি কোন শহরে বসবাস করেন?",
+		"answer_type": "Data",
+		"input_mode": "Type or Voice",
+		"required": 1,
+		"skip_if_value_exists": 1,
+	},
+	{
+		"field_name": "state",
+		"sequence": 7,
+		"question": "Which state do you reside in?",
+		"question_hi": "आप किस राज्य में रहते हैं?",
+		"question_mr": "तुम्ही कोणत्या राज्यात राहता?",
+		"question_gu": "તમે કયા રાજ્યમાં રહો છો?",
+		"question_bn": "আপনি কোন রাজ্যে বসবাস করেন?",
+		"answer_type": "Data",
+		"input_mode": "Type or Voice",
+		"required": 1,
+		"skip_if_value_exists": 1,
+	},
+	{
+		"field_name": "zip_code",
+		"sequence": 8,
+		"question": "What is your 6-digit PIN code?",
+		"question_hi": "आपका 6 अंकों का पिन कोड क्या है?",
+		"question_mr": "तुमचा 6 अंकी पिन कोड काय आहे?",
+		"question_gu": "તમારો 6 અંકનો પિન કોડ શું છે?",
+		"question_bn": "আপনার 6 অঙ্কের পিন কোড কি?",
+		"answer_type": "Number",
+		"input_mode": "Type or Voice",
+		"required": 1,
+		"skip_if_value_exists": 1,
+	},
+	{
+		"field_name": "emergency_contact",
+		"sequence": 9,
+		"question": "What is your emergency contact number?",
+		"question_hi": "आपका आपातकालीन संपर्क नंबर क्या है?",
+		"question_mr": "तुमचा आपत्कालीन संपर्क क्रमांक काय आहे?",
+		"question_gu": "તમારો ઇમરજન્સી સંપર્ક નંબર શું છે?",
+		"question_bn": "আপনার জরুরি যোগাযোগের নম্বর কি?",
+		"answer_type": "Data",
+		"input_mode": "Type or Voice",
+		"required": 1,
+		"skip_if_value_exists": 0,
+	},
+	{
+		"field_name": "email_id",
+		"sequence": 10,
+		"question": "What is your email address?",
+		"question_hi": "आपका ईमेल पता क्या है?",
+		"question_mr": "तुमचा ईमेल पत्ता काय आहे?",
+		"question_gu": "તમારું ઇમેઇલ સરનામું શું છે?",
+		"question_bn": "আপনার ইমেইল ঠিকানা কি?",
+		"answer_type": "Data",
+		"input_mode": "Type or Voice",
+		"required": 1,
+		"skip_if_value_exists": 1,
+	},
+]
+
+
+def ensure_default_onboarding_questions():
+	"""
+	Ensures that all standard onboarding questions exist in the database with
+	multilingual translations and OCR-first skip_if_value_exists configuration.
+	"""
+	for q_def in DEFAULT_ONBOARDING_QUESTIONS:
+		existing = frappe.db.get_value("onboarding_questions", {"field_name": q_def["field_name"]}, "name")
+		if existing:
+			doc = frappe.get_doc("onboarding_questions", existing)
+			updated = False
+			for key, val in q_def.items():
+				if key == "sequence" or getattr(doc, key, None) != val:
+					setattr(doc, key, val)
+					updated = True
+			if updated:
+				doc.flags.ignore_permissions = True
+				doc.save(ignore_permissions=True)
+		else:
+			frappe.get_doc({
+				"doctype": "onboarding_questions",
+				"name": f"q_{q_def['field_name']}",
+				"active": 1,
+				**q_def
+			}).insert(ignore_permissions=True)
+
+
+@frappe.whitelist(allow_guest=True)
+def get_questions(language: str = None) -> dict:
+	"""
+	Fetches active onboarding questions ordered by sequence.
+	Applies strict deduplication:
+	- Skips Document Upload question if document is already confirmed.
+	- Skips demographic questions if valid confirmed answer already exists.
+	"""
+	frappe.local.flags.ignore_csrf = True
+	session = get_authenticated_session()
+	draft = frappe.get_doc("employee_details", session["draft_name"])
+	lang = (language or draft.selected_language or "en").strip().lower()
+
+	# Ensure complete questionnaire schema is populated
+	ensure_default_onboarding_questions()
+
+	# Confirmed document types
+	confirmed_types = {
+		(d.type or "").strip().lower()
+		for d in draft.document
+		if d.extraction_status in ("User Confirmed", "Manually Entered")
+	}
+
+	all_questions = frappe.get_all(
+		"onboarding_questions",
+		filters={"active": 1},
+		fields=[
+			"name",
+			"question",
+			"question_hi",
+			"question_mr",
+			"question_gu",
+			"question_bn",
+			"field_name",
+			"sequence",
+			"answer_type",
+			"input_mode",
+			"options",
+			"skip_if_value_exists",
+			"document_type",
+		],
+		order_by="sequence asc",
+	)
+
+	filtered_questions = []
+
+	for q in all_questions:
+		# Rule 1: Document Upload Deduplication
+		if q.input_mode == "Document Upload":
+			target_doc = (q.document_type or "aadhaar").strip().lower()
+			if target_doc in confirmed_types:
+				continue
+
+		# Rule 2: Demographic Question Deduplication (OCR-First)
+		if q.skip_if_value_exists:
+			val = getattr(draft, q.field_name, None)
+			if q.field_name == "full_name":
+				val = draft.candidate_name or draft.first_name
+				if val == "Applicant":
+					val = None
+			if val is not None and str(val).strip() and str(val).strip().lower() not in (
+				"[not detected]", "none", "null", "not provided", "0", "pending address", "100000"
+			):
+				continue
+
+		# Select localized text
+		prompt_text = q.question
+		if lang == "hi" and q.question_hi:
+			prompt_text = q.question_hi
+		elif lang == "mr" and q.question_mr:
+			prompt_text = q.question_mr
+		elif lang == "gu" and q.question_gu:
+			prompt_text = q.question_gu
+		elif lang == "bn" and q.question_bn:
+			prompt_text = q.question_bn
+
+		filtered_questions.append({
+			"id": q.name,
+			"field_name": q.field_name,
+			"prompt": prompt_text,
+			"answer_type": q.answer_type,
+			"input_mode": q.input_mode,
+			"options": [opt.strip() for opt in q.options.splitlines() if opt.strip()] if q.options else [],
+		})
+
+	return {
+		"success": True,
+		"language": lang,
+		"questions": filtered_questions,
+	}
+
+
+@frappe.whitelist(allow_guest=True)
+def check_discrepancy(field_name: str, candidate_val: str | int = None) -> dict:
+	"""
+	Compares candidate spoken/typed response with document-extracted values.
+	"""
+	frappe.local.flags.ignore_csrf = True
+	session = get_authenticated_session()
+	draft = frappe.get_doc("employee_details", session["draft_name"])
+
+	doc_val = None
+	# Check extracted data across confirmed documents
+	for d in draft.document:
+		if d.extracted_data:
+			try:
+				parsed = json.loads(d.extracted_data)
+				if field_name == "full_name" and parsed.get("name"):
+					doc_val = parsed.get("name")
+				elif field_name == "date_of_birth" and parsed.get("dob"):
+					doc_val = parsed.get("dob")
+			except Exception:
+				pass
+
+	has_conflict = False
+	if doc_val and str(candidate_val).strip().lower() != str(doc_val).strip().lower():
+		has_conflict = True
+
+	return {
+		"has_discrepancy": has_conflict,
+		"document_value": doc_val,
+		"candidate_value": candidate_val,
+	}
+
+
+@frappe.whitelist(allow_guest=True)
+def submit_manual_document(doc_type: str, manual_fields: str | dict = None) -> dict:
+	"""
+	Manual-entry fallback: Candidate enters document ID and fields manually.
+	Validates syntactic format rules before marking 'Manually Entered'.
+	"""
+	frappe.local.flags.ignore_csrf = True
+	session = get_authenticated_session()
+	draft = frappe.get_doc("employee_details", session["draft_name"])
+
+	fields = json.loads(manual_fields) if isinstance(manual_fields, str) else (manual_fields or {})
+	doc_type = doc_type.strip()
+
+	# Syntactic validation on manual entries
+	if doc_type.upper() == "PAN":
+		pan_id = str(fields.get("pan_id") or "").strip().upper()
+		if not re.match(r"^[A-Z]{5}[0-9]{4}[A-Z]$", pan_id):
+			frappe.throw(_("Invalid PAN number format. Must be 10 characters (e.g. ABCDE1234F)."), frappe.ValidationError)
+		fields["pan_id"] = pan_id
+		doc_id = pan_id
+		draft.pan_number = pan_id
+	elif doc_type.upper() == "AADHAAR":
+		aadhaar_id = re.sub(r"\s+", "", str(fields.get("aadhaar_id") or fields.get("aadhaar_full") or fields.get("aadhaar_masked") or ""))
+		digits = re.sub(r"\D", "", aadhaar_id)
+		if len(digits) == 12:
+			if not validate_verhoeff(digits):
+				frappe.throw(_("Invalid 12-digit Aadhaar number checksum."), frappe.ValidationError)
+			full_num = digits
+			masked = mask_aadhaar_number(digits)
+			fields["aadhaar_full"] = full_num
+			fields["aadhaar_masked"] = masked
+			fields["aadhaar_id"] = full_num
+			doc_id = full_num
+			draft.aadhaar_number = full_num
+		elif re.match(r"^[X*x]{4}[-\s]?[X*x]{4}[-\s]?\d{4}$", aadhaar_id) or re.match(r"^XXXX-XXXX-\d{4}$", aadhaar_id):
+			masked = f"XXXX-XXXX-{digits[-4:]}"
+			fields["aadhaar_masked"] = masked
+			doc_id = masked
+			draft.aadhaar_number = masked
+		else:
+			frappe.throw(_("Invalid Aadhaar number format. Must be a valid 12-digit number."), frappe.ValidationError)
+	else:
+		doc_id = fields.get("doc_id")
+
+	# Find or create child row
+	target_row = None
+	for row in draft.document:
+		if (row.type or "").strip().lower() == doc_type.lower():
+			target_row = row
+			break
+
+	if not target_row:
+		target_row = draft.append("document", {"type": doc_type})
+
+	target_row.is_manually_entered = 1
+	target_row.extraction_status = "Manually Entered"
+	target_row.doc_id = doc_id
+	target_row.extracted_data = json.dumps(fields)
+
+	# Sync manual entry fields to parent profile
+	if fields.get("name"):
+		populate_name_fields(draft, str(fields["name"]))
+	if fields.get("dob"):
+		dob_raw = str(fields["dob"]).strip()
+		if "/" in dob_raw:
+			parts = dob_raw.split("/")
+			if len(parts) == 3:
+				draft.date_of_birth = f"{parts[2]}-{parts[1]}-{parts[0]}"
+		elif "-" in dob_raw:
+			draft.date_of_birth = dob_raw
+	if fields.get("gender"):
+		draft.gender = str(fields["gender"]).lower()
+	target_row.extracted_data = json.dumps(fields)
+	target_row.failure_reason = None
+
+	draft.save(ignore_permissions=True)
+
+	return {
+		"success": True,
+		"message": _("Document manual entry recorded successfully."),
+		"doc_id": mask_aadhaar_number(doc_id) if doc_type.upper() == "AADHAAR" else doc_id,
+	}
+
+
+@frappe.whitelist(allow_guest=True)
+def update_language(language: str) -> dict:
+	"""
+	Persists candidate's language preference to their draft record.
+	"""
+	frappe.local.flags.ignore_csrf = True
+	session = get_authenticated_session()
+	lang = (language or "en").strip().lower()
+	if lang in ("mr", "hi", "en", "gu", "bn"):
+		frappe.db.set_value("employee_details", session["draft_name"], "selected_language", lang)
+	return {"success": True, "selected_language": lang}
+
+
+@frappe.whitelist(allow_guest=True)
+def submit_application(payload: dict | str = None) -> dict:
+	"""
+	Final submission endpoint:
+	- Enforces unconfirmed document invariant (all documents must be User Confirmed or Manually Entered).
+	- Prunes phantom unattached rows that have no document, doc_id, or extracted_data.
+	- Applies safe name mapping preserving candidate_name.
+	- Validates mandatory fields and atomic database write.
+	- Burns session token upon success.
+	"""
+	frappe.local.flags.ignore_csrf = True
+	session = get_authenticated_session()
+	draft = frappe.get_doc("employee_details", session["draft_name"])
+
+	if draft.emp_detail_status == "Submitted":
+		frappe.throw(_("This application has already been submitted."), frappe.ValidationError)
+
+	# 1. Enforce Unconfirmed Document Invariant
+	# Prune phantom/empty rows (no file, no doc_id, and no extracted_data)
+	active_docs = []
+	for d in draft.document:
+		if not d.doc and not d.doc_id and not d.extracted_data:
+			continue
+		active_docs.append(d)
+
+	for d in active_docs:
+		if d.extraction_status not in ("User Confirmed", "Manually Entered"):
+			frappe.throw(
+				_("Document '{0}' is currently in '{1}' state. All documents must be confirmed or manually entered before submission.").format(
+					d.type, d.extraction_status
+				),
+				frappe.ValidationError,
+			)
+
+	if len(active_docs) != len(draft.document):
+		draft.document = active_docs
+
+	data = json.loads(payload) if isinstance(payload, str) else (payload or {})
+	if isinstance(data, dict) and "payload" in data and isinstance(data["payload"], (dict, str)):
+		inner = data["payload"]
+		data = json.loads(inner) if isinstance(inner, str) else inner
+
+	if not data and hasattr(frappe, "local") and hasattr(frappe.local, "form_dict"):
+		fd = frappe.local.form_dict.copy()
+		fd.pop("cmd", None)
+		if fd:
+			data = fd
+
+	# 2. Populate Full Name safely
+	candidate_name = data.get("full_name") or data.get("candidate_name") or draft.candidate_name
+	if candidate_name and str(candidate_name).strip().lower() not in ("[not detected]", "none", "null", ""):
+		populate_name_fields(draft, candidate_name)
+	elif not draft.first_name and draft.candidate_name:
+		populate_name_fields(draft, draft.candidate_name)
+
+	# 3. Populate Demographics
+	dob_input = data.get("date_of_birth") or draft.date_of_birth
+	if dob_input and str(dob_input).strip().lower() not in ("[not detected]", "none", "null", ""):
+		dob_str = str(dob_input).strip()
+		if "/" in dob_str:
+			parts = dob_str.split("/")
+			if len(parts) == 3:
+				draft.date_of_birth = f"{parts[2]}-{parts[1].zfill(2)}-{parts[0].zfill(2)}"
+		elif re.match(r"^\d{4}-\d{2}-\d{2}$", dob_str):
+			draft.date_of_birth = dob_str
+
+	if data.get("gender"):
+		g = str(data["gender"]).strip().lower()
+		if g in ("male", "female", "other", "transgender"):
+			draft.gender = "other" if g == "transgender" else g
+
+	if data.get("emergency_contact"):
+		draft.emergency_contact = str(data["emergency_contact"]).strip()
+	if data.get("address"):
+		draft.address = str(data["address"]).strip()
+	elif not draft.address:
+		draft.address = "Not Provided"
+	if data.get("city"):
+		draft.city = str(data["city"]).strip()
+	if data.get("state"):
+		draft.state = str(data["state"]).strip()
+	if data.get("zip_code"):
+		raw_zip = re.sub(r"\D", "", str(data["zip_code"]))
+		if raw_zip:
+			draft.zip_code = int(raw_zip)
+	elif not draft.zip_code:
+		draft.zip_code = 0
+
+	if data.get("email_id"):
+		draft.email_id = str(data["email_id"]).strip()
+	if data.get("selected_language"):
+		draft.selected_language = str(data["selected_language"]).strip()
+
+	# Retain complete 12-digit Aadhaar number and prevent masked overwrite
+	if data.get("aadhaar_number"):
+		raw_aadh = str(data["aadhaar_number"]).strip()
+		digits = re.sub(r"\D", "", raw_aadh)
+		if len(digits) == 12 and validate_verhoeff(digits):
+			draft.aadhaar_number = digits
+	elif not draft.aadhaar_number or len(re.sub(r"\D", "", str(draft.aadhaar_number))) != 12:
+		for d in draft.document:
+			if (d.type or "").strip().lower() == "aadhaar":
+				if d.doc_id and len(re.sub(r"\D", "", str(d.doc_id))) == 12:
+					draft.aadhaar_number = re.sub(r"\D", "", str(d.doc_id))
+					break
+				if d.extracted_data:
+					try:
+						ex = json.loads(d.extracted_data)
+						full = ex.get("aadhaar_full") or ex.get("aadhaar_id")
+						if full and len(re.sub(r"\D", "", str(full))) == 12:
+							draft.aadhaar_number = re.sub(r"\D", "", str(full))
+							break
+					except Exception:
+						pass
+
+	# Ensure mandatory first_name is not empty
+	if not draft.first_name:
+		draft.first_name = draft.candidate_name or "Applicant"
+
+	# 4. Handle Discrepancies audit log
+	if data.get("discrepancies"):
+		draft.has_discrepancies = 1
+		draft.discrepancies_json = json.dumps(data["discrepancies"])
+
+	# 5. Transition status to Submitted
+	draft.emp_detail_status = "Submitted"
+	draft.save(ignore_permissions=True)
+
+	# 6. Burn session token from Redis
+	token = hasattr(frappe.local, "request") and (
+		frappe.local.request.headers.get("X-Onboarding-Token") or frappe.local.request.headers.get("x-onboarding-token")
+	)
+	if token:
+		frappe.cache.delete_value(f"onb_session:{token}")
+
+	return {
+		"success": True,
+		"employee_id": draft.name,
+		"message": _("Onboarding application submitted successfully."),
+	}
+
+
+def update_website_context(context):
+	path = getattr(context, "pathname", None) or getattr(context, "path", None)
+	if path == "onboarding":
+		from frappe.sessions import get_csrf_token
+		csrf_token = ""
+		try:
+			csrf_token = get_csrf_token()
+		except Exception:
+			csrf_token = getattr(getattr(frappe.local, "session", None), "data", {}).get("csrf_token", "")
+
+		from employee_onboarding.api.auth import is_development_mode
+		dev_mode = 1 if is_development_mode() else 0
+
+		return {
+			"csrf_token": csrf_token,
+			"dev_mode": dev_mode,
+			"no_cache": 1,
+			"title": "Employee Onboarding Portal",
+		}
+

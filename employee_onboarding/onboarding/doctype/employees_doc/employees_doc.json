@@ -1,0 +1,113 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "autoname": "autoincrement",
+ "creation": "2026-10-15 16:58:40.273398",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "pan_card_column",
+  "type",
+  "extraction_status",
+  "doc_id",
+  "is_manually_entered",
+  "retry_count",
+  "confidence",
+  "doc",
+  "failure_reason",
+  "doc_verify",
+  "doc_val",
+  "extracted_data"
+ ],
+ "fields": [
+  {
+   "fieldname": "pan_card_column",
+   "fieldtype": "Column Break",
+   "label": "DOC"
+  },
+  {
+   "fieldname": "type",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Type",
+   "reqd": 1
+  },
+  {
+   "default": "Pending",
+   "fieldname": "extraction_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Extraction Status",
+   "options": "Pending\nProcessing\nNeeds Re-upload\nExtracted\nUser Confirmed\nManually Entered",
+   "reqd": 1
+  },
+  {
+   "fieldname": "doc_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Document ID"
+  },
+  {
+   "default": "0",
+   "fieldname": "is_manually_entered",
+   "fieldtype": "Check",
+   "label": "Manually Entered"
+  },
+  {
+   "default": "0",
+   "fieldname": "retry_count",
+   "fieldtype": "Int",
+   "label": "Retry Count"
+  },
+  {
+   "fieldname": "confidence",
+   "fieldtype": "Percent",
+   "label": "Confidence"
+  },
+  {
+   "fieldname": "doc",
+   "fieldtype": "Attach",
+   "label": "Document File"
+  },
+  {
+   "fieldname": "failure_reason",
+   "fieldtype": "Small Text",
+   "label": "Failure Reason"
+  },
+  {
+   "default": "not verified",
+   "fieldname": "doc_verify",
+   "fieldtype": "Select",
+   "label": "Verified",
+   "options": "verified\nnot verified"
+  },
+  {
+   "fieldname": "doc_val",
+   "fieldtype": "Long Text",
+   "label": "Raw Text (Redacted)"
+  },
+  {
+   "fieldname": "extracted_data",
+   "fieldtype": "Code",
+   "label": "Extracted JSON",
+   "options": "JSON"
+  }
+ ],
+ "grid_page_length": 50,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-10-27 17:15:00.000000",
+ "modified_by": "Administrator",
+ "module": "Onboarding",
+ "name": "employees_doc",
+ "naming_rule": "Autoincrement",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

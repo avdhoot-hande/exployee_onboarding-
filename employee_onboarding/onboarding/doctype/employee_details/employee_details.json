@@ -1,0 +1,202 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "autoname": "naming_series:EMP-",
+ "creation": "2026-10-15 14:58:45.261093",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "emp_detail_status",
+  "candidate_name",
+  "first_name",
+  "last_name",
+  "gender",
+  "full_name",
+  "date_of_birth",
+  "phone_no",
+  "email_id",
+  "emergency_contact",
+  "selected_language",
+  "column_break_vnek",
+  "pan_number",
+  "aadhaar_number",
+  "address",
+  "city",
+  "state",
+  "zip_code",
+  "has_discrepancies",
+  "discrepancies_json",
+  "section_break_cmou",
+  "document"
+ ],
+ "fields": [
+  {
+   "default": "EMP-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Employee Id",
+   "options": "EMP-",
+   "reqd": 1
+  },
+  {
+   "default": "Draft",
+   "fieldname": "emp_detail_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Draft\nSubmitted",
+   "reqd": 1
+  },
+  {
+   "fieldname": "candidate_name",
+   "fieldtype": "Data",
+   "label": "Candidate Confirmed Full Name"
+  },
+  {
+   "fieldname": "first_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "First Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "last_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Last Name",
+   "reqd": 0
+  },
+  {
+   "fieldname": "gender",
+   "fieldtype": "Select",
+   "label": "Gender",
+   "options": "male\nfemale\nother"
+  },
+  {
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "is_virtual": 1,
+   "label": "Full name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "date_of_birth",
+   "fieldtype": "Date",
+   "label": "Date of Birth"
+  },
+  {
+   "fieldname": "phone_no",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Phone",
+   "options": "Phone",
+   "reqd": 1
+  },
+  {
+   "fieldname": "email_id",
+   "fieldtype": "Data",
+   "label": "Email",
+   "options": "Email"
+  },
+  {
+   "fieldname": "emergency_contact",
+   "fieldtype": "Data",
+   "label": "Emergency Contact"
+  },
+  {
+   "fieldname": "selected_language",
+   "fieldtype": "Select",
+   "label": "Selected Language",
+   "options": "mr\nhi\nen\ngu\nbn"
+  },
+  {
+   "fieldname": "column_break_vnek",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "pan_number",
+   "fieldtype": "Data",
+   "label": "PAN Number"
+  },
+  {
+   "fieldname": "aadhaar_number",
+   "fieldtype": "Data",
+   "label": "Aadhaar Number (Masked)"
+  },
+  {
+   "fieldname": "address",
+   "fieldtype": "Small Text",
+   "label": "Address",
+   "reqd": 1
+  },
+  {
+   "fieldname": "city",
+   "fieldtype": "Data",
+   "label": "City"
+  },
+  {
+   "fieldname": "state",
+   "fieldtype": "Data",
+   "label": "State"
+  },
+  {
+   "fieldname": "zip_code",
+   "fieldtype": "Int",
+   "label": "ZipCode",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "has_discrepancies",
+   "fieldtype": "Check",
+   "label": "Has Discrepancies"
+  },
+  {
+   "fieldname": "discrepancies_json",
+   "fieldtype": "Code",
+   "label": "Discrepancy Details",
+   "options": "JSON"
+  },
+  {
+   "fieldname": "section_break_cmou",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "document",
+   "fieldtype": "Table",
+   "label": "Document",
+   "options": "employees_doc"
+  }
+ ],
+ "grid_page_length": 50,
+ "links": [],
+ "modified": "2026-10-27 17:15:00.000000",
+ "modified_by": "Administrator",
+ "module": "Onboarding",
+ "name": "employee_details",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "full_name"
+}
