@@ -44,8 +44,8 @@
   // Centralized Multilingual Translation Dictionary
   const TRANSLATIONS = {
   "en": {
-    "pageTitle": "Employee Onboarding",
-    "portalBrand": "Sheetal Jewellery — Employee Onboarding",
+    "pageTitle": "Employee Onboarding — Sheetal Jewellery",
+    "portalBrand": "Sheetal Jewellery",
     "btnChangeLang": "Change Language",
     "ariaChangeLang": "Change language",
     "ariaOnboardingProgress": "Onboarding Progress",
@@ -59,10 +59,10 @@
     "step5": "Step 5: Review & Submit",
     "stepCount": "of 5",
     "counterOf": "of",
-    "langHeading": "Select Your Preferred Language",
-    "langSubheading": "Please choose the language you are most comfortable with. Instructions, document guidance, and voice questions will adapt to your choice.",
-    "authHeading": "Sign In with Mobile OTP",
-    "authSubheading": "Enter your 10-digit mobile number. We will send a secure one-time verification code to establish your confidential onboarding session.",
+    "langHeading": "Welcome to Sheetal Jewellery",
+    "langSubheading": "Let's get you onboarded. Choose your preferred language to continue.",
+    "authHeading": "Verify Your Mobile Number",
+    "authSubheading": "Enter your mobile number to securely begin your employee onboarding.",
     "lblPhoneInput": "10-Digit Mobile Number",
     "phonePlaceholder": "9876543210",
     "phoneHint": "Enter Indian mobile number without leading zero or +91.",
@@ -191,8 +191,8 @@
     "btnEdit": "Edit",
     "btnFinalSubmit": "✔ Submit Application",
     "btnFinalSubmitting": "Submitting...",
-    "successHeading": "Onboarding Application Submitted!",
-    "successSubheading": "Your onboarding records have been securely created in our HR database.",
+    "successHeading": "Onboarding Completed",
+    "successSubheading": "Welcome to Sheetal Jewellery! Your onboarding documents and responses have been securely submitted.",
     "empIdLabel": "Application Reference:",
     "successNote": "Please retain your reference number. Our HR team will reach out for physical document verification on your joining date.",
     "ttsUnsupported": "⚠️ Audio voice narration is not installed in this browser for English. Text questions are displayed.",
@@ -233,11 +233,24 @@
     "field_emergency_contact": "Emergency Contact Number",
     "field_marital_status": "Marital Status",
     "field_blood_group": "Blood Group",
-    "field_email_id": "Email Address"
+    "field_email_id": "Email Address",
+    "portalSubbrand": "Employee Onboarding Portal",
+    "portalSecurityBadge": "256-Bit SSL Encrypted",
+    "stepNodeLang": "Language",
+    "stepNodeAuth": "Verification",
+    "stepNodeDocs": "Documents",
+    "stepNodeQuestions": "Questions",
+    "stepNodeReview": "Review",
+    "questionSectionPill": "Missing Details",
+    "copyReference": "Copy Reference",
+    "referenceCopied": "Copied!",
+    "resendInSeconds": "Resend code in {seconds}s",
+    "dragDropText": "Drag & drop files here, or",
+    "dropToUpload": "Drop file to upload"
   },
   "mr": {
-    "pageTitle": "कर्मचारी ऑनबोर्डिंग",
-    "portalBrand": "शीतल ज्वेलरी — कर्मचारी ऑनबोर्डिंग",
+    "pageTitle": "कर्मचारी ऑनबोर्डिंग — शीतल ज्वेलरी",
+    "portalBrand": "शीतल ज्वेलरी",
     "btnChangeLang": "भाषा बदला",
     "ariaChangeLang": "भाषा बदला",
     "ariaOnboardingProgress": "ऑनबोर्डिंग प्रगती",
@@ -251,10 +264,10 @@
     "step5": "पायरी ५: पुनरावलोकन आणि सबमिट",
     "stepCount": "पैकी ५",
     "counterOf": "पैकी",
-    "langHeading": "तुमची पसंतीची भाषा निवडा",
-    "langSubheading": "कृपया तुम्हाला सोयीची असणारी भाषा निवडा. सूचना, कागदपत्र मार्गदर्शन आणि व्हॉइस प्रश्न तुमच्या निवडीनुसार बदलतील.",
-    "authHeading": "मोबाइल OTP द्वारे साइन इन करा",
-    "authSubheading": "तुमचा १०-अंकी मोबाइल नंबर टाका. तुमच्या गोपनीय ऑनबोर्डिंग सत्रासाठी आम्ही एक सुरक्षित पडताळणी कोड पाठवू.",
+    "langHeading": "शीतल ज्वेलरी मध्ये आपले स्वागत आहे",
+    "langSubheading": "आपली ऑनबोर्डिंग प्रक्रिया सुरू करूया. पुढे जाण्यासाठी आपली पसंतीची भाषा निवडा.",
+    "authHeading": "आपला मोबाईल क्रमांक सत्यापित करा",
+    "authSubheading": "आपली कर्मचारी ऑनबोर्डिंग सुरक्षितपणे सुरू करण्यासाठी आपला मोबाईल क्रमांक प्रविष्ट करा.",
     "lblPhoneInput": "१०-अंकी मोबाइल क्रमांक",
     "phonePlaceholder": "9876543210",
     "phoneHint": "शून्य किंवा +९१ शिवाय भारतीय मोबाइल नंबर टाका.",
@@ -383,8 +396,8 @@
     "btnEdit": "बदला",
     "btnFinalSubmit": "✔ अर्ज सबमिट करा",
     "btnFinalSubmitting": "सबमिट होत आहे...",
-    "successHeading": "ऑनबोर्डिंग अर्ज यशस्वीरीत्या सबमिट झाला!",
-    "successSubheading": "तुमचे रेकॉर्ड आमच्या एचआर डेटाबेसमध्ये सुरक्षितरीत्या तयार झाले आहेत.",
+    "successHeading": "ऑनबोर्डिंग पूर्ण झाली",
+    "successSubheading": "शीतल ज्वेलरी मध्ये आपले स्वागत आहे! आपली ऑनबोर्डिंग कागदपत्रे आणि तपशील सुरक्षितपणे सादर करण्यात आले आहेत.",
     "empIdLabel": "अर्ज संदर्भ क्रमांक:",
     "successNote": "कृपया तुमचा संदर्भ क्रमांक जपून ठेवा. आमची टीम तुमच्या रुजू होण्याच्या तारखेला प्रत्यक्ष पडताळणीसाठी संपर्क करेल.",
     "ttsUnsupported": "⚠️ आपल्या ब्राउझरमध्ये मराठी आवाज (TTS) उपलब्ध नाही. प्रश्न मजकुरात खाली दाखवले आहेत.",
@@ -425,11 +438,24 @@
     "field_emergency_contact": "आपत्कालीन संपर्क क्रमांक",
     "field_marital_status": "वैवाहिक स्थिती",
     "field_blood_group": "रक्तगट",
-    "field_email_id": "ईमेल पत्ता"
+    "field_email_id": "ईमेल पत्ता",
+    "portalSubbrand": "कर्मचारी ऑनबोर्डिंग पोर्टल",
+    "portalSecurityBadge": "256-बिट सुरक्षित एन्क्रिप्शन",
+    "stepNodeLang": "भाषा",
+    "stepNodeAuth": "सत्यापन",
+    "stepNodeDocs": "कागदपत्रे",
+    "stepNodeQuestions": "प्रश्नावली",
+    "stepNodeReview": "पुनरावलोकन",
+    "questionSectionPill": "अपूर्ण माहिती",
+    "copyReference": "संदर्भ क्रमांक कॉपी करा",
+    "referenceCopied": "कॉपी झाले!",
+    "resendInSeconds": "{seconds} सेकंदात कोड पुन्हा पाठवा",
+    "dragDropText": "फाइल येथे ड्रॅग आणि ड्रॉप करा, किंवा",
+    "dropToUpload": "अपलोड करण्यासाठी फाइल ड्रॉप करा"
   },
   "hi": {
-    "pageTitle": "कर्मचारी ऑनबोर्डिंग",
-    "portalBrand": "शीतल ज्वेलरी — कर्मचारी ऑनबोर्डिंग",
+    "pageTitle": "कर्मचारी ऑनबोर्डिंग — शीतल ज्वैलरी",
+    "portalBrand": "शीतल ज्वैलरी",
     "btnChangeLang": "भाषा बदलें",
     "ariaChangeLang": "भाषा बदलें",
     "ariaOnboardingProgress": "ऑनबोर्डिंग प्रगति",
@@ -443,10 +469,10 @@
     "step5": "चरण 5: समीक्षा और जमा करें",
     "stepCount": "/ 5",
     "counterOf": "का",
-    "langHeading": "अपनी पसंदीदा भाषा चुनें",
-    "langSubheading": "कृपया वह भाषा चुनें जिसमें आप सबसे सहज हैं। निर्देश, दस्तावेज़ मार्गदर्शन और वॉइस प्रश्न आपके चयन के अनुसार होंगे।",
-    "authHeading": "मोबाइल OTP से साइन इन करें",
-    "authSubheading": "अपना 10-अंकों का मोबाइल नंबर दर्ज करें। आपके सुरक्षित ऑनबोर्डिंग सत्र के लिए एक बार का सत्यापन कोड भेजा जाएगा।",
+    "langHeading": "शीतल ज्वैलरी में आपका स्वागत है",
+    "langSubheading": "आइए आपकी ऑनबोर्डिंग शुरू करें। जारी रखने के लिए अपनी पसंदीदा भाषा चुनें।",
+    "authHeading": "अपना मोबाइल नंबर सत्यापित करें",
+    "authSubheading": "अपनी कर्मचारी ऑनबोर्डिंग सुरक्षित रूप से शुरू करने के लिए अपना मोबाइल नंबर दर्ज करें।",
     "lblPhoneInput": "10-अंकों का मोबाइल नंबर",
     "phonePlaceholder": "9876543210",
     "phoneHint": "बिना शून्य या +91 के भारतीय मोबाइल नंबर दर्ज करें।",
@@ -575,8 +601,8 @@
     "btnEdit": "संपादित करें",
     "btnFinalSubmit": "✔ आवेदन जमा करें",
     "btnFinalSubmitting": "जमा हो रहा है...",
-    "successHeading": "ऑनबोर्डिंग आवेदन सफलतापूर्वक जमा हुआ!",
-    "successSubheading": "आपका विवरण हमारे एचआर डेटाबेस में सुरक्षित रूप से दर्ज हो गया है।",
+    "successHeading": "ऑनबोर्डिंग पूर्ण हुई",
+    "successSubheading": "शीतल ज्वैलरी में आपका स्वागत है! आपके ऑनबोर्डिंग दस्तावेज और विवरण सुरक्षित रूप से जमा कर दिए गए हैं।",
     "empIdLabel": "आवेदन संदर्भ संख्या:",
     "successNote": "कृपया अपनी संदर्भ संख्या संभाल कर रखें। हमारी टीम आपके शामिल होने की तिथि पर सत्यापन के लिए संपर्क करेगी।",
     "ttsUnsupported": "⚠️ आपके ब्राउज़र में हिन्दी आवाज़ (TTS) स्थापित नहीं है। प्रश्न स्क्रीन पर लिखे हुए हैं।",
@@ -617,11 +643,24 @@
     "field_emergency_contact": "आपातकालीन संपर्क नंबर",
     "field_marital_status": "वैवाहिक स्थिति",
     "field_blood_group": "रक्त समूह",
-    "field_email_id": "ईमेल पता"
+    "field_email_id": "ईमेल पता",
+    "portalSubbrand": "कर्मचारी ऑनबोर्डिंग पोर्टल",
+    "portalSecurityBadge": "256-बिट सुरक्षित एन्क्रिप्शन",
+    "stepNodeLang": "भाषा",
+    "stepNodeAuth": "सत्यापन",
+    "stepNodeDocs": "दस्तावेज़",
+    "stepNodeQuestions": "प्रश्नावली",
+    "stepNodeReview": "समीक्षा",
+    "questionSectionPill": "अपूर्ण विवरण",
+    "copyReference": "संदर्भ कॉपी करें",
+    "referenceCopied": "कॉपी हो गया!",
+    "resendInSeconds": "{seconds} सेकंड में कोड पुनः भेजें",
+    "dragDropText": "फ़ाइल यहाँ खींचें और छोड़ें, या",
+    "dropToUpload": "अपलोड करने के लिए फ़ाइल छोड़ें"
   },
   "gu": {
-    "pageTitle": "કર્મચારી ઓનબોર્ડિંગ",
-    "portalBrand": "શીતલ જ્વેલરી — કર્મચારી ઓનબોર્ડિંગ",
+    "pageTitle": "કર્મચારી ઓનબોર્ડિંગ — શીતલ જ્વેલરી",
+    "portalBrand": "શીતલ જ્વેલરી",
     "btnChangeLang": "ભાષા બદલો",
     "ariaChangeLang": "ભાષા બદલો",
     "ariaOnboardingProgress": "ઓનબોર્ડિંગ પ્રગતિ",
@@ -635,10 +674,10 @@
     "step5": "પગલું ૫: સમીક્ષા અને સબમિટ",
     "stepCount": "/ ૫",
     "counterOf": "માંથી",
-    "langHeading": "તમારી પસંદગીની ભાષા પસંદ કરો",
-    "langSubheading": "કૃપા કરીને તે ભાષા પસંદ કરો જેમાં તમે સૌથી વધુ અનુકૂળ છો. સૂચનાઓ, દસ્તાવેજ માર્ગદર્શન અને વૉઇસ પ્રશ્નો તમારી પસંદગી અનુસાર અનુકૂલિત થશે.",
-    "authHeading": "મોબાઇલ OTP દ્વારા સાઇન ઇન કરો",
-    "authSubheading": "તમારો ૧૦-અંકનો મોબાઇલ નંબર દાખલ કરો. તમારા સુરક્ષિત ઓનબોર્ડિંગ સત્ર માટે એક સુરક્ષિત વેરિફિકેશન કોડ મોકલવામાં આવશે.",
+    "langHeading": "શીતલ જ્વેલરીમાં આપનું સ્વાગત છે",
+    "langSubheading": "ચાલો તમારી ઓનબોર્ડિંગ શરૂ કરીએ. આગળ વધવા માટે તમારી પસંદગીની ભાષા પસંદ કરો.",
+    "authHeading": "તમારો મોબાઇલ નંબર ચકાસો",
+    "authSubheading": "તમારી કર્મચારી ઓનબોર્ડિંગ સુરક્ષિત રીતે શરૂ કરવા માટે તમારો મોબાઇલ નંબર દાખલ કરો.",
     "lblPhoneInput": "૧૦-અંકનો મોબાઇલ નંબર",
     "phonePlaceholder": "9876543210",
     "phoneHint": "શૂન્ય અથવા +૯૧ વિના ભારતીય મોબાઇલ નંબર દાખલ કરો.",
@@ -767,8 +806,8 @@
     "btnEdit": "સુધારો",
     "btnFinalSubmit": "✔ અરજી સબમિટ કરો",
     "btnFinalSubmitting": "સબમિટ થઈ રહ્યું છે...",
-    "successHeading": "ઓનબોર્ડિંગ અરજી સફળતાપૂર્વક સબમિટ થઈ!",
-    "successSubheading": "તમારા રેકોર્ડ્સ અમારા એચઆર ડેટાબેઝમાં સુરક્ષિત રીતે બની ગયા છે.",
+    "successHeading": "ઓનબોર્ડિંગ પૂર્ણ થયું",
+    "successSubheading": "શીતલ જ્વેલરીમાં આપનું સ્વાગત છે! તમારા ઓનબોર્ડિંગ દસ્તાવેજો અને વિગતો સુરક્ષિત રીતે સબમિટ કરવામાં આવી છે.",
     "empIdLabel": "અરજી સંદર્ભ નંબર:",
     "successNote": "કૃપા કરીને તમારો સંદર્ભ નંબર સાચવી રાખો. અમારી ટીમ તમારી જોડાવાની તારીખે સંપર્ક કરશે.",
     "ttsUnsupported": "⚠️ તમારા બ્રાઉઝરમાં ગુજરાતી અવાજ ઉપલબ્ધ નથી. પ્રશ્નો લખાણમાં દર્શાવેલા છે.",
@@ -809,11 +848,24 @@
     "field_emergency_contact": "કટોકટી સંપર્ક નંબર",
     "field_marital_status": "વૈવાહિક સ્થિતિ",
     "field_blood_group": "રક્ત જૂથ",
-    "field_email_id": "ઇમેઇલ સરનામું"
+    "field_email_id": "ઇમેઇલ સરનામું",
+    "portalSubbrand": "કર્મચારી ઓનબોર્ડિંગ પોર્ટલ",
+    "portalSecurityBadge": "256-બીટ સુરક્ષિત એન્ક્રિપ્શન",
+    "stepNodeLang": "ભાષા",
+    "stepNodeAuth": "ચકાસણી",
+    "stepNodeDocs": "દસ્તાવેજો",
+    "stepNodeQuestions": "પ્રશ્નાવલી",
+    "stepNodeReview": "સમીક્ષા",
+    "questionSectionPill": "બાકી વિગતો",
+    "copyReference": "સંદર્ભ કૉપિ કરો",
+    "referenceCopied": "કૉપિ થઈ ગયું!",
+    "resendInSeconds": "{seconds} સેકન્ડમાં કોડ ફરી મોકલો",
+    "dragDropText": "ફાઇલ અહીં ખેંચો અને મૂકો, અથવા",
+    "dropToUpload": "અપલોડ કરવા માટે ફાઇલ મૂકો"
   },
   "bn": {
-    "pageTitle": "কর্মী অনবোর্ডিং",
-    "portalBrand": "শীতল জুয়েলারি — কর্মী অনবোর্ডিং",
+    "pageTitle": "কর্মচারী অনবোর্ডিং — শীতল জুয়েলারি",
+    "portalBrand": "শীতল জুয়েলারি",
     "btnChangeLang": "ভাষা পরিবর্তন করুন",
     "ariaChangeLang": "ভাষা পরিবর্তন করুন",
     "ariaOnboardingProgress": "অনবোর্ডিং অগ্রগতি",
@@ -827,10 +879,10 @@
     "step5": "ধাপ ৫: পর্যালোচনা ও জমা",
     "stepCount": "/ ৫",
     "counterOf": "এর",
-    "langHeading": "আপনার পছন্দের ভাষা নির্বাচন করুন",
-    "langSubheading": "অনুগ্রহ করে আপনার স্বাচ্ছন্দ্যময় ভাষাটি নির্বাচন করুন। নির্দেশাবলী, নথির দিকনির্দেশ এবং ভয়েস প্রশ্নগুলি আপনার পছন্দ অনুযায়ী অভিযোজিত হবে।",
-    "authHeading": "মোবাইল OTP দিয়ে সাইন ইন করুন",
-    "authSubheading": "আপনার ১০-সংখ্যার মোবাইল নম্বর লিখুন। আপনার নিরাপদ অনবোর্ডিং সেশনের জন্য একটি এককালীন যাচাইকরণ কোড পাঠানো হবে।",
+    "langHeading": "শীতল জুয়েলারিতে আপনাকে স্বাগতম",
+    "langSubheading": "চলুন আপনার অনবোর্ডিং শুরু করা যাক। চালিয়ে যেতে আপনার পছন্দের ভাষা নির্বাচন করুন।",
+    "authHeading": "আপনার মোবাইল নম্বর যাচাই করুন",
+    "authSubheading": "আপনার কর্মচারী অনবোর্ডিং নিরাপদে শুরু করতে আপনার মোবাইল নম্বর লিখুন।",
     "lblPhoneInput": "১০-সংখ্যার মোবাইল নম্বর",
     "phonePlaceholder": "9876543210",
     "phoneHint": "শূন্য বা +৯১ ছাড়া ভারতীয় মোবাইল নম্বর লিখুন।",
@@ -959,8 +1011,8 @@
     "btnEdit": "সম্পাদনা",
     "btnFinalSubmit": "✔ আবেদন জমা দিন",
     "btnFinalSubmitting": "জমা দেওয়া হচ্ছে...",
-    "successHeading": "অনবোর্ডিং আবেদন সফলভাবে জমা হয়েছে!",
-    "successSubheading": "আপনার বিবরণ আমাদের এইচআর ডাটাবেজে নিরাপদে তৈরি হয়েছে।",
+    "successHeading": "অনবোর্ডিং সম্পন্ন হয়েছে",
+    "successSubheading": "শীতল জুয়েলারিতে স্বাগতম! আপনার অনবোর্ডিং নথি এবং বিবরণ নিরাপদে জমা দেওয়া হয়েছে।",
     "empIdLabel": "আবেদন রেফারেন্স নম্বর:",
     "successNote": "দয়া করে আপনার রেফারেন্স নম্বর সংরক্ষণ করুন। আমাদের টিম যোগদানের তারিখে শারীরিক যাচাইকরণের জন্য যোগাযোগ করবে।",
     "ttsUnsupported": "⚠️ আপনার ব্রাউজারে বাংলা ভয়েস ইনস্টল করা নেই। প্রশ্নগুলি নিচে লেখায় প্রদর্শিত হয়েছে।",
@@ -1001,9 +1053,93 @@
     "field_emergency_contact": "জরুরী যোগাযোগ নম্বর",
     "field_marital_status": "বৈবাহিক অবস্থা",
     "field_blood_group": "রক্তের গ্রুপ",
-    "field_email_id": "ইমেল ঠিকানা"
+    "field_email_id": "ইমেল ঠিকানা",
+    "portalSubbrand": "কর্মচারী অনবোর্ডিং পোর্টাল",
+    "portalSecurityBadge": "256-বিট সুরক্ষিত এনক্রিপশন",
+    "stepNodeLang": "ভাষা",
+    "stepNodeAuth": "যাচাইকরণ",
+    "stepNodeDocs": "নথি",
+    "stepNodeQuestions": "প্রশ্নাবলী",
+    "stepNodeReview": "পর্যালোচনা",
+    "questionSectionPill": "অনুপস্থিত বিবরণ",
+    "copyReference": "রেফারেন্স কপি করুন",
+    "referenceCopied": "কপি হয়েছে!",
+    "resendInSeconds": "{seconds} সেকেন্ডে কোড পুনরায় পাঠান",
+    "dragDropText": "ফাইল এখানে টেনে আনুন এবং ড্রপ করুন, অথবা",
+    "dropToUpload": "আপলোড করতে ফাইল ড্রপ করুন"
   }
 };
+
+  let resendTimer = null;
+  function startResendCountdown(seconds) {
+    const btnResend = $("btnResendOtp");
+    if (!btnResend) return;
+    if (resendTimer) clearInterval(resendTimer);
+    btnResend.disabled = true;
+    let remaining = seconds || 45;
+    btnResend.innerText = t("resendInSeconds", { seconds: remaining });
+    resendTimer = setInterval(function () {
+      remaining--;
+      if (remaining <= 0) {
+        clearInterval(resendTimer);
+        resendTimer = null;
+        btnResend.disabled = false;
+        btnResend.innerText = t("btnResendOtp");
+      } else {
+        btnResend.innerText = t("resendInSeconds", { seconds: remaining });
+      }
+    }, 1000);
+  }
+
+  window.copyReferenceNumber = function () {
+    const empIdEl = $("successEmployeeId");
+    const btn = $("btnCopyRef");
+    if (!empIdEl) return;
+    const ref = empIdEl.innerText.trim();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ref).then(function () {
+        if (btn) {
+          const orig = btn.innerText;
+          btn.innerText = t("referenceCopied");
+          setTimeout(function () { btn.innerText = orig; }, 2000);
+        }
+      }).catch(function () {});
+    }
+  };
+
+  function setupDragAndDrop() {
+    ["Aadhaar", "PAN"].forEach(function (docType) {
+      const card = $("card" + docType);
+      if (!card) return;
+      ["dragenter", "dragover"].forEach(function (eventName) {
+        card.addEventListener(eventName, function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          card.classList.add("dragover");
+        }, false);
+      });
+      ["dragleave", "drop"].forEach(function (eventName) {
+        card.addEventListener(eventName, function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          card.classList.remove("dragover");
+        }, false);
+      });
+      card.addEventListener("drop", function (e) {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        if (files && files.length > 0) {
+          const file = files[0];
+          if (file.size > 15 * 1024 * 1024) {
+            showGlobalAlert(t("fileTooLarge"), true);
+            return;
+          }
+          processDocumentFile(docType, file);
+        }
+      }, false);
+    });
+  }
+
 
   // Helper DOM selectors
   function $(id) {
@@ -1183,6 +1319,24 @@
     if (titleEl) titleEl.innerText = t(effectiveKey);
     if (countEl) countEl.innerText = `${stepNum} ${t("stepCount")}`;
     if (track) track.setAttribute("aria-valuenow", stepNum);
+
+    // Update 5-node visual stepper
+    for (let i = 1; i <= 5; i++) {
+      const node = $("stepNode" + i);
+      if (node) {
+        const dot = node.querySelector(".stepper-node-dot");
+        if (i < stepNum) {
+          node.className = "stepper-node completed";
+          if (dot) dot.innerHTML = "✓";
+        } else if (i === stepNum) {
+          node.className = "stepper-node active";
+          if (dot) dot.textContent = i;
+        } else {
+          node.className = "stepper-node";
+          if (dot) dot.textContent = i;
+        }
+      }
+    }
   }
 
   function applyTranslations(lang) {
@@ -1462,6 +1616,7 @@
       if (data.message && data.message.success) {
         $("otpPhoneGroup").style.display = "none";
         $("otpCodeGroup").style.display = "block";
+        startResendCountdown(45);
 
         if (data.message.is_dev || data.message.dev_otp) {
           const devBanner = $("devOtpBanner");
@@ -1520,6 +1675,7 @@
       const data = await res.json();
 
       if (data.message && data.message.success) {
+        if (resendTimer) { clearInterval(resendTimer); resendTimer = null; }
         state.sessionToken = data.message.session_token;
         state.draftName = data.message.draft_name;
         sessionStorage.setItem("onb_token", state.sessionToken);
@@ -2249,13 +2405,17 @@
     }
 
     const ind = $("voiceStatusIndicator");
+    const soundBars = $("soundBarsIndicator");
     if (ind) ind.innerText = t("audioPlaying");
+    if (soundBars) soundBars.style.display = "inline-flex";
 
     utterance.onend = function () {
       if (ind) ind.innerText = "";
+      if (soundBars) soundBars.style.display = "none";
     };
     utterance.onerror = function () {
       if (ind) ind.innerText = "";
+      if (soundBars) soundBars.style.display = "none";
     };
 
     window.speechSynthesis.speak(utterance);
@@ -2590,14 +2750,25 @@
       .replace(/'/g, "&#039;");
   }
 
+  function checkSecureConnection() {
+    const badge = document.querySelector(".portal-security-badge");
+    if (!badge) return;
+    const isSecure = window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+    if (!isSecure) {
+      badge.style.display = "none";
+    }
+  }
+
   // Initialize on DOM ready
   document.addEventListener("DOMContentLoaded", function () {
+    checkSecureConnection();
     const savedLang = sessionStorage.getItem("onb_lang") || localStorage.getItem("onb_lang");
     if (savedLang && ["en", "mr", "hi", "gu", "bn"].includes(savedLang)) {
       state.language = savedLang;
     }
     applyTranslations(state.language);
     initSpeechSynthesis();
+    setupDragAndDrop();
 
     const savedStage = sessionStorage.getItem("onb_stage");
 
