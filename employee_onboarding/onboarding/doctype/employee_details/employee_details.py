@@ -53,10 +53,15 @@ class employee_details(Document):
 		return f"{self.first_name or ''} {self.last_name or ''}".strip()
 
 	def validate(self):
+		self.translate_fields_to_english()
 		self.validate_phone()
 		self.validate_pan()
 		self.validate_date_of_birth()
 		self.validate_aadhaar()
+
+	def translate_fields_to_english(self):
+		from employee_onboarding.utils.translator import translate_doc_fields
+		translate_doc_fields(self)
 
 	def validate_phone(self):
 		if self.phone_no:

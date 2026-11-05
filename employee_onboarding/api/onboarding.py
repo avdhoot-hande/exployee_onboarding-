@@ -12,13 +12,16 @@ from employee_onboarding.api.ocr import mask_aadhaar_number, validate_verhoeff
 def populate_name_fields(doc, raw_full_name: str):
 	"""
 	Non-destructive candidate name mapping:
-	Preserves the exact candidate confirmed string in candidate_name,
+	Preserves the exact candidate confirmed string in candidate_name (translated to English if in Indic script),
 	while populating legacy first_name and optional last_name for report compatibility.
 	"""
+	from employee_onboarding.utils.translator import translate_name
+
 	cleaned = " ".join((raw_full_name or "").strip().split())
 	if not cleaned:
 		return
 
+	cleaned = translate_name(cleaned)
 	doc.candidate_name = cleaned
 	tokens = cleaned.split(" ")
 
@@ -373,13 +376,16 @@ def check_discrepancy(field_name: str, candidate_val: str | int = None) -> dict:
 				pass
 
 	has_conflict = False
-	if doc_val and str(candidate_val).strip().lower() != str(doc_val).strip().lower():
+	from employee_onboarding.utils.translator import translate_field
+	clean_cand_val = translate_field(field_name, candidate_val)
+	if doc_val and str(clean_cand_val).strip().lower() != str(doc_val).strip().lower():
 		has_conflict = True
 
 	return {
 		"has_discrepancy": has_conflict,
 		"document_value": doc_val,
 		"candidate_value": candidate_val,
+		"translated_candidate_value": clean_cand_val,
 	}
 
 
@@ -395,6 +401,11 @@ def submit_manual_document(doc_type: str, manual_fields: str | dict = None) -> d
 
 	fields = json.loads(manual_fields) if isinstance(manual_fields, str) else (manual_fields or {})
 	doc_type = doc_type.strip()
+
+	from employee_onboarding.utils.translator import translate_field
+	for k in list(fields.keys()):
+		if isinstance(fields[k], str):
+			fields[k] = translate_field(k, fields[k])
 
 	# Syntactic validation on manual entries
 	if doc_type.upper() == "PAN":
@@ -528,6 +539,11 @@ def submit_application(payload: dict | str = None) -> dict:
 		if fd:
 			data = fd
 
+	from employee_onboarding.utils.translator import translate_field, translate_name
+	for k in list(data.keys()):
+		if isinstance(data[k], str):
+			data[k] = translate_field(k, data[k])
+
 	# 2. Populate Full Name safely
 	candidate_name = data.get("full_name") or data.get("candidate_name") or draft.candidate_name
 	if candidate_name and str(candidate_name).strip().lower() not in ("[not detected]", "none", "null", ""):
@@ -547,22 +563,20 @@ def submit_application(payload: dict | str = None) -> dict:
 			draft.date_of_birth = dob_str
 
 	if data.get("gender"):
-		g = str(data["gender"]).strip().lower()
-		if g in ("male", "female", "other", "transgender"):
-			draft.gender = "other" if g == "transgender" else g
+		draft.gender = translate_field("gender", data["gender"])
 
 	if data.get("emergency_contact"):
-		draft.emergency_contact = str(data["emergency_contact"]).strip()
+		draft.emergency_contact = str(translate_field("emergency_contact", data["emergency_contact"])).strip()
 	if data.get("address"):
-		draft.address = str(data["address"]).strip()
+		draft.address = str(translate_field("address", data["address"])).strip()
 	elif not draft.address:
 		draft.address = "Not Provided"
 	if data.get("city"):
-		draft.city = str(data["city"]).strip()
+		draft.city = str(translate_field("city", data["city"])).strip()
 	if data.get("state"):
-		draft.state = str(data["state"]).strip()
+		draft.state = str(translate_field("state", data["state"])).strip()
 	if data.get("zip_code"):
-		raw_zip = re.sub(r"\D", "", str(data["zip_code"]))
+		raw_zip = re.sub(r"\D", "", str(translate_field("zip_code", data["zip_code"])))
 		if raw_zip:
 			draft.zip_code = int(raw_zip)
 	elif not draft.zip_code:

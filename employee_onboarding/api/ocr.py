@@ -1160,7 +1160,8 @@ def confirm_document_fields(doc_type: str, confirmed_data: str | dict = None) ->
 		if data.get("father_name"):
 			father_clean = str(data["father_name"]).strip()
 			if father_clean.lower() not in ("[not detected]", "none", "null", ""):
-				data["father_name"] = father_clean
+				from employee_onboarding.utils.translator import translate_name
+				data["father_name"] = translate_name(father_clean)
 
 	elif doc_type_clean == "Aadhaar":
 		aadhaar_input = str(data.get("aadhaar_full") or data.get("aadhaar_id") or data.get("aadhaar_masked") or "").strip()

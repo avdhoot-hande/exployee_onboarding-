@@ -1610,6 +1610,128 @@ class TestOnboardingFlow(IntegrationTestCase):
 		self.assertIn("stageLanguage", html)
 		self.assertIn("stageDocuments", html)
 
+	def test_indic_translation_and_transliteration_to_english(self):
+		"""
+		Verifies Indic inputs across Marathi, Hindi, and Gujarati are accurately
+		translated / transliterated into English Latin script.
+		"""
+		from employee_onboarding.utils.translator import (
+			translate_name,
+			translate_gender,
+			translate_city,
+			translate_state,
+			translate_address,
+			convert_indic_digits,
+		)
+
+		# Name transliterations
+		self.assertEqual(translate_name("अवधूत हंडे"), "Avdhoot Hande")
+		self.assertEqual(translate_name("सुनील शर्मा"), "Sunil Sharma")
+		self.assertEqual(translate_name("રાજેશ પટેલ"), "Rajesh Patel")
+
+		# Gender translations
+		self.assertEqual(translate_gender("पुरुष"), "male")
+		self.assertEqual(translate_gender("महिला"), "female")
+		self.assertEqual(translate_gender("स्त्री"), "female")
+		self.assertEqual(translate_gender("इतर"), "other")
+		self.assertEqual(translate_gender("પુરૂષ"), "male")
+
+		# City translations
+		self.assertEqual(translate_city("मुंबई"), "Mumbai")
+		self.assertEqual(translate_city("पुणे"), "Pune")
+		self.assertEqual(translate_city("नागपूर"), "Nagpur")
+		self.assertEqual(translate_city("अहमदाबाद"), "Ahmedabad")
+
+		# State translations
+		self.assertEqual(translate_state("महाराष्ट्र"), "Maharashtra")
+		self.assertEqual(translate_state("गुजरात"), "Gujarat")
+
+		# Digits conversion
+		self.assertEqual(convert_indic_digits("४११०३८"), "411038")
+		self.assertEqual(convert_indic_digits("९८२२००११२२"), "9822001122")
+
+		# Address translation
+		addr = "४२, एम जी रोड, पुणे, महाराष्ट्र - ४११०३८"
+		translated_addr = translate_address(addr)
+		self.assertIn("42", translated_addr)
+		self.assertIn("Road", translated_addr)
+		self.assertIn("Pune", translated_addr)
+		self.assertIn("Maharashtra", translated_addr)
+		self.assertIn("411038", translated_addr)
+
+	def test_submit_application_with_marathi_inputs_saved_in_english(self):
+		"""
+		Verifies when candidate submits responses in Marathi, the record is stored
+		in the employee_details DocType in English.
+		"""
+		phone = "9876543219"
+		otp = "123456"
+
+		# Seed OTP
+		frappe.cache.set_value(f"onb_otp:{phone}", {
+			"hmac": compute_otp_hmac(phone, otp),
+			"is_dev": True,
+			"attempts": 0,
+		}, expires_in_sec=300)
+
+		res_auth = verify_otp(phone=phone, otp=otp, language="mr")
+		self.assertTrue(res_auth.get("success"))
+		draft_name = res_auth["draft_name"]
+		session_token = res_auth["session_token"]
+
+		class MockReq:
+			headers = {"X-Onboarding-Token": session_token}
+		frappe.local.request = MockReq()
+
+		# Add confirmed dummy documents so unconfirmed invariant passes
+		draft_doc = frappe.get_doc("employee_details", draft_name)
+		draft_doc.append("document", {
+			"type": "Aadhaar",
+			"extraction_status": "User Confirmed",
+			"doc_id": "999999990019",
+			"extracted_data": json.dumps({"name": "Avdhoot Hande", "aadhaar_full": "999999990019"})
+		})
+		draft_doc.append("document", {
+			"type": "PAN",
+			"extraction_status": "User Confirmed",
+			"doc_id": "ABCDE1234F",
+			"extracted_data": json.dumps({"name": "Avdhoot Hande", "pan_id": "ABCDE1234F"})
+		})
+		draft_doc.save(ignore_permissions=True)
+
+		# Submit application with Marathi text answers
+		payload = {
+			"full_name": "अवधूत हंडे",
+			"gender": "पुरुष",
+			"city": "पुणे",
+			"state": "महाराष्ट्र",
+			"address": "४२, एम जी रोड, कोथरूड",
+			"zip_code": "४११०३८",
+			"emergency_contact": "९८२२००११२२",
+			"email_id": "intern.sheetal@sheetaljewellery.com",
+			"date_of_birth": "१५/०८/१९९५"
+		}
+
+		res_sub = submit_application(payload)
+		self.assertTrue(res_sub.get("success"))
+
+		# Reload document from database and verify all fields are stored in English
+		saved = frappe.get_doc("employee_details", draft_name)
+		self.assertEqual(saved.emp_detail_status, "Submitted")
+		self.assertEqual(saved.candidate_name, "Avdhoot Hande")
+		self.assertEqual(saved.first_name, "Avdhoot")
+		self.assertEqual(saved.last_name, "Hande")
+		self.assertEqual(saved.gender, "male")
+		self.assertEqual(saved.city, "Pune")
+		self.assertEqual(saved.state, "Maharashtra")
+		self.assertEqual(saved.zip_code, 411038)
+		self.assertEqual(saved.emergency_contact, "9822001122")
+		self.assertEqual(str(saved.date_of_birth), "1995-08-15")
+		self.assertIn("Road", saved.address)
+		self.assertIn("42", saved.address)
+
+		frappe.delete_doc("employee_details", draft_name, ignore_permissions=True, force=True)
+
 
 
 def run_all_tests():
