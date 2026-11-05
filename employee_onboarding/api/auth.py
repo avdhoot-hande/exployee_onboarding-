@@ -233,31 +233,33 @@ def verify_otp(phone: str | int, otp: str | int, language: str = None) -> dict:
 		# Burn OTP immediately on success
 		frappe.cache.delete_value(cache_key)
 
-		# Locate existing draft or create new candidate record
-		existing_draft = frappe.db.get_value(
+		# When registering as new or starting a new login session, purge any previous
+		# unsubmitted draft for this phone number so the candidate starts with a clean slate
+		# without stale OCR data, prior documents, or cached profile fields.
+		existing_drafts = frappe.get_all(
 			"employee_details",
-			{"phone_no": phone, "emp_detail_status": "Draft"},
-			"name",
+			filters={"phone_no": phone, "emp_detail_status": "Draft"},
+			pluck="name",
 		)
+		for ed in existing_drafts:
+			try:
+				frappe.delete_doc("employee_details", ed, force=True, ignore_permissions=True)
+			except Exception:
+				pass
 
-		if not existing_draft:
-			draft_doc = frappe.get_doc({
-				"doctype": "employee_details",
-				"naming_series": "EMP-",
-				"phone_no": phone,
-				"first_name": "Applicant",
-				"last_name": "",
-				"address": "Pending Address",
-				"zip_code": 100000,
-				"selected_language": clean_lang,
-				"emp_detail_status": "Draft",
-			})
-			draft_doc.insert(ignore_permissions=True)
-			draft_name = draft_doc.name
-		else:
-			draft_name = existing_draft
-			if language and language.strip().lower() in ("mr", "hi", "en", "gu", "bn"):
-				frappe.db.set_value("employee_details", draft_name, "selected_language", clean_lang)
+		draft_doc = frappe.get_doc({
+			"doctype": "employee_details",
+			"naming_series": "EMP-",
+			"phone_no": phone,
+			"first_name": "Applicant",
+			"last_name": "",
+			"address": "Pending Address",
+			"zip_code": 100000,
+			"selected_language": clean_lang,
+			"emp_detail_status": "Draft",
+		})
+		draft_doc.insert(ignore_permissions=True)
+		draft_name = draft_doc.name
 
 		# Generate 256-bit cryptographically secure session token
 		session_token = secrets.token_urlsafe(32)

@@ -1563,7 +1563,7 @@
       } catch (e) {}
     } else if (prevStage === "stageReview") {
       showReviewStage();
-    } else if (prevStage === "stageDocuments" || state.sessionToken) {
+    } else if (prevStage === "stageDocuments") {
       updateStepper(3, "step3");
       showStage("stageDocuments");
       refreshDocumentState();
@@ -1686,6 +1686,13 @@
           localStorage.setItem("onb_lang", state.language);
         }
         applyTranslations(state.language);
+
+        // Reset document card states for fresh intake
+        resetDocumentCard("Aadhaar");
+        resetDocumentCard("PAN");
+        state.documents.Aadhaar = { status: "pending", data: {}, failureReason: null, retryCount: 0 };
+        state.documents.PAN = { status: "pending", data: {}, failureReason: null, retryCount: 0 };
+        checkDocumentCompletion();
 
         updateStepper(3, "step3");
         showStage("stageDocuments");
@@ -2759,9 +2766,68 @@
     }
   }
 
+  function resetDocumentCard(docType) {
+    const badge = $("badge" + docType);
+    if (badge) {
+      badge.innerText = t("badgeNotUploaded");
+      badge.className = "status-badge badge-pending";
+    }
+    const actions = $("actions" + docType);
+    if (actions) actions.style.display = "flex";
+    const progress = $("progress" + docType);
+    if (progress) progress.style.display = "none";
+    const results = $("results" + docType);
+    if (results) results.style.display = "none";
+    const fields = $("fields" + docType);
+    if (fields) fields.innerHTML = "";
+    const error = $("error" + docType);
+    if (error) error.style.display = "none";
+    const fileInput = $("fileInput" + docType);
+    if (fileInput) fileInput.value = "";
+    const card = $("card" + docType);
+    if (card) card.classList.remove("dragover");
+  }
+
+  function clearSessionState() {
+    state.sessionToken = null;
+    state.draftName = null;
+    state.phone = "";
+    state.documents = {
+      Aadhaar: { status: "pending", data: {}, failureReason: null, retryCount: 0 },
+      PAN: { status: "pending", data: {}, failureReason: null, retryCount: 0 }
+    };
+    state.questions = [];
+    state.currentQuestionIndex = 0;
+    state.answers = {};
+    state.discrepancies = [];
+    state._currentDiscrepancy = null;
+    state.previousStageBeforeLanguageChange = null;
+
+    sessionStorage.removeItem("onb_token");
+    sessionStorage.removeItem("onb_draft");
+    sessionStorage.removeItem("onb_stage");
+
+    resetDocumentCard("Aadhaar");
+    resetDocumentCard("PAN");
+
+    const phoneInput = $("phoneInput");
+    if (phoneInput) phoneInput.value = "";
+    const otpInput = $("otpInput");
+    if (otpInput) otpInput.value = "";
+    const otpCodeGroup = $("otpCodeGroup");
+    if (otpCodeGroup) otpCodeGroup.style.display = "none";
+    const otpPhoneGroup = $("otpPhoneGroup");
+    if (otpPhoneGroup) otpPhoneGroup.style.display = "block";
+
+    checkDocumentCompletion();
+  }
+
   // Initialize on DOM ready
   document.addEventListener("DOMContentLoaded", function () {
     checkSecureConnection();
+    // Flush cached tokens & previous OCR document states on initial load or reload
+    clearSessionState();
+
     const savedLang = sessionStorage.getItem("onb_lang") || localStorage.getItem("onb_lang");
     if (savedLang && ["en", "mr", "hi", "gu", "bn"].includes(savedLang)) {
       state.language = savedLang;
@@ -2770,27 +2836,8 @@
     initSpeechSynthesis();
     setupDragAndDrop();
 
-    const savedStage = sessionStorage.getItem("onb_stage");
-
-    if (state.sessionToken) {
-      // Authenticated candidate
-      if (savedStage === "stageReview") {
-        showReviewStage();
-      } else if (savedStage === "stageQuestionnaire") {
-        proceedToQuestions();
-      } else {
-        refreshDocumentState();
-      }
-    } else {
-      // Pre-authentication: resume stageAuth if candidate already selected a language
-      if (savedLang && savedStage === "stageAuth") {
-        updateStepper(2, "step2");
-        showStage("stageAuth");
-      } else {
-        updateStepper(1, "step1");
-        showStage("stageLanguage");
-      }
-    }
+    updateStepper(1, "step1");
+    showStage("stageLanguage");
   });
 
 })();
