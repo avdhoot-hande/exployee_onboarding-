@@ -214,6 +214,7 @@
     "msgEnterAadhaar": "Please enter Aadhaar number.",
     "msgEnterValidPAN": "Please enter a valid 10-character PAN number (e.g. ABCDE1234F).",
     "msgAnswerRequired": "Please provide an answer by speaking or typing before advancing.",
+    "msgInvalidEmail": "Please provide a valid email address (e.g. name@example.com).",
     "msgQuestionsLoadFail": "Could not load questionnaire questions.",
     "msgSubmissionFail": "Submission failed.",
     "msgDocBlurry": "The image was not sharp enough to reliably read all fields.",
@@ -419,6 +420,7 @@
     "msgEnterAadhaar": "कृपया आधार क्रमांक प्रविष्ट करा.",
     "msgEnterValidPAN": "कृपया वैध १०-अंकी पॅन क्रमांक टाका (उदा. ABCDE1234F).",
     "msgAnswerRequired": "पुढे जाण्यापूर्वी कृपया बोलून किंवा टाईप करून उत्तर द्या.",
+    "msgInvalidEmail": "कृपया वैध ईमेल पत्ता प्रविष्ट करा (उदा. name@example.com).",
     "msgQuestionsLoadFail": "प्रश्नावलीचे प्रश्न लोड करता आले नाहीत.",
     "msgSubmissionFail": "अर्ज सबमिट करणे अयशस्वी झाले.",
     "msgDocBlurry": "फोटो स्पष्ट नसल्यामुळे सर्व तपशील वाचता आले नाहीत.",
@@ -624,6 +626,7 @@
     "msgEnterAadhaar": "कृपया आधार नंबर दर्ज करें।",
     "msgEnterValidPAN": "कृपया मान्य 10-वर्णों का पैन नंबर दर्ज करें (उदा. ABCDE1234F)।",
     "msgAnswerRequired": "आगे बढ़ने से पहले कृपया बोलकर या लिखकर उत्तर दें।",
+    "msgInvalidEmail": "कृपया मान्य ईमेल पता दर्ज करें (उदा. name@example.com)।",
     "msgQuestionsLoadFail": "प्रश्नावली के प्रश्न लोड नहीं किए जा सके।",
     "msgSubmissionFail": "आवेदन जमा करना विफल रहा।",
     "msgDocBlurry": "छवि स्पष्ट न होने के कारण सभी विवरण पढ़े नहीं जा सके।",
@@ -829,6 +832,7 @@
     "msgEnterAadhaar": "કૃપા કરીને આધાર નંબર દાખલ કરો.",
     "msgEnterValidPAN": "કૃપા કરીને માન્ય 10-અક્ષરનો પાન નંબર દાખલ કરો (દા.ત. ABCDE1234F).",
     "msgAnswerRequired": "આગળ વધતા પહેલા બોલીને અથવા ટાઇપ કરીને જવાબ આપો.",
+    "msgInvalidEmail": "કૃપા કરીને માન્ય ઇમેઇલ સરનામું દાખલ કરો (દા.ત. name@example.com).",
     "msgQuestionsLoadFail": "પ્રશ્નાવલીના પ્રશ્નો લોડ થઈ શક્યા નથી.",
     "msgSubmissionFail": "સબમિશન નિષ્ફળ થયું.",
     "msgDocBlurry": "છબી સ્પષ્ટ ન હોવાથી બધી વિગતો વાંચી શકાઈ નથી.",
@@ -1034,6 +1038,7 @@
     "msgEnterAadhaar": "দয়া করে আধার নম্বর লিখুন।",
     "msgEnterValidPAN": "অনুগ্রহ করে একটি সঠিক ১০-সংখ্যার প্যান নম্বর লিখুন (যেমন: ABCDE1234F)।",
     "msgAnswerRequired": "এগিয়ে যাওয়ার আগে অনুগ্রহ করে কথা বলে বা টাইপ করে উত্তর দিন।",
+    "msgInvalidEmail": "দয়া করে একটি বৈধ ইমেল ঠিকানা প্রদান করুন (যেমন: name@example.com)।",
     "msgQuestionsLoadFail": "প্রশ্নাবলীর প্রশ্নগুলি লোড করা যায়নি।",
     "msgSubmissionFail": "আবেদন জমা ব্যর্থ হয়েছে।",
     "msgDocBlurry": "ছবিটি যথেষ্ট স্পষ্ট না হওয়ায় সমস্ত তথ্য পড়া সম্ভব হয়নি।",
@@ -2384,12 +2389,200 @@
     if (prompt) prompt.innerText = q.prompt;
     if (input) {
       input.value = state.answers[q.field_name] || "";
+      if (q.field_name === "email_id" || (q.field_name && String(q.field_name).toLowerCase().includes("email"))) {
+        input.type = "email";
+        input.placeholder = "e.g. name@example.com";
+      } else if (q.field_name === "phone_no" || q.field_name === "emergency_contact") {
+        input.type = "tel";
+        input.placeholder = "10-digit mobile number";
+      } else {
+        input.type = "text";
+        input.placeholder = t("placeholderAnswer");
+      }
       input.focus();
     }
     if (micLabel) micLabel.innerText = t("micTapToSpeak");
     if (btnPrev) btnPrev.style.visibility = state.currentQuestionIndex === 0 ? "hidden" : "visible";
 
     speakCurrentQuestion();
+  }
+
+  function formatSpokenEmail(raw) {
+    if (!raw) return "";
+    let text = String(raw).trim();
+
+    // 1. Convert Indic digits across Devanagari, Gujarati, Bengali
+    const indicDigits = "०१२३४५६७८९૦૧૨૩૪૫૬૭૮૯০১২৩৪৫৬৭৮৯";
+    const asciiDigits = "012345678901234567890123456789";
+    for (let i = 0; i < indicDigits.length; i++) {
+      text = text.replaceAll(indicDigits[i], asciiDigits[i]);
+    }
+
+    // 2. Normalize Gujarati and Bengali characters to Devanagari
+    let normalized = "";
+    for (let ch of text) {
+      let cp = ch.charCodeAt(0);
+      if (cp >= 0x0A80 && cp <= 0x0AFF) cp -= 0x180;
+      else if (cp >= 0x0980 && cp <= 0x09FF) cp -= 0x80;
+      normalized += String.fromCharCode(cp);
+    }
+    text = normalized.toLowerCase();
+
+    // 3. Indic spoken phrases for @, dot, underscore, dash, plus, digits, domains
+    const indicReplacements = [
+      [/(?<!\S)(एट\s+द\s+रेट|ऐट\s+द\s+रेट|ऍट\s+द\s+रेट|ॲट\s+द\s+रेट|अॅट\s+द\s+रेट|अ‍ॅट\s+द\s+रेट|एटदरेट|ऐटदरेट|ऍटदरेट)(?!\S)/gi, " @ "],
+      [/(?<!\S)(एट|ऐट|ऍट|ॲट|अॅट|अ‍ॅट)(?!\S)/gi, " @ "],
+      [/(?<!\S)(डॉट|डाॅट|डाट|डोट|डट|पॉइंट|पॉइन्ट|बिंदू|बिंदु|नुकता)(?!\S)/gi, " . "],
+      [/(?<!\S)(अंडरस्कोर|अंडर\s+स्कोर|अधोरेखा)(?!\S)/gi, " _ "],
+      [/(?<!\S)(डैश|डॅश|हायफन|माइनस|ऋण)(?!\S)/gi, " - "],
+      [/(?<!\S)(प्लस|धन)(?!\S)/gi, " + "],
+      [/(?<!\S)शून्य(?!\S)/gi, "0"],
+      [/(?<!\S)एक(?!\S)/gi, "1"],
+      [/(?<!\S)(दो|दोन|बे|दुइ)(?!\S)/gi, "2"],
+      [/(?<!\S)(तीन|त्रण|तिन)(?!\S)/gi, "3"],
+      [/(?<!\S)चार(?!\S)/gi, "4"],
+      [/(?<!\S)(पांच|पाच)(?!\S)/gi, "5"],
+      [/(?<!\S)(छह|छः|सहा|छ|छय़)(?!\S)/gi, "6"],
+      [/(?<!\S)सात(?!\S)/gi, "7"],
+      [/(?<!\S)(आठ|आट)(?!\S)/gi, "8"],
+      [/(?<!\S)(नौ|नऊ|नव|नय़)(?!\S)/gi, "9"],
+      [/(?<!\S)(दस|दहा|दश)(?!\S)/gi, "10"],
+      [/(?<!\S)(जीमेल|जिमेल|जीमेइल|जिमेइल)(?!\S)/gi, "gmail"],
+      [/(?<!\S)याहू(?!\S)/gi, "yahoo"],
+      [/(?<!\S)आउटलुक(?!\S)/gi, "outlook"],
+      [/(?<!\S)हॉटमेल(?!\S)/gi, "hotmail"],
+      [/(?<!\S)(रेडिफमेल|रेडिफ)(?!\S)/gi, "rediffmail"],
+      [/(?<!\S)आईक्लाउड(?!\S)/gi, "icloud"],
+      [/(?<!\S)(कॉम|कम|काॅम|कोम)(?!\S)/gi, "com"],
+      [/(?<!\S)इन(?!\S)/gi, "in"],
+      [/(?<!\S)को(?!\S)/gi, "co"],
+      [/(?<!\S)(ओआरजी|ऑर्ग)(?!\S)/gi, "org"],
+      [/(?<!\S)नेट(?!\S)/gi, "net"],
+      [/(?<!\S)(एड्यू|एडु)(?!\S)/gi, "edu"],
+      [/(?<!\S)(जीओवी|गॉव)(?!\S)/gi, "gov"],
+    ];
+    for (let [pattern, repl] of indicReplacements) {
+      text = text.replace(pattern, repl);
+    }
+
+    // 4. English spoken phrases
+    const engReplacements = [
+      [/\b(at\s+the\s+rate\s+of|at\s+the\s+rate|at\s+the\s+sign\s+of|at\s+sign)\b/gi, " @ "],
+      [/\bdouble\s+zero\b/gi, "00"],
+      [/\btriple\s+zero\b/gi, "000"],
+      [/\b(zero|oh)\b/gi, "0"],
+      [/\bone\b/gi, "1"],
+      [/\btwo\b/gi, "2"],
+      [/\bthree\b/gi, "3"],
+      [/\bfour\b/gi, "4"],
+      [/\bfive\b/gi, "5"],
+      [/\bsix\b/gi, "6"],
+      [/\bseven\b/gi, "7"],
+      [/\beight\b/gi, "8"],
+      [/\bnine\b/gi, "9"],
+      [/\bten\b/gi, "10"],
+      [/\b(dot|point|period|full\s+stop)\b/gi, " . "],
+      [/\b(under\s+score|underscore|under\s+bar|under\s+line)\b/gi, " _ "],
+      [/\b(hyphen|dash|minus)\b/gi, " - "],
+      [/\bplus\b/gi, " + "],
+    ];
+    for (let [pattern, repl] of engReplacements) {
+      text = text.replace(pattern, repl);
+    }
+
+    // Standalone "at"
+    text = text.replace(/(?<=\s)at(?=\s)/gi, "@");
+
+    // 5. Transliterate remaining Indic characters (e.g. candidate name)
+    const DEVA_VOWELS = {
+      "अ": "a", "आ": "a", "इ": "i", "ई": "i", "उ": "u", "ऊ": "u", "ऋ": "ri",
+      "ए": "e", "ऐ": "ai", "ओ": "o", "औ": "au", "ॲ": "a", "ऑ": "o", "ऍ": "a"
+    };
+    const DEVA_MATRAS = {
+      "ा": "a", "ि": "i", "ी": "i", "ु": "u", "ू": "u", "ृ": "ri",
+      "े": "e", "ै": "ai", "ो": "o", "ौ": "au", "ॅ": "a", "ॉ": "o", "ॆ": "e", "ॊ": "o"
+    };
+    const DEVA_CONSONANTS = {
+      "क": "k", "ख": "kh", "ग": "g", "घ": "gh", "ङ": "ng",
+      "च": "ch", "छ": "chh", "ज": "j", "झ": "jh", "ञ": "ny",
+      "ट": "t", "ठ": "th", "ड": "d", "ढ": "dh", "ण": "n",
+      "त": "t", "थ": "th", "द": "d", "ध": "dh", "न": "n",
+      "प": "p", "फ": "ph", "ब": "b", "भ": "bh", "म": "m",
+      "य": "y", "र": "r", "ल": "l", "व": "v", "श": "sh", "ष": "sh", "स": "s", "ह": "h",
+      "ळ": "l", "क्ष": "ksh", "ज्ञ": "jny", "क़": "q", "ख़": "kh", "ग़": "gh", "ज़": "z", "ड़": "r", "ढ़": "rh", "फ़": "f"
+    };
+
+    function transliterateToken(token) {
+      let res = [];
+      let i = 0;
+      const n = token.length;
+      while (i < n) {
+        const c = token[i];
+        if (DEVA_VOWELS[c]) {
+          res.push(DEVA_VOWELS[c]);
+          i++;
+        } else if (DEVA_CONSONANTS[c]) {
+          const base = DEVA_CONSONANTS[c];
+          if (i + 1 < n) {
+            const next = token[i + 1];
+            if (next === "्") {
+              res.push(base);
+              i += 2;
+            } else if (DEVA_MATRAS[next]) {
+              res.push(base + DEVA_MATRAS[next]);
+              i += 2;
+            } else {
+              const inherent = (i + 1 < n && DEVA_CONSONANTS[token[i + 1]]) ? "a" : "";
+              res.push(base + inherent);
+              i++;
+            }
+          } else {
+            res.push(base);
+            i++;
+          }
+        } else if (c === "ं" || c === "ँ") {
+          res.push("n");
+          i++;
+        } else if (DEVA_MATRAS[c]) {
+          res.push(DEVA_MATRAS[c]);
+          i++;
+        } else {
+          res.push(c);
+          i++;
+        }
+      }
+      return res.join("");
+    }
+
+    if (/[\u0900-\u097F]/.test(text)) {
+      const tokens = text.split(/(\s+|[@._+-])/);
+      const res = [];
+      for (let tok of tokens) {
+        if (!tok) continue;
+        if (/[\u0900-\u097F]/.test(tok)) {
+          res.push(transliterateToken(tok).toLowerCase());
+        } else {
+          res.push(tok);
+        }
+      }
+      text = res.join("");
+    }
+
+    // 6. Clean up spaces around email symbols
+    text = text.replace(/\s*([@._+-])\s*/g, "$1");
+
+    if (text.includes("@")) {
+      const parts = text.split("@");
+      const localPart = parts[0].replace(/\s+/g, "");
+      const domainPart = parts.slice(1).join("@").replace(/\s+/g, "");
+      text = `${localPart}@${domainPart}`;
+    } else {
+      text = text.replace(/\s+/g, "");
+    }
+
+    // Strip leading/trailing punctuation artifacts
+    text = text.replace(/^[.,;:!?\-_]+|[.,;:!?\-_]+$/g, "");
+    return text.toLowerCase();
   }
 
   window.speakCurrentQuestion = function () {
@@ -2485,7 +2678,11 @@
           interimTranscript += item[0].transcript;
         }
       }
-      const currentText = (finalTranscript || interimTranscript).trim();
+      const rawText = (finalTranscript || interimTranscript).trim();
+      const currentQ = state.questions[state.currentQuestionIndex];
+      const isEmail = currentQ && (currentQ.field_name === "email_id" || (currentQ.field_name && String(currentQ.field_name).toLowerCase().includes("email")));
+      const currentText = (isEmail && rawText) ? formatSpokenEmail(rawText) : rawText;
+
       const input = $("questionAnswerInput");
       if (input && currentText) {
         input.value = currentText;
@@ -2505,6 +2702,13 @@
         micBtn.classList.remove("recording");
         micBtn.setAttribute("aria-pressed", "false");
       }
+      const currentQ = state.questions[state.currentQuestionIndex];
+      const isEmail = currentQ && (currentQ.field_name === "email_id" || (currentQ.field_name && String(currentQ.field_name).toLowerCase().includes("email")));
+      const input = $("questionAnswerInput");
+      if (isEmail && input && input.value) {
+        input.value = formatSpokenEmail(input.value);
+        if (micLabel) micLabel.innerText = t("micHeard", { text: input.value });
+      }
     };
 
     state.recognition = rec;
@@ -2521,11 +2725,23 @@
     if (!q) return;
 
     const input = $("questionAnswerInput");
-    const answer = (input ? input.value : "").trim();
+    let answer = (input ? input.value : "").trim();
 
     if (!answer) {
       showGlobalAlert(t("msgAnswerRequired"), true);
       return;
+    }
+
+    const isEmail = q.field_name === "email_id" || (q.field_name && String(q.field_name).toLowerCase().includes("email"));
+    if (isEmail) {
+      answer = formatSpokenEmail(answer);
+      if (input) input.value = answer;
+
+      const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+      if (!emailRegex.test(answer)) {
+        showGlobalAlert(t("msgInvalidEmail"), true);
+        return;
+      }
     }
 
     try {
@@ -2688,7 +2904,8 @@
         if (["full_name", "date_of_birth", "gender"].includes(k)) continue;
         const localizedLabelKey = "field_" + k;
         const localizedLabel = t(localizedLabelKey, null, k.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()));
-        html += `<div class="review-row"><span class="review-lbl">${escapeHtml(localizedLabel)}:</span><strong>${escapeHtml(v)}</strong></div>`;
+        const displayVal = (k === "email_id" || String(k).includes("email")) ? formatSpokenEmail(v) : v;
+        html += `<div class="review-row"><span class="review-lbl">${escapeHtml(localizedLabel)}:</span><strong>${escapeHtml(displayVal)}</strong></div>`;
       }
       html += `
           </div>
@@ -2707,7 +2924,12 @@
     btn.disabled = true;
     btn.innerText = t("btnFinalSubmitting");
 
-    const payload = Object.assign({}, state.answers, {
+    const cleanedAnswers = Object.assign({}, state.answers);
+    if (cleanedAnswers.email_id) {
+      cleanedAnswers.email_id = formatSpokenEmail(cleanedAnswers.email_id);
+    }
+
+    const payload = Object.assign({}, cleanedAnswers, {
       selected_language: state.language,
       discrepancies: state.discrepancies
     });

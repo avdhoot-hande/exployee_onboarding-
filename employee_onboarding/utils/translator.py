@@ -369,6 +369,7 @@ COMMON_NAMES = {
 	"कविता": "Kavita",
 	"दीपाली": "Deepali",
 	"स्वाती": "Swati",
+	"तेंडुलकर": "Tendulkar",
 }
 
 # 6. Address Keywords Dictionary
@@ -657,6 +658,121 @@ def translate_date_of_birth(val: Any) -> str | None:
 	return clean
 
 
+def translate_email(val: Any) -> str:
+	"""
+	Converts spoken or typed email addresses into standard RFC-compliant format:
+	- Normalizes Indic numerals and words to digits (0-9)
+	- Converts Indic spoken phrases for '@', '.', '_', '-', '+', and domains
+	- Replaces English spoken phrases ('at the rate of', 'at the rate', 'at', 'dot', etc.)
+	- Transliterates any remaining Indic characters (e.g. candidate name tokens) to Latin
+	- Strips whitespace within username and domain
+	- Lowercases the email address
+	"""
+	if not val:
+		return ""
+	text = str(val).strip()
+
+	# 1. Convert Indic numerals across Devanagari, Gujarati, Bengali
+	text = convert_indic_digits(text)
+
+	# 2. Normalize Gujarati and Bengali characters to Devanagari for uniform token matching
+	text = normalize_to_devanagari(text)
+
+	# Lowercase ASCII
+	text = text.lower()
+
+	# 3. Indic phrase replacements using whitespace boundary lookaround
+	INDIC_EMAIL_REPLACEMENTS = [
+		(r'(?<!\S)(एट\s+द\s+रेट|ऐट\s+द\s+रेट|ऍट\s+द\s+रेट|ॲट\s+द\s+रेट|अॅट\s+द\s+रेट|अ‍ॅट\s+द\s+रेट|एटदरेट|ऐटदरेट|ऍटदरेट)(?!\S)', ' @ '),
+		(r'(?<!\S)(एट|ऐट|ऍट|ॲट|अॅट|अ‍ॅट)(?!\S)', ' @ '),
+		(r'(?<!\S)(डॉट|डाॅट|डाट|डोट|डट|पॉइंट|पॉइन्ट|बिंदू|बिंदु|नुकता)(?!\S)', ' . '),
+		(r'(?<!\S)(अंडरस्कोर|अंडर\s+स्कोर|अधोरेखा)(?!\S)', ' _ '),
+		(r'(?<!\S)(डैश|डॅश|हायफन|माइनस|ऋण)(?!\S)', ' - '),
+		(r'(?<!\S)(प्लस|धन)(?!\S)', ' + '),
+		(r'(?<!\S)शून्य(?!\S)', '0'),
+		(r'(?<!\S)एक(?!\S)', '1'),
+		(r'(?<!\S)(दो|दोन|बे|दुइ)(?!\S)', '2'),
+		(r'(?<!\S)(तीन|त्रण|तिन)(?!\S)', '3'),
+		(r'(?<!\S)चार(?!\S)', '4'),
+		(r'(?<!\S)(पांच|पाच)(?!\S)', '5'),
+		(r'(?<!\S)(छह|छः|सहा|छ|छय़)(?!\S)', '6'),
+		(r'(?<!\S)सात(?!\S)', '7'),
+		(r'(?<!\S)(आठ|आट)(?!\S)', '8'),
+		(r'(?<!\S)(नौ|नऊ|नव|नय़)(?!\S)', '9'),
+		(r'(?<!\S)(दस|दहा|दश)(?!\S)', '10'),
+		(r'(?<!\S)(जीमेल|जिमेल|जीमेइल|जिमेइल)(?!\S)', 'gmail'),
+		(r'(?<!\S)याहू(?!\S)', 'yahoo'),
+		(r'(?<!\S)आउटलुक(?!\S)', 'outlook'),
+		(r'(?<!\S)हॉटमेल(?!\S)', 'hotmail'),
+		(r'(?<!\S)(रेडिफमेल|रेडिफ)(?!\S)', 'rediffmail'),
+		(r'(?<!\S)आईक्लाउड(?!\S)', 'icloud'),
+		(r'(?<!\S)(कॉम|कम|काॅम|कोम)(?!\S)', 'com'),
+		(r'(?<!\S)इन(?!\S)', 'in'),
+		(r'(?<!\S)को(?!\S)', 'co'),
+		(r'(?<!\S)(ओआरजी|ऑर्ग)(?!\S)', 'org'),
+		(r'(?<!\S)नेट(?!\S)', 'net'),
+		(r'(?<!\S)(एड्यू|एडु)(?!\S)', 'edu'),
+		(r'(?<!\S)(जीओवी|गॉव)(?!\S)', 'gov'),
+	]
+	for pattern, repl in INDIC_EMAIL_REPLACEMENTS:
+		text = re.sub(pattern, repl, text, flags=re.IGNORECASE)
+
+	# 4. English spoken phrases
+	ENG_EMAIL_REPLACEMENTS = [
+		(r'\b(at\s+the\s+rate\s+of|at\s+the\s+rate|at\s+the\s+sign\s+of|at\s+sign)\b', ' @ '),
+		(r'\bdouble\s+zero\b', '00'),
+		(r'\btriple\s+zero\b', '000'),
+		(r'\b(zero|oh)\b', '0'),
+		(r'\bone\b', '1'),
+		(r'\btwo\b', '2'),
+		(r'\bthree\b', '3'),
+		(r'\bfour\b', '4'),
+		(r'\bfive\b', '5'),
+		(r'\bsix\b', '6'),
+		(r'\bseven\b', '7'),
+		(r'\beight\b', '8'),
+		(r'\bnine\b', '9'),
+		(r'\bten\b', '10'),
+		(r'\b(dot|point|period|full\s+stop)\b', ' . '),
+		(r'\b(under\s+score|underscore|under\s+bar|under\s+line)\b', ' _ '),
+		(r'\b(hyphen|dash|minus)\b', ' - '),
+		(r'\bplus\b', ' + '),
+	]
+	for pattern, repl in ENG_EMAIL_REPLACEMENTS:
+		text = re.sub(pattern, repl, text, flags=re.IGNORECASE)
+
+	# Standalone "at"
+	text = re.sub(r'(?<=\s)at(?=\s)', '@', text, flags=re.IGNORECASE)
+
+	# 5. Transliterate any remaining Indic characters
+	if has_indic_characters(text):
+		tokens = re.split(r'(\s+|[@._+-])', text)
+		res = []
+		for tok in tokens:
+			if not tok:
+				continue
+			if has_indic_characters(tok):
+				res.append(transliterate_indic_text(tok).lower())
+			else:
+				res.append(tok)
+		text = ''.join(res)
+
+	# 6. Clean up spaces around email symbols
+	text = re.sub(r'\s*([@._+-])\s*', r'\1', text)
+
+	if '@' in text:
+		parts = text.split('@')
+		local_part = re.sub(r'\s+', '', parts[0])
+		domain_part = re.sub(r'\s+', '', '@'.join(parts[1:]))
+		text = f'{local_part}@{domain_part}'
+	else:
+		text = re.sub(r'\s+', '', text)
+
+	# Strip leading/trailing punctuation artifacts
+	text = text.strip('. ,;:!?-_')
+	return text.lower()
+
+
 def translate_field(field_name: str, value: Any) -> Any:
 	"""
 	Universal translator: takes a field name and candidate input value,
@@ -675,6 +791,8 @@ def translate_field(field_name: str, value: Any) -> Any:
 		return translate_city(val_str)
 	elif field_name in ("zip_code", "phone_no", "emergency_contact"):
 		return convert_indic_digits(val_str)
+	elif field_name in ("email_id", "email"):
+		return translate_email(val_str)
 	elif field_name == "date_of_birth":
 		return translate_date_of_birth(val_str)
 	elif field_name == "address":
@@ -715,5 +833,7 @@ def translate_doc_fields(doc):
 		doc.phone_no = convert_indic_digits(doc.phone_no)
 	if getattr(doc, "emergency_contact", None):
 		doc.emergency_contact = convert_indic_digits(doc.emergency_contact)
+	if getattr(doc, "email_id", None):
+		doc.email_id = translate_email(doc.email_id)
 	if getattr(doc, "date_of_birth", None):
 		doc.date_of_birth = translate_date_of_birth(doc.date_of_birth)

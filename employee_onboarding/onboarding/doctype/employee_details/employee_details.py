@@ -56,12 +56,20 @@ class employee_details(Document):
 		self.translate_fields_to_english()
 		self.validate_phone()
 		self.validate_pan()
+		self.validate_email()
 		self.validate_date_of_birth()
 		self.validate_aadhaar()
 
 	def translate_fields_to_english(self):
 		from employee_onboarding.utils.translator import translate_doc_fields
 		translate_doc_fields(self)
+
+	def validate_email(self):
+		if self.email_id:
+			from employee_onboarding.utils.translator import translate_email
+			self.email_id = translate_email(self.email_id)
+			if not re.match(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", self.email_id):
+				frappe.throw(_("Invalid email address: {0}").format(self.email_id))
 
 	def validate_phone(self):
 		if self.phone_no:

@@ -1621,6 +1621,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 			translate_city,
 			translate_state,
 			translate_address,
+			translate_email,
 			convert_indic_digits,
 		)
 
@@ -1658,6 +1659,20 @@ class TestOnboardingFlow(IntegrationTestCase):
 		self.assertIn("Pune", translated_addr)
 		self.assertIn("Maharashtra", translated_addr)
 		self.assertIn("411038", translated_addr)
+
+		# Email voice command translations
+		self.assertEqual(translate_email("john dot doe at gmail dot com"), "john.doe@gmail.com")
+		self.assertEqual(translate_email("rahul dot sharma at the rate gmail dot com"), "rahul.sharma@gmail.com")
+		self.assertEqual(translate_email("hande avdhoot zero three at gmail dot com"), "handeavdhoot03@gmail.com")
+		self.assertEqual(translate_email("amit underscore patil at yahoo dot com"), "amit_patil@yahoo.com")
+		self.assertEqual(translate_email("priya dash verma at outlook dot com"), "priya-verma@outlook.com")
+		self.assertEqual(translate_email("user plus test at company dot co dot in"), "user+test@company.co.in")
+		self.assertEqual(translate_email("अवधूत हंडे ०३ ऍट जीमेल डॉट कॉम"), "avdhoothande03@gmail.com")
+		self.assertEqual(translate_email("राहुल डॉट शर्मा ऐट जीमेल डॉट कॉम"), "rahul.sharma@gmail.com")
+		self.assertEqual(translate_email("अमित पाटील ऍट द रेट याहू डॉट कॉम"), "amitpatil@yahoo.com")
+		self.assertEqual(translate_email("રાજેશ પટેલ એટ જીમેઇલ ડોટ કોમ"), "rajeshpatel@gmail.com")
+		self.assertEqual(translate_email("স্মৃতি এট জিমেইল ডট কম"), "smriti@gmail.com")
+		self.assertEqual(translate_email("test.user@example.com."), "test.user@example.com")
 
 	def test_submit_application_with_marathi_inputs_saved_in_english(self):
 		"""
@@ -1708,7 +1723,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 			"address": "४२, एम जी रोड, कोथरूड",
 			"zip_code": "४११०३८",
 			"emergency_contact": "९८२२००११२२",
-			"email_id": "intern.sheetal@sheetaljewellery.com",
+			"email_id": "अवधूत हंडे ०३ ऍट जीमेल डॉट कॉम",
 			"date_of_birth": "१५/०८/१९९५"
 		}
 
@@ -1726,6 +1741,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 		self.assertEqual(saved.state, "Maharashtra")
 		self.assertEqual(saved.zip_code, 411038)
 		self.assertEqual(saved.emergency_contact, "9822001122")
+		self.assertEqual(saved.email_id, "avdhoothande03@gmail.com")
 		self.assertEqual(str(saved.date_of_birth), "1995-08-15")
 		self.assertIn("Road", saved.address)
 		self.assertIn("42", saved.address)
