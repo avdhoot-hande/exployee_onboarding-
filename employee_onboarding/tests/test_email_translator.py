@@ -55,6 +55,16 @@ class TestEmailTranslator(unittest.TestCase):
 		self.assertEqual(translate_email("স্মৃতি এট জিমেইল ডট কম"), "smriti@gmail.com")
 		self.assertEqual(translate_email("রাহুল এক দুই তিন এট জিমেইল ডট কম"), "rahul123@gmail.com")
 
+	def test_stt_phonetic_and_domain_correction(self):
+		self.assertEqual(translate_email("handiavdhoot03@jimel.kom"), "handeavdhoot03@gmail.com")
+		self.assertEqual(translate_email("हंडी अवधूत ०३@जिमेल.कॉम"), "handeavdhoot03@gmail.com")
+		self.assertEqual(translate_email("हंडे अवधूत ०३@जिमेल.कॉम"), "handeavdhoot03@gmail.com")
+		self.assertEqual(translate_email("हंडी अवधूत ०३ जिमेल.कॉम"), "handeavdhoot03@gmail.com")
+		self.assertEqual(translate_email("हंडी अवधूत ०३ जिमेल डॉट कॉम"), "handeavdhoot03@gmail.com")
+		self.assertEqual(translate_email("handi avdhoot 03 at jimel dot com"), "handeavdhoot03@gmail.com")
+		self.assertEqual(translate_email("handi.avdhoot03@jimel.com"), "hande.avdhoot03@gmail.com")
+		self.assertEqual(translate_email("avdhoot.handi03@jimel.kom"), "avdhoot.hande03@gmail.com")
+
 	def test_translate_field_integration(self):
 		self.assertEqual(translate_field("email_id", "john dot doe at gmail dot com"), "john.doe@gmail.com")
 		self.assertEqual(translate_field("email", "अवधूत हंडे ०३ ऍट जीमेल डॉट कॉम"), "avdhoothande03@gmail.com")

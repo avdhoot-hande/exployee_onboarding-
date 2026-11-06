@@ -1673,6 +1673,8 @@ class TestOnboardingFlow(IntegrationTestCase):
 		self.assertEqual(translate_email("રાજેશ પટેલ એટ જીમેઇલ ડોટ કોમ"), "rajeshpatel@gmail.com")
 		self.assertEqual(translate_email("স্মৃতি এট জিমেইল ডট কম"), "smriti@gmail.com")
 		self.assertEqual(translate_email("test.user@example.com."), "test.user@example.com")
+		self.assertEqual(translate_email("handiavdhoot03@jimel.kom"), "handeavdhoot03@gmail.com")
+		self.assertEqual(translate_email("हंडी अवधूत ०३@जिमेल.कॉम"), "handeavdhoot03@gmail.com")
 
 	def test_submit_application_with_marathi_inputs_saved_in_english(self):
 		"""

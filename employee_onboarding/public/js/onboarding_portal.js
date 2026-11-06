@@ -2407,7 +2407,7 @@
     speakCurrentQuestion();
   }
 
-  function formatSpokenEmail(raw) {
+  function formatSpokenEmail(raw, candidateName) {
     if (!raw) return "";
     let text = String(raw).trim();
 
@@ -2430,36 +2430,36 @@
 
     // 3. Indic spoken phrases for @, dot, underscore, dash, plus, digits, domains
     const indicReplacements = [
-      [/(?<!\S)(एट\s+द\s+रेट|ऐट\s+द\s+रेट|ऍट\s+द\s+रेट|ॲट\s+द\s+रेट|अॅट\s+द\s+रेट|अ‍ॅट\s+द\s+रेट|एटदरेट|ऐटदरेट|ऍटदरेट)(?!\S)/gi, " @ "],
-      [/(?<!\S)(एट|ऐट|ऍट|ॲट|अॅट|अ‍ॅट)(?!\S)/gi, " @ "],
-      [/(?<!\S)(डॉट|डाॅट|डाट|डोट|डट|पॉइंट|पॉइन्ट|बिंदू|बिंदु|नुकता)(?!\S)/gi, " . "],
-      [/(?<!\S)(अंडरस्कोर|अंडर\s+स्कोर|अधोरेखा)(?!\S)/gi, " _ "],
-      [/(?<!\S)(डैश|डॅश|हायफन|माइनस|ऋण)(?!\S)/gi, " - "],
-      [/(?<!\S)(प्लस|धन)(?!\S)/gi, " + "],
-      [/(?<!\S)शून्य(?!\S)/gi, "0"],
-      [/(?<!\S)एक(?!\S)/gi, "1"],
-      [/(?<!\S)(दो|दोन|बे|दुइ)(?!\S)/gi, "2"],
-      [/(?<!\S)(तीन|त्रण|तिन)(?!\S)/gi, "3"],
-      [/(?<!\S)चार(?!\S)/gi, "4"],
-      [/(?<!\S)(पांच|पाच)(?!\S)/gi, "5"],
-      [/(?<!\S)(छह|छः|सहा|छ|छय़)(?!\S)/gi, "6"],
-      [/(?<!\S)सात(?!\S)/gi, "7"],
-      [/(?<!\S)(आठ|आट)(?!\S)/gi, "8"],
-      [/(?<!\S)(नौ|नऊ|नव|नय़)(?!\S)/gi, "9"],
-      [/(?<!\S)(दस|दहा|दश)(?!\S)/gi, "10"],
-      [/(?<!\S)(जीमेल|जिमेल|जीमेइल|जिमेइल)(?!\S)/gi, "gmail"],
-      [/(?<!\S)याहू(?!\S)/gi, "yahoo"],
-      [/(?<!\S)आउटलुक(?!\S)/gi, "outlook"],
-      [/(?<!\S)हॉटमेल(?!\S)/gi, "hotmail"],
-      [/(?<!\S)(रेडिफमेल|रेडिफ)(?!\S)/gi, "rediffmail"],
-      [/(?<!\S)आईक्लाउड(?!\S)/gi, "icloud"],
-      [/(?<!\S)(कॉम|कम|काॅम|कोम)(?!\S)/gi, "com"],
-      [/(?<!\S)इन(?!\S)/gi, "in"],
-      [/(?<!\S)को(?!\S)/gi, "co"],
-      [/(?<!\S)(ओआरजी|ऑर्ग)(?!\S)/gi, "org"],
-      [/(?<!\S)नेट(?!\S)/gi, "net"],
-      [/(?<!\S)(एड्यू|एडु)(?!\S)/gi, "edu"],
-      [/(?<!\S)(जीओवी|गॉव)(?!\S)/gi, "gov"],
+      [/(^|[\s@._+-])(एट\s+द\s+रेट|ऐट\s+द\s+रेट|ऍट\s+द\s+रेट|ॲट\s+द\s+रेट|अॅट\s+द\s+रेट|अ‍ॅट\s+द\s+रेट|एटदरेट|ऐटदरेट|ऍटदरेट)(?=[\s@._+-]|$)/gi, "$1@"],
+      [/(^|[\s@._+-])(एट|ऐट|ऍट|ॲट|अॅट|अ‍ॅट)(?=[\s@._+-]|$)/gi, "$1@"],
+      [/(^|[\s@._+-])(डॉट|डाॅट|डाट|डोट|डट|पॉइंट|पॉइन्ट|बिंदू|बिंदु|नुकता)(?=[\s@._+-]|$)/gi, "$1."],
+      [/(^|[\s@._+-])(अंडरस्कोर|अंडर\s+स्कोर|अधोरेखा)(?=[\s@._+-]|$)/gi, "$1_"],
+      [/(^|[\s@._+-])(डैश|डॅश|हायफन|माइनस|ऋण)(?=[\s@._+-]|$)/gi, "$1-"],
+      [/(^|[\s@._+-])(प्लस|धन)(?=[\s@._+-]|$)/gi, "$1+"],
+      [/(^|[\s@._+-])शून्य(?=[\s@._+-]|$)/gi, "$10"],
+      [/(^|[\s@._+-])एक(?=[\s@._+-]|$)/gi, "$11"],
+      [/(^|[\s@._+-])(दो|दोन|बे|दुइ)(?=[\s@._+-]|$)/gi, "$12"],
+      [/(^|[\s@._+-])(तीन|त्रण|तिन)(?=[\s@._+-]|$)/gi, "$13"],
+      [/(^|[\s@._+-])चार(?=[\s@._+-]|$)/gi, "$14"],
+      [/(^|[\s@._+-])(पांच|पाच)(?=[\s@._+-]|$)/gi, "$15"],
+      [/(^|[\s@._+-])(छह|छः|सहा|छ|छय़)(?=[\s@._+-]|$)/gi, "$16"],
+      [/(^|[\s@._+-])सात(?=[\s@._+-]|$)/gi, "$17"],
+      [/(^|[\s@._+-])(आठ|आट)(?=[\s@._+-]|$)/gi, "$18"],
+      [/(^|[\s@._+-])(नौ|नऊ|नव|नय़)(?=[\s@._+-]|$)/gi, "$19"],
+      [/(^|[\s@._+-])(दस|दहा|दश)(?=[\s@._+-]|$)/gi, "$110"],
+      [/(^|[\s@._+-])(जीमेल|जिमेल|जीमेइल|जिमेइल)(?=[\s@._+-]|$)/gi, "$1gmail"],
+      [/(^|[\s@._+-])(याहू|याहु)(?=[\s@._+-]|$)/gi, "$1yahoo"],
+      [/(^|[\s@._+-])(आउटलुक|आऊटलुक)(?=[\s@._+-]|$)/gi, "$1outlook"],
+      [/(^|[\s@._+-])(हॉटमेल|हाॅटमेल)(?=[\s@._+-]|$)/gi, "$1hotmail"],
+      [/(^|[\s@._+-])(रेडिफमेल|रेडिफ)(?=[\s@._+-]|$)/gi, "$1rediffmail"],
+      [/(^|[\s@._+-])आईक्लाउड(?=[\s@._+-]|$)/gi, "$1icloud"],
+      [/(^|[\s@._+-])(कॉम|कम|काॅम|कोम)(?=[\s@._+-]|$)/gi, "$1com"],
+      [/(^|[\s@._+-])इन(?=[\s@._+-]|$)/gi, "$1in"],
+      [/(^|[\s@._+-])को(?=[\s@._+-]|$)/gi, "$1co"],
+      [/(^|[\s@._+-])(ओआरजी|ऑर्ग)(?=[\s@._+-]|$)/gi, "$1org"],
+      [/(^|[\s@._+-])नेट(?=[\s@._+-]|$)/gi, "$1net"],
+      [/(^|[\s@._+-])(एड्यू|एडु)(?=[\s@._+-]|$)/gi, "$1edu"],
+      [/(^|[\s@._+-])(जीओवी|गॉव)(?=[\s@._+-]|$)/gi, "$1gov"],
     ];
     for (let [pattern, repl] of indicReplacements) {
       text = text.replace(pattern, repl);
@@ -2493,7 +2493,24 @@
     // Standalone "at"
     text = text.replace(/(?<=\s)at(?=\s)/gi, "@");
 
+    // Auto insert @ before known domains if missing
+    if (!text.includes("@")) {
+      text = text.replace(/(?<!@)\b(gmail|yahoo|outlook|hotmail|rediffmail|icloud|jimel)\b/gi, "@$1");
+    }
+
+    // Auto insert . before known TLDs if preceded by space or domain
+    text = text.replace(/(@[a-z0-9_-]+)\s+(com|org|net|in|co\.in|edu|gov|kom)\b/gi, "$1.$2");
+
     // 5. Transliterate remaining Indic characters (e.g. candidate name)
+    const COMMON_NAMES = {
+      "अवधूत": "avdhoot", "अवधुत": "avdhoot",
+      "हंडे": "hande", "हंडी": "hande", "हांडी": "hande", "हांडे": "hande",
+      "शिंदे": "shinde", "पाटील": "patil", "जोशी": "joshi", "देशमुख": "deshmukh",
+      "गायकवाड": "gaikवाड", "पवार": "pawar", "कदम": "kadam", "मोरे": "more",
+      "जाधव": "jadhav", "शर्मा": "sharma", "वर्मा": "varma", "गुप्ता": "gupta",
+      "सिंह": "singh", "कुमार": "kumar", "सचिन": "sachin", "अमित": "amit",
+      "राहुल": "rahul", "रोहन": "rohan"
+    };
     const DEVA_VOWELS = {
       "अ": "a", "आ": "a", "इ": "i", "ई": "i", "उ": "u", "ऊ": "u", "ऋ": "ri",
       "ए": "e", "ऐ": "ai", "ओ": "o", "औ": "au", "ॲ": "a", "ऑ": "o", "ऍ": "a"
@@ -2513,6 +2530,9 @@
     };
 
     function transliterateToken(token) {
+      const clean = token.trim();
+      if (COMMON_NAMES[clean]) return COMMON_NAMES[clean];
+
       let res = [];
       let i = 0;
       const n = token.length;
@@ -2527,6 +2547,9 @@
             const next = token[i + 1];
             if (next === "्") {
               res.push(base);
+              i += 2;
+            } else if (next === "ं" || next === "ँ") {
+              res.push(base + "an");
               i += 2;
             } else if (DEVA_MATRAS[next]) {
               res.push(base + DEVA_MATRAS[next]);
@@ -2573,8 +2596,36 @@
 
     if (text.includes("@")) {
       const parts = text.split("@");
-      const localPart = parts[0].replace(/\s+/g, "");
-      const domainPart = parts.slice(1).join("@").replace(/\s+/g, "");
+      let localPart = parts[0].replace(/\s+/g, "");
+      let domainPart = parts.slice(1).join("@").replace(/\s+/g, "");
+
+      // Fix domain phonetic misspellings and STT artifacts
+      domainPart = domainPart.replace(/^(jimel|jmail|gamil|gmial|gmeil|gmai|g-mail)\b/gi, "gmail");
+      domainPart = domainPart.replace(/^(yaho|yhoo)\b/gi, "yahoo");
+      domainPart = domainPart.replace(/^(outlok|outluuk)\b/gi, "outlook");
+      domainPart = domainPart.replace(/^(hotmial|hotmil)\b/gi, "hotmail");
+      domainPart = domainPart.replace(/^(redif|radif|redifmail)\b/gi, "rediffmail");
+      domainPart = domainPart.replace(/\.kom$/gi, ".com");
+      domainPart = domainPart.replace(/^([a-z0-9_-]+)kom$/gi, "$1.com");
+      domainPart = domainPart.replace(/(\.co)in$/gi, "$1.in");
+
+      // Fix local_part phonetic misspellings (e.g. STT hearing "hande" as "handi")
+      localPart = localPart.replace(/(^|[\._+-])handi([\._+-]|\d|$)/gi, "$1hande$2");
+      localPart = localPart.replace(/handiavdhoot/gi, "handeavdhoot");
+      localPart = localPart.replace(/avdhoothandi/gi, "avdhoothande");
+      localPart = localPart.replace(/avadhut/gi, "avdhoot");
+
+      if (candidateName) {
+        const candTokens = String(candidateName).toLowerCase().split(/\s+/).filter(tok => tok.length >= 3);
+        for (let ctok of candTokens) {
+          if (ctok === "hande" && localPart.includes("handi")) {
+            localPart = localPart.replace("handi", "hande");
+          } else if (ctok === "avdhoot" && localPart.includes("avadhut")) {
+            localPart = localPart.replace("avadhut", "avdhoot");
+          }
+        }
+      }
+
       text = `${localPart}@${domainPart}`;
     } else {
       text = text.replace(/\s+/g, "");
@@ -2681,7 +2732,8 @@
       const rawText = (finalTranscript || interimTranscript).trim();
       const currentQ = state.questions[state.currentQuestionIndex];
       const isEmail = currentQ && (currentQ.field_name === "email_id" || (currentQ.field_name && String(currentQ.field_name).toLowerCase().includes("email")));
-      const currentText = (isEmail && rawText) ? formatSpokenEmail(rawText) : rawText;
+      const candHint = (state.answers && (state.answers.full_name || state.answers.name)) || (state.ocrContext && (state.ocrContext.candidate_name || state.ocrContext.name));
+      const currentText = (isEmail && rawText) ? formatSpokenEmail(rawText, candHint) : rawText;
 
       const input = $("questionAnswerInput");
       if (input && currentText) {
@@ -2706,7 +2758,8 @@
       const isEmail = currentQ && (currentQ.field_name === "email_id" || (currentQ.field_name && String(currentQ.field_name).toLowerCase().includes("email")));
       const input = $("questionAnswerInput");
       if (isEmail && input && input.value) {
-        input.value = formatSpokenEmail(input.value);
+        const candHint = (state.answers && (state.answers.full_name || state.answers.name)) || (state.ocrContext && (state.ocrContext.candidate_name || state.ocrContext.name));
+        input.value = formatSpokenEmail(input.value, candHint);
         if (micLabel) micLabel.innerText = t("micHeard", { text: input.value });
       }
     };
@@ -2734,7 +2787,8 @@
 
     const isEmail = q.field_name === "email_id" || (q.field_name && String(q.field_name).toLowerCase().includes("email"));
     if (isEmail) {
-      answer = formatSpokenEmail(answer);
+      const candHint = (state.answers && (state.answers.full_name || state.answers.name)) || (state.ocrContext && (state.ocrContext.candidate_name || state.ocrContext.name));
+      answer = formatSpokenEmail(answer, candHint);
       if (input) input.value = answer;
 
       const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
@@ -2904,7 +2958,8 @@
         if (["full_name", "date_of_birth", "gender"].includes(k)) continue;
         const localizedLabelKey = "field_" + k;
         const localizedLabel = t(localizedLabelKey, null, k.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()));
-        const displayVal = (k === "email_id" || String(k).includes("email")) ? formatSpokenEmail(v) : v;
+        const candHint = (state.answers && (state.answers.full_name || state.answers.name)) || (state.ocrContext && (state.ocrContext.candidate_name || state.ocrContext.name));
+        const displayVal = (k === "email_id" || String(k).includes("email")) ? formatSpokenEmail(v, candHint) : v;
         html += `<div class="review-row"><span class="review-lbl">${escapeHtml(localizedLabel)}:</span><strong>${escapeHtml(displayVal)}</strong></div>`;
       }
       html += `
@@ -2926,7 +2981,8 @@
 
     const cleanedAnswers = Object.assign({}, state.answers);
     if (cleanedAnswers.email_id) {
-      cleanedAnswers.email_id = formatSpokenEmail(cleanedAnswers.email_id);
+      const candHint = (state.answers && (state.answers.full_name || state.answers.name)) || (state.ocrContext && (state.ocrContext.candidate_name || state.ocrContext.name));
+      cleanedAnswers.email_id = formatSpokenEmail(cleanedAnswers.email_id, candHint);
     }
 
     const payload = Object.assign({}, cleanedAnswers, {

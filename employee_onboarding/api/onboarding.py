@@ -584,7 +584,8 @@ def submit_application(payload: dict | str = None) -> dict:
 
 	if data.get("email_id"):
 		from employee_onboarding.utils.translator import translate_email
-		draft.email_id = translate_email(data["email_id"])
+		cand_hint = getattr(draft, "candidate_name", None) or getattr(draft, "first_name", None)
+		draft.email_id = translate_email(data["email_id"], candidate_name=cand_hint)
 	if data.get("selected_language"):
 		draft.selected_language = str(data["selected_language"]).strip()
 

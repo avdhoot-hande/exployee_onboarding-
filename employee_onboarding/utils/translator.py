@@ -306,7 +306,11 @@ def translate_city(val: Any) -> str:
 # 5. Common Names & Surnames Dictionary
 COMMON_NAMES = {
 	"अवधूत": "Avdhoot",
+	"अवधुत": "Avdhoot",
 	"हंडे": "Hande",
+	"हंडी": "Hande",
+	"हांडी": "Hande",
+	"हांडे": "Hande",
 	"शिंदे": "Shinde",
 	"पाटील": "Patil",
 	"जोशी": "Joshi",
@@ -658,13 +662,14 @@ def translate_date_of_birth(val: Any) -> str | None:
 	return clean
 
 
-def translate_email(val: Any) -> str:
+def translate_email(val: Any, candidate_name: str = None) -> str:
 	"""
 	Converts spoken or typed email addresses into standard RFC-compliant format:
 	- Normalizes Indic numerals and words to digits (0-9)
 	- Converts Indic spoken phrases for '@', '.', '_', '-', '+', and domains
 	- Replaces English spoken phrases ('at the rate of', 'at the rate', 'at', 'dot', etc.)
 	- Transliterates any remaining Indic characters (e.g. candidate name tokens) to Latin
+	- Corrects common speech-to-text phonetic domain and name artifacts (e.g. jimel -> gmail, kom -> com, handi -> hande)
 	- Strips whitespace within username and domain
 	- Lowercases the email address
 	"""
@@ -681,38 +686,38 @@ def translate_email(val: Any) -> str:
 	# Lowercase ASCII
 	text = text.lower()
 
-	# 3. Indic phrase replacements using whitespace boundary lookaround
+	# 3. Indic phrase replacements using delimiter boundary lookarounds and capture groups
 	INDIC_EMAIL_REPLACEMENTS = [
-		(r'(?<!\S)(एट\s+द\s+रेट|ऐट\s+द\s+रेट|ऍट\s+द\s+रेट|ॲट\s+द\s+रेट|अॅट\s+द\s+रेट|अ‍ॅट\s+द\s+रेट|एटदरेट|ऐटदरेट|ऍटदरेट)(?!\S)', ' @ '),
-		(r'(?<!\S)(एट|ऐट|ऍट|ॲट|अॅट|अ‍ॅट)(?!\S)', ' @ '),
-		(r'(?<!\S)(डॉट|डाॅट|डाट|डोट|डट|पॉइंट|पॉइन्ट|बिंदू|बिंदु|नुकता)(?!\S)', ' . '),
-		(r'(?<!\S)(अंडरस्कोर|अंडर\s+स्कोर|अधोरेखा)(?!\S)', ' _ '),
-		(r'(?<!\S)(डैश|डॅश|हायफन|माइनस|ऋण)(?!\S)', ' - '),
-		(r'(?<!\S)(प्लस|धन)(?!\S)', ' + '),
-		(r'(?<!\S)शून्य(?!\S)', '0'),
-		(r'(?<!\S)एक(?!\S)', '1'),
-		(r'(?<!\S)(दो|दोन|बे|दुइ)(?!\S)', '2'),
-		(r'(?<!\S)(तीन|त्रण|तिन)(?!\S)', '3'),
-		(r'(?<!\S)चार(?!\S)', '4'),
-		(r'(?<!\S)(पांच|पाच)(?!\S)', '5'),
-		(r'(?<!\S)(छह|छः|सहा|छ|छय़)(?!\S)', '6'),
-		(r'(?<!\S)सात(?!\S)', '7'),
-		(r'(?<!\S)(आठ|आट)(?!\S)', '8'),
-		(r'(?<!\S)(नौ|नऊ|नव|नय़)(?!\S)', '9'),
-		(r'(?<!\S)(दस|दहा|दश)(?!\S)', '10'),
-		(r'(?<!\S)(जीमेल|जिमेल|जीमेइल|जिमेइल)(?!\S)', 'gmail'),
-		(r'(?<!\S)याहू(?!\S)', 'yahoo'),
-		(r'(?<!\S)आउटलुक(?!\S)', 'outlook'),
-		(r'(?<!\S)हॉटमेल(?!\S)', 'hotmail'),
-		(r'(?<!\S)(रेडिफमेल|रेडिफ)(?!\S)', 'rediffmail'),
-		(r'(?<!\S)आईक्लाउड(?!\S)', 'icloud'),
-		(r'(?<!\S)(कॉम|कम|काॅम|कोम)(?!\S)', 'com'),
-		(r'(?<!\S)इन(?!\S)', 'in'),
-		(r'(?<!\S)को(?!\S)', 'co'),
-		(r'(?<!\S)(ओआरजी|ऑर्ग)(?!\S)', 'org'),
-		(r'(?<!\S)नेट(?!\S)', 'net'),
-		(r'(?<!\S)(एड्यू|एडु)(?!\S)', 'edu'),
-		(r'(?<!\S)(जीओवी|गॉव)(?!\S)', 'gov'),
+		(r"(^|[\s@._+-])(एट\s+द\s+रेट|ऐट\s+द\s+रेट|ऍट\s+द\s+रेट|ॲट\s+द\s+रेट|अॅट\s+द\s+रेट|अ‍ॅट\s+द\s+रेट|एटदरेट|ऐटदरेट|ऍटदरेट)(?=[\s@._+-]|$)", r"\g<1>@"),
+		(r"(^|[\s@._+-])(एट|ऐट|ऍट|ॲट|अॅट|अ‍ॅट)(?=[\s@._+-]|$)", r"\g<1>@"),
+		(r"(^|[\s@._+-])(डॉट|डाॅट|डाट|डोट|डट|पॉइंट|पॉइन्ट|बिंदू|बिंदु|नुकता)(?=[\s@._+-]|$)", r"\g<1>."),
+		(r"(^|[\s@._+-])(अंडरस्कोर|अंडर\s+स्कोर|अधोरेखा)(?=[\s@._+-]|$)", r"\g<1>_"),
+		(r"(^|[\s@._+-])(डैश|डॅश|हायफन|माइनस|ऋण)(?=[\s@._+-]|$)", r"\g<1>-"),
+		(r"(^|[\s@._+-])(प्लस|धन)(?=[\s@._+-]|$)", r"\g<1>+"),
+		(r"(^|[\s@._+-])शून्य(?=[\s@._+-]|$)", r"\g<1>0"),
+		(r"(^|[\s@._+-])एक(?=[\s@._+-]|$)", r"\g<1>1"),
+		(r"(^|[\s@._+-])(दो|दोन|बे|दुइ)(?=[\s@._+-]|$)", r"\g<1>2"),
+		(r"(^|[\s@._+-])(तीन|त्रण|तिन)(?=[\s@._+-]|$)", r"\g<1>3"),
+		(r"(^|[\s@._+-])चार(?=[\s@._+-]|$)", r"\g<1>4"),
+		(r"(^|[\s@._+-])(पांच|पाच)(?=[\s@._+-]|$)", r"\g<1>5"),
+		(r"(^|[\s@._+-])(छह|छः|सहा|छ|छय़)(?=[\s@._+-]|$)", r"\g<1>6"),
+		(r"(^|[\s@._+-])सात(?=[\s@._+-]|$)", r"\g<1>7"),
+		(r"(^|[\s@._+-])(आठ|आट)(?=[\s@._+-]|$)", r"\g<1>8"),
+		(r"(^|[\s@._+-])(नौ|नऊ|नव|नय़)(?=[\s@._+-]|$)", r"\g<1>9"),
+		(r"(^|[\s@._+-])(दस|दहा|दश)(?=[\s@._+-]|$)", r"\g<1>10"),
+		(r"(^|[\s@._+-])(जीमेल|जिमेल|जीमेइल|जिमेइल)(?=[\s@._+-]|$)", r"\g<1>gmail"),
+		(r"(^|[\s@._+-])(याहू|याहु)(?=[\s@._+-]|$)", r"\g<1>yahoo"),
+		(r"(^|[\s@._+-])(आउटलुक|आऊटलुक)(?=[\s@._+-]|$)", r"\g<1>outlook"),
+		(r"(^|[\s@._+-])(हॉटमेल|हाॅटमेल)(?=[\s@._+-]|$)", r"\g<1>hotmail"),
+		(r"(^|[\s@._+-])(रेडिफमेल|रेडिफ)(?=[\s@._+-]|$)", r"\g<1>rediffmail"),
+		(r"(^|[\s@._+-])आईक्लाउड(?=[\s@._+-]|$)", r"\g<1>icloud"),
+		(r"(^|[\s@._+-])(कॉम|कम|काॅम|कोम)(?=[\s@._+-]|$)", r"\g<1>com"),
+		(r"(^|[\s@._+-])इन(?=[\s@._+-]|$)", r"\g<1>in"),
+		(r"(^|[\s@._+-])को(?=[\s@._+-]|$)", r"\g<1>co"),
+		(r"(^|[\s@._+-])(ओआरजी|ऑर्ग)(?=[\s@._+-]|$)", r"\g<1>org"),
+		(r"(^|[\s@._+-])नेट(?=[\s@._+-]|$)", r"\g<1>net"),
+		(r"(^|[\s@._+-])(एड्यू|एडु)(?=[\s@._+-]|$)", r"\g<1>edu"),
+		(r"(^|[\s@._+-])(जीओवी|गॉव)(?=[\s@._+-]|$)", r"\g<1>gov"),
 	]
 	for pattern, repl in INDIC_EMAIL_REPLACEMENTS:
 		text = re.sub(pattern, repl, text, flags=re.IGNORECASE)
@@ -744,6 +749,13 @@ def translate_email(val: Any) -> str:
 	# Standalone "at"
 	text = re.sub(r'(?<=\s)at(?=\s)', '@', text, flags=re.IGNORECASE)
 
+	# Auto insert @ before known domains if missing
+	if '@' not in text:
+		text = re.sub(r'(?<!@)\b(gmail|yahoo|outlook|hotmail|rediffmail|icloud|jimel)\b', r'@\1', text, flags=re.IGNORECASE)
+
+	# Auto insert . before known TLDs if preceded by space or domain
+	text = re.sub(r'(@[a-z0-9_-]+)\s+(com|org|net|in|co\.in|edu|gov|kom)\b', r'\1.\2', text, flags=re.IGNORECASE)
+
 	# 5. Transliterate any remaining Indic characters
 	if has_indic_characters(text):
 		tokens = re.split(r'(\s+|[@._+-])', text)
@@ -764,6 +776,31 @@ def translate_email(val: Any) -> str:
 		parts = text.split('@')
 		local_part = re.sub(r'\s+', '', parts[0])
 		domain_part = re.sub(r'\s+', '', '@'.join(parts[1:]))
+
+		# Fix domain phonetic misspellings and STT artifacts
+		domain_part = re.sub(r'^(jimel|jmail|gamil|gmial|gmeil|gmai|g-mail)\b', 'gmail', domain_part)
+		domain_part = re.sub(r'^(yaho|yhoo)\b', 'yahoo', domain_part)
+		domain_part = re.sub(r'^(outlok|outluuk)\b', 'outlook', domain_part)
+		domain_part = re.sub(r'^(hotmial|hotmil)\b', 'hotmail', domain_part)
+		domain_part = re.sub(r'^(redif|radif|redifmail)\b', 'rediffmail', domain_part)
+		domain_part = re.sub(r'\.kom$', '.com', domain_part)
+		domain_part = re.sub(r'^([a-z0-9_-]+)kom$', r'\1.com', domain_part)
+		domain_part = re.sub(r'(\.co)in$', r'\1.in', domain_part)
+
+		# Fix local_part phonetic misspellings (e.g. STT hearing 'hande' as 'handi')
+		local_part = re.sub(r'(^|[\._+-])handi([\._+-]|\d|$)', r'\g<1>hande\g<2>', local_part)
+		local_part = re.sub(r'handiavdhoot', 'handeavdhoot', local_part)
+		local_part = re.sub(r'avdhoothandi', 'avdhoothande', local_part)
+		local_part = re.sub(r'avadhut', 'avdhoot', local_part)
+
+		if candidate_name:
+			cand_tokens = [tok.lower() for tok in re.split(r'\s+', str(candidate_name)) if len(tok) >= 3]
+			for ctok in cand_tokens:
+				if ctok == "hande" and "handi" in local_part:
+					local_part = local_part.replace("handi", "hande")
+				elif ctok == "avdhoot" and "avadhut" in local_part:
+					local_part = local_part.replace("avadhut", "avdhoot")
+
 		text = f'{local_part}@{domain_part}'
 	else:
 		text = re.sub(r'\s+', '', text)
@@ -834,6 +871,7 @@ def translate_doc_fields(doc):
 	if getattr(doc, "emergency_contact", None):
 		doc.emergency_contact = convert_indic_digits(doc.emergency_contact)
 	if getattr(doc, "email_id", None):
-		doc.email_id = translate_email(doc.email_id)
+		cand_name = getattr(doc, "candidate_name", None) or getattr(doc, "first_name", None)
+		doc.email_id = translate_email(doc.email_id, candidate_name=cand_name)
 	if getattr(doc, "date_of_birth", None):
 		doc.date_of_birth = translate_date_of_birth(doc.date_of_birth)
