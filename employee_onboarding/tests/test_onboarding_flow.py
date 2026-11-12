@@ -297,7 +297,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 			"doctype": "employee_details",
 			"naming_series": "EMP-",
 			"first_name": "TestDraft",
-			"emp_detail_status": "Draft",
+			"emp_detail_status": "Pending",
 			"phone_no": "9811111111",
 			"address": "Test",
 			"zip_code": 110001,
@@ -310,7 +310,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 			"doctype": "employee_details",
 			"naming_series": "EMP-",
 			"first_name": "TestSuccess",
-			"emp_detail_status": "Draft",
+			"emp_detail_status": "Pending",
 			"phone_no": "9822222222",
 			"address": "Test",
 			"zip_code": 110002,
@@ -351,7 +351,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 			"doctype": "employee_details",
 			"naming_series": "EMP-",
 			"first_name": "Unconfirmed",
-			"emp_detail_status": "Draft",
+			"emp_detail_status": "Pending",
 			"phone_no": "9833333333",
 			"address": "Test",
 			"zip_code": 110003,
@@ -384,7 +384,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 
 		res = submit_application(json.dumps({"full_name": "Confirmed Test"}))
 		self.assertTrue(res.get("success"))
-		self.assertEqual(frappe.db.get_value("employee_details", draft.name, "emp_detail_status"), "Submitted")
+		self.assertEqual(frappe.db.get_value("employee_details", draft.name, "emp_detail_status"), "Pending")
 
 		# Test duplicate submission: session is burned on submit, second submit must raise PermissionError or ValidationError
 		with self.assertRaises((frappe.ValidationError, frappe.PermissionError)):
@@ -426,7 +426,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 			"city": "Mumbai",
 			"state": "Maharashtra",
 			"zip_code": 400001,
-			"emp_detail_status": "Draft",
+			"emp_detail_status": "Pending",
 		}).insert(ignore_permissions=True)
 
 		session_token = secrets.token_urlsafe(32)
@@ -455,7 +455,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 			"phone_no": "9855555555",
 			"address": "Temp Address",
 			"zip_code": 400002,
-			"emp_detail_status": "Draft",
+			"emp_detail_status": "Pending",
 		}).insert(ignore_permissions=True)
 
 		draft.append("document", {
@@ -494,7 +494,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 			"phone_no": "9866666666",
 			"address": "Temp Address",
 			"zip_code": 400003,
-			"emp_detail_status": "Draft",
+			"emp_detail_status": "Pending",
 		}).insert(ignore_permissions=True)
 
 		draft.append("document", {
@@ -624,7 +624,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 			"phone_no": "9877777777",
 			"address": "Sample Address",
 			"zip_code": 400004,
-			"emp_detail_status": "Draft",
+			"emp_detail_status": "Pending",
 		}).insert(ignore_permissions=True)
 
 		extracted_payload = {
@@ -708,7 +708,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 			"phone_no": "9876599991",
 			"address": "404 Ocean View, Bandra",
 			"zip_code": 400050,
-			"emp_detail_status": "Draft",
+			"emp_detail_status": "Pending",
 		}).insert(ignore_permissions=True)
 
 		session_token = secrets.token_urlsafe(32)
@@ -772,7 +772,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 			"phone_no": "9876599993",
 			"address": "Sample Address",
 			"zip_code": 400001,
-			"emp_detail_status": "Draft",
+			"emp_detail_status": "Pending",
 		}).insert(ignore_permissions=True)
 
 		draft.append("document", {
@@ -829,7 +829,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 			"phone_no": "9876599994",
 			"address": "Street A",
 			"zip_code": 400001,
-			"emp_detail_status": "Draft",
+			"emp_detail_status": "Pending",
 		}).insert(ignore_permissions=True)
 
 		draft_a.append("document", {
@@ -848,7 +848,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 			"phone_no": "9876599995",
 			"address": "Street B",
 			"zip_code": 400002,
-			"emp_detail_status": "Draft",
+			"emp_detail_status": "Pending",
 		}).insert(ignore_permissions=True)
 
 		# Session B is authenticated only for Draft B
@@ -883,7 +883,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 			"phone_no": "9876599996",
 			"address": "Street C",
 			"zip_code": 400003,
-			"emp_detail_status": "Draft",
+			"emp_detail_status": "Pending",
 		}).insert(ignore_permissions=True)
 
 		# Document in Pending status
@@ -955,7 +955,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 			"phone_no": "9876599997",
 			"address": "Street D",
 			"zip_code": 400004,
-			"emp_detail_status": "Draft",
+			"emp_detail_status": "Pending",
 		}).insert(ignore_permissions=True)
 
 		draft.append("document", {
@@ -999,7 +999,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 			"phone_no": "9876599996",
 			"address": "Street E",
 			"zip_code": 400005,
-			"emp_detail_status": "Draft",
+			"emp_detail_status": "Pending",
 		}).insert(ignore_permissions=True)
 
 		draft.append("document", {
@@ -1127,7 +1127,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 			"doctype": "employee_details",
 			"naming_series": "EMP-",
 			"first_name": "Applicant",
-			"emp_detail_status": "Draft",
+			"emp_detail_status": "Pending",
 			"phone_no": "9877777777",
 			"address": "42 Test Lane",
 			"zip_code": 400001,
@@ -1180,7 +1180,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 
 		# Reload and verify persistence
 		updated = frappe.get_doc("employee_details", draft.name)
-		self.assertEqual(updated.emp_detail_status, "Submitted")
+		self.assertEqual(updated.emp_detail_status, "Pending")
 		self.assertEqual(updated.candidate_name, "Test Candidate")
 		self.assertEqual(str(updated.date_of_birth), "1990-08-15")
 		self.assertEqual(updated.selected_language, "mr")
@@ -1205,7 +1205,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 			"naming_series": "EMP-",
 			"candidate_name": "Avdhoot Sudhir Hande",
 			"first_name": "Avdhoot",
-			"emp_detail_status": "Draft",
+			"emp_detail_status": "Pending",
 			"phone_no": "9888888888",
 			"address": "Pune, Maharashtra",
 			"zip_code": 411001,
@@ -1249,7 +1249,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 		self.assertEqual(res.get("employee_id"), draft.name)
 
 		updated = frappe.get_doc("employee_details", draft.name)
-		self.assertEqual(updated.emp_detail_status, "Submitted")
+		self.assertEqual(updated.emp_detail_status, "Pending")
 		self.assertEqual(updated.emergency_contact, "8879191906")
 		self.assertEqual(updated.selected_language, "mr")
 
@@ -1352,7 +1352,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 			"last_name": "Deshmukh",
 			"date_of_birth": "1995-05-12",
 			"gender": "male",
-			"emp_detail_status": "Draft",
+			"emp_detail_status": "Pending",
 			"phone_no": "9812345678",
 			"selected_language": "mr",
 		})
@@ -1414,7 +1414,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 		self.assertTrue(res_submit.get("success"))
 
 		updated = frappe.get_doc("employee_details", draft.name)
-		self.assertEqual(updated.emp_detail_status, "Submitted")
+		self.assertEqual(updated.emp_detail_status, "Pending")
 		self.assertEqual(updated.address, "Shivaji Nagar")
 		self.assertEqual(updated.city, "Pune")
 		self.assertEqual(updated.state, "Maharashtra")
@@ -1526,6 +1526,41 @@ class TestOnboardingFlow(IntegrationTestCase):
 		self.assertEqual(extracted.get("dob"), "03/03/2005")
 		self.assertFalse(extracted.get("is_uncertain"))
 		self.assertEqual(len(extracted.get("uncertain_fields")), 0)
+
+	def test_pan_extraction_rejects_header_noise_and_cleans_trailing_artifacts(self):
+		"""
+		Verifies evaluate_pan_extraction rejects header noise like ': DERG AL ETS' and
+		cleans trailing hologram/stamp artifacts like 'it eee ey,' or 'tt \\'' on name lines.
+		Regression test based on real EMP-00041 mobile scan.
+		"""
+		emp_41_raw = """
+		A \\ er »
+		INCOME TAX DEPARTMENT. G&S GOVT. OF INDIA
+		: DERG AL ETS
+		ec Rue Rat Be STS Care 3
+		Permanent AccountNumberCard = s2rsrun soy ei
+		ees eet eat”? he
+		=. BSVPH2043H oe el
+		ava / Name a petey 28 “That: nk
+		AVDHOOT SUDHIR HANDE it eee ey,
+		Soe ORS eS
+		ftrat @T ATA / Father's Name DP o Pe rAS 8 Sack
+		SUDHIR VASANT HANDE tt ‘
+		— a 23062023
+		Date of Birth
+		03/03/2005 : a RNA / Signature
+		Se Pere
+		WS INCOME TAX DEPARTMENT "i GC RRS
+		"""
+		ok, extracted, msg = evaluate_pan_extraction(emp_41_raw)
+		self.assertTrue(ok)
+		self.assertEqual(extracted.get("pan_id"), "BSVPH2043H")
+		self.assertEqual(extracted.get("name"), "AVDHOOT SUDHIR HANDE")
+		self.assertNotEqual(extracted.get("name"), "DERG AL ETS")
+		self.assertEqual(extracted.get("father_name"), "SUDHIR VASANT HANDE")
+		self.assertEqual(extracted.get("dob"), "03/03/2005")
+		self.assertEqual(extracted["fields_meta"]["name"]["status"], "extracted")
+		self.assertEqual(extracted["fields_meta"]["dob"]["status"], "extracted")
 
 	def test_concurrent_uploads_do_not_fail_or_overwrite(self):
 		"""
@@ -1732,9 +1767,9 @@ class TestOnboardingFlow(IntegrationTestCase):
 		res_sub = submit_application(payload)
 		self.assertTrue(res_sub.get("success"))
 
-		# Reload document from database and verify all fields are stored in English
+		# Reload document from database: status is Pending awaiting HR review
 		saved = frappe.get_doc("employee_details", draft_name)
-		self.assertEqual(saved.emp_detail_status, "Submitted")
+		self.assertEqual(saved.emp_detail_status, "Pending")
 		self.assertEqual(saved.candidate_name, "Avdhoot Hande")
 		self.assertEqual(saved.first_name, "Avdhoot")
 		self.assertEqual(saved.last_name, "Hande")
@@ -1747,6 +1782,14 @@ class TestOnboardingFlow(IntegrationTestCase):
 		self.assertEqual(str(saved.date_of_birth), "1995-08-15")
 		self.assertIn("Road", saved.address)
 		self.assertIn("42", saved.address)
+
+		# Simulate HR Review: HR verifies details, can update fields, and marks as Submitted
+		saved.first_name = "Avdhoot (Verified)"
+		saved.emp_detail_status = "Submitted"
+		saved.save(ignore_permissions=True)
+		hr_verified = frappe.get_doc("employee_details", draft_name)
+		self.assertEqual(hr_verified.emp_detail_status, "Submitted")
+		self.assertEqual(hr_verified.first_name, "Avdhoot (Verified)")
 
 		frappe.delete_doc("employee_details", draft_name, ignore_permissions=True, force=True)
 

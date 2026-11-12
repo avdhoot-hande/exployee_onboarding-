@@ -1549,6 +1549,40 @@ body.onboarding-page-body {
   100% { transform: scale(1); opacity: 1; }
 }
 
+.application-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px;
+  border-radius: 9999px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  margin: 12px auto 16px auto;
+  letter-spacing: 0.02em;
+}
+
+.application-status-pill.status-pending {
+  background: var(--status-warning-light);
+  color: #B45309;
+  border: 1.5px solid var(--status-warning-border);
+  box-shadow: 0 2px 8px rgba(217, 119, 6, 0.15);
+}
+
+.status-pulse-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #D97706;
+  display: inline-block;
+  animation: pulsePendingDot 1.8s infinite;
+}
+
+@keyframes pulsePendingDot {
+  0% { transform: scale(0.9); opacity: 1; box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.6); }
+  70% { transform: scale(1.15); opacity: 0.7; box-shadow: 0 0 0 8px rgba(217, 119, 6, 0); }
+  100% { transform: scale(0.9); opacity: 1; box-shadow: 0 0 0 0 rgba(217, 119, 6, 0); }
+}
+
 .employee-id-badge {
   display: inline-flex;
   flex-direction: column;
@@ -1771,6 +1805,71 @@ body.onboarding-page-body {
   padding: 0;
   position: relative;
   background: #000000;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Camera Toolbar: Zoom & Torch */
+.camera-toolbar {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  right: 14px;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: auto;
+}
+
+.camera-zoom-group {
+  display: inline-flex;
+  background: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  padding: 3px;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  gap: 2px;
+}
+
+.btn-camera-tool {
+  background: transparent;
+  color: #E2E8F0;
+  border: none;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.btn-camera-tool.active {
+  background: #38BDF8;
+  color: #0F172A;
+  box-shadow: 0 2px 8px rgba(56, 189, 248, 0.4);
+}
+
+.btn-camera-tool:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+#btnTorch {
+  background: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+#btnTorch.active {
+  background: #FACC15;
+  color: #0F172A;
+  border-color: #FACC15;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.6);
 }
 
 .camera-viewport-container {
@@ -1781,12 +1880,34 @@ body.onboarding-page-body {
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: crosshair;
 }
 
 .camera-viewport-container video {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.25s ease;
+}
+
+.camera-focus-ring {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  border: 2.5px solid #FACC15;
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 15;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.7);
+  animation: focusPulseRing 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes focusPulseRing {
+  0% { transform: translate(-50%, -50%) scale(1.35); opacity: 0; }
+  35% { transform: translate(-50%, -50%) scale(1.0); opacity: 1; }
+  85% { transform: translate(-50%, -50%) scale(0.98); opacity: 0.9; }
+  100% { transform: translate(-50%, -50%) scale(0.95); opacity: 0; }
 }
 
 .camera-guidance-overlay {
@@ -1803,21 +1924,61 @@ body.onboarding-page-body {
 }
 
 .document-target-box {
+  position: relative;
   width: 82%;
-  height: 64%;
-  border: 2px dashed rgba(255, 255, 255, 0.85);
+  height: 60%;
+  border: 1.5px dashed rgba(255, 255, 255, 0.7);
   border-radius: var(--radius-md);
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.6);
+  box-sizing: border-box;
+}
+
+/* Modern scanner corner bracket indicators */
+.document-target-box::before,
+.document-target-box::after {
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-color: #38BDF8;
+  border-style: solid;
+  pointer-events: none;
+}
+
+.document-target-box::before {
+  top: -2px;
+  left: -2px;
+  border-width: 3.5px 0 0 3.5px;
+  border-top-left-radius: var(--radius-md);
+}
+
+.document-target-box::after {
+  bottom: -2px;
+  right: -2px;
+  border-width: 0 3.5px 3.5px 0;
+  border-bottom-right-radius: var(--radius-md);
 }
 
 .camera-overlay-text {
   color: #FFFFFF;
   font-size: 0.82rem;
   font-weight: 700;
-  margin-top: 16px;
-  background: rgba(20, 43, 74, 0.8);
-  padding: 6px 14px;
+  margin-top: 14px;
+  background: rgba(20, 43, 74, 0.85);
+  padding: 5px 14px;
   border-radius: var(--radius-full);
+}
+
+.camera-focus-hint {
+  color: #F8FAFC;
+  font-size: 0.74rem;
+  font-weight: 500;
+  margin-top: 8px;
+  background: rgba(0, 0, 0, 0.75);
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  text-align: center;
+  max-width: 90%;
 }
 
 .camera-preview-container {
@@ -1825,14 +1986,43 @@ body.onboarding-page-body {
   height: 380px;
   background: #0B1523;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
 }
 
-.camera-preview-container img {
+.camera-preview-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   max-width: 100%;
   max-height: 100%;
+}
+
+.camera-preview-wrapper img {
+  max-width: 100%;
+  max-height: 280px;
   object-fit: contain;
+  border: 2px solid #38BDF8;
+  border-radius: var(--radius-md);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+}
+
+.camera-preview-badge {
+  margin-top: 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #E2E8F0;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 4px 14px;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* Discrepancy Choices */
@@ -1930,7 +2120,11 @@ body.onboarding-page-body {
   }
 
   .camera-viewport-container, .camera-preview-container {
-    height: 300px;
+    height: 320px;
+  }
+
+  .camera-preview-wrapper img {
+    max-height: 230px;
   }
 }
 

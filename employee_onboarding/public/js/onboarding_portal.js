@@ -20,6 +20,9 @@
     activeCameraDoc: null,
     cameraStream: null,
     capturedBlob: null,
+    cameraZoom: 1,
+    torchOn: false,
+    hasHardwareZoom: false,
     activeEditDoc: null,
     questions: [],
     currentQuestionIndex: 0,
@@ -135,6 +138,8 @@
     "cameraModalTitle": "Capture Document Photo",
     "takePhotoTitle": "Take Photo — {docType} Card",
     "cameraOverlayText": "Position document within the frame",
+    "cameraCroppedPreview": "Cropped Document Photo",
+    "cameraFocusHint": "💡 Hold phone 20–25 cm (8–10 in) away. Tap to focus.",
     "cameraErrorText": "Could not access camera.",
     "cameraPermissionDenied": "Camera permission was denied. Please allow camera permissions in your browser or use the 'Upload File' option.",
     "cameraNotFound": "No camera found on your device. Please use the 'Upload File' button.",
@@ -191,10 +196,11 @@
     "btnEdit": "Edit",
     "btnFinalSubmit": "✔ Submit Application",
     "btnFinalSubmitting": "Submitting...",
-    "successHeading": "Onboarding Completed",
-    "successSubheading": "Welcome to Sheetal Jewellery! Your onboarding documents and responses have been securely submitted.",
+    "statusPendingBadge": "Status: Pending HR Verification",
+    "successHeading": "Application Received - Pending Review",
+    "successSubheading": "Welcome to Sheetal Jewellery! Your onboarding documents and responses have been received and are currently Pending verification by HR.",
     "empIdLabel": "Application Reference:",
-    "successNote": "Please retain your reference number. Our HR team will reach out for physical document verification on your joining date.",
+    "successNote": "Please retain your reference number. Our HR Operations team will review your application details, verify documents, and finalize your submission.",
     "ttsUnsupported": "⚠️ Audio voice narration is not installed in this browser for English. Text questions are displayed.",
     "ttsSupported": "🔊 Voice narration enabled.",
     "invalidFileType": "Please upload a valid image (JPG, PNG) or PDF document.",
@@ -341,6 +347,8 @@
     "cameraModalTitle": "कागदपत्राचा फोटो घ्या",
     "takePhotoTitle": "फोटो घ्या — {docType} कार्ड",
     "cameraOverlayText": "कागदपत्र फ्रेममध्ये व्यवस्थित ठेवा",
+    "cameraCroppedPreview": "कापलेला दस्तऐवज फोटो",
+    "cameraFocusHint": "💡 फोन २०-२५ सेमी दूर धरा. फोकस करण्यासाठी स्क्रीनवर टॅप करा.",
     "cameraErrorText": "कॅमेरा सुरू करता आला नाही.",
     "cameraPermissionDenied": "कॅमेरा परवानगी नाकारली गेली. कृपया ब्राउझरमध्ये परवानगी द्या किंवा 'फाईल निवडा' पर्याय वापरा.",
     "cameraNotFound": "डिव्हाइसवर कॅमेरा सापडला नाही. कृपया 'फाईल निवडा' बटण वापरा.",
@@ -397,10 +405,11 @@
     "btnEdit": "बदला",
     "btnFinalSubmit": "✔ अर्ज सबमिट करा",
     "btnFinalSubmitting": "सबमिट होत आहे...",
-    "successHeading": "ऑनबोर्डिंग पूर्ण झाली",
-    "successSubheading": "शीतल ज्वेलरी मध्ये आपले स्वागत आहे! आपली ऑनबोर्डिंग कागदपत्रे आणि तपशील सुरक्षितपणे सादर करण्यात आले आहेत.",
+    "statusPendingBadge": "स्थिती: प्रलंबित (Pending HR Review)",
+    "successHeading": "अर्ज प्राप्त झाला - पडताळणी प्रलंबित",
+    "successSubheading": "शीतल ज्वेलरी मध्ये आपले स्वागत आहे! आपली ऑनबोर्डिंग कागदपत्रे आणि तपशील प्राप्त झाले असून ते सध्या एचआर पडताळणीसाठी प्रलंबित आहेत.",
     "empIdLabel": "अर्ज संदर्भ क्रमांक:",
-    "successNote": "कृपया तुमचा संदर्भ क्रमांक जपून ठेवा. आमची टीम तुमच्या रुजू होण्याच्या तारखेला प्रत्यक्ष पडताळणीसाठी संपर्क करेल.",
+    "successNote": "कृपया तुमचा संदर्भ क्रमांक जपून ठेवा. आमची एचआर टीम आपल्या अर्जाची पडताळणी करून अंतिम मंजुरी देईल.",
     "ttsUnsupported": "⚠️ आपल्या ब्राउझरमध्ये मराठी आवाज (TTS) उपलब्ध नाही. प्रश्न मजकुरात खाली दाखवले आहेत.",
     "ttsSupported": "🔊 व्हॉइस सहाय्य सक्रिय आहे.",
     "invalidFileType": "कृपया वैध फाईल निवडा (JPG, PNG किंवा PDF).",
@@ -547,6 +556,8 @@
     "cameraModalTitle": "दस्तावेज़ की फोटो लें",
     "takePhotoTitle": "फोटो लें — {docType} कार्ड",
     "cameraOverlayText": "दस्तावेज़ को फ्रेम के अंदर रखें",
+    "cameraCroppedPreview": "क्रॉप किया गया दस्तावेज़ फोटो",
+    "cameraFocusHint": "💡 फोन को २०-२५ सेमी दूर रखें। फोकस के लिए स्क्रीन पर टैप करें।",
     "cameraErrorText": "कैमरा उपलब्ध नहीं हो सका।",
     "cameraPermissionDenied": "कैमरा अनुमति अस्वीकृत कर दी गई थी। कृपया ब्राउज़र सेटिंग्स में कैमरा एक्सेस की अनुमति दें।",
     "cameraNotFound": "आपके डिवाइस पर कोई कैमरा नहीं मिला। कृपया 'फ़ाइल चुनें' बटन का उपयोग करें।",
@@ -603,10 +614,11 @@
     "btnEdit": "संपादित करें",
     "btnFinalSubmit": "✔ आवेदन जमा करें",
     "btnFinalSubmitting": "जमा हो रहा है...",
-    "successHeading": "ऑनबोर्डिंग पूर्ण हुई",
-    "successSubheading": "शीतल ज्वैलरी में आपका स्वागत है! आपके ऑनबोर्डिंग दस्तावेज और विवरण सुरक्षित रूप से जमा कर दिए गए हैं।",
+    "statusPendingBadge": "स्थिति: लंबित (Pending HR Review)",
+    "successHeading": "आवेदन प्राप्त हुआ - सत्यापन लंबित",
+    "successSubheading": "शीतल ज्वैलरी में आपका स्वागत है! आपके ऑनबोर्डिंग दस्तावेज और विवरण प्राप्त हो गए हैं और वर्तमान में एचआर सत्यापन के लिए लंबित हैं।",
     "empIdLabel": "आवेदन संदर्भ संख्या:",
-    "successNote": "कृपया अपनी संदर्भ संख्या संभाल कर रखें। हमारी टीम आपके शामिल होने की तिथि पर सत्यापन के लिए संपर्क करेगी।",
+    "successNote": "कृपया अपनी संदर्भ संख्या संभाल कर रखें। हमारी एचआर टीम आपके आवेदन की समीक्षा करेगी और अंतिम रूप देगी।",
     "ttsUnsupported": "⚠️ आपके ब्राउज़र में हिन्दी आवाज़ (TTS) स्थापित नहीं है। प्रश्न स्क्रीन पर लिखे हुए हैं।",
     "ttsSupported": "🔊 वॉइस कथन सक्षम है।",
     "invalidFileType": "कृपया एक मान्य फ़ाइल (JPG, PNG) या PDF दस्तावेज़ अपलोड करें।",
@@ -753,6 +765,8 @@
     "cameraModalTitle": "દસ્તાવેજનો ફોટો લો",
     "takePhotoTitle": "ફોટો લો — {docType} કાર્ડ",
     "cameraOverlayText": "દસ્તાવેજને ફ્રેમમાં રાખો",
+    "cameraCroppedPreview": "ક્રોપ કરેલ દસ્તાવેજ ફોટો",
+    "cameraFocusHint": "💡 ફોનને ૨૦-૨૫ સેમી દૂર રાખો. ફોકસ માટે સ્ક્રીન પર ટેપ કરો.",
     "cameraErrorText": "કેમેરા ઉપલબ્ધ નથી.",
     "cameraPermissionDenied": "કેમેરા પરવાનગી નકારી દેવામાં આવી હતી. કૃપા કરીને બ્રાઉઝરમાં મંજૂરી આપો અથવા 'ફાઇલ પસંદ કરો' વાપરો.",
     "cameraNotFound": "તમારા ઉપકરણ પર કોઈ કેમેરો મળ્યો નથી. કૃપા કરીને 'ફાઇલ પસંદ કરો' બટન વાપરો.",
@@ -809,10 +823,11 @@
     "btnEdit": "સુધારો",
     "btnFinalSubmit": "✔ અરજી સબમિટ કરો",
     "btnFinalSubmitting": "સબમિટ થઈ રહ્યું છે...",
-    "successHeading": "ઓનબોર્ડિંગ પૂર્ણ થયું",
-    "successSubheading": "શીતલ જ્વેલરીમાં આપનું સ્વાગત છે! તમારા ઓનબોર્ડિંગ દસ્તાવેજો અને વિગતો સુરક્ષિત રીતે સબમિટ કરવામાં આવી છે.",
+    "statusPendingBadge": "સ્થિતિ: પેન્ડિંગ (Pending HR Review)",
+    "successHeading": "અરજી પ્રાપ્ત થઈ - ચકાસણી પેન્ડિંગ",
+    "successSubheading": "શીતલ જ્વેલરીમાં આપનું સ્વાગત છે! તમારા ઓનબોર્ડિંગ દસ્તાવેજો અને વિગતો પ્રાપ્ત થઈ છે અને હાલમાં એચઆર ચકાસણી માટે પેન્ડિંગ છે.",
     "empIdLabel": "અરજી સંદર્ભ નંબર:",
-    "successNote": "કૃપા કરીને તમારો સંદર્ભ નંબર સાચવી રાખો. અમારી ટીમ તમારી જોડાવાની તારીખે સંપર્ક કરશે.",
+    "successNote": "કૃપા કરીને તમારો સંદર્ભ નંબર સાચવી રાખો. અમારી એચઆર ટીમ તમારી અરજીની સમીક્ષા કરશે અને અંતિમ મંજૂરી આપશે.",
     "ttsUnsupported": "⚠️ તમારા બ્રાઉઝરમાં ગુજરાતી અવાજ ઉપલબ્ધ નથી. પ્રશ્નો લખાણમાં દર્શાવેલા છે.",
     "ttsSupported": "🔊 વૉઇસ સહાય ઉપલબ્ધ છે.",
     "invalidFileType": "કૃપા કરીને માન્ય ફાઇલ (JPG, PNG) અથવા PDF દસ્તાવેજ અપલોડ કરો.",
@@ -959,6 +974,8 @@
     "cameraModalTitle": "নথির ছবি তুলুন",
     "takePhotoTitle": "ছবি তুলুন — {docType} কার্ড",
     "cameraOverlayText": "নথিটি ফ্রেমের মধ্যে রাখুন",
+    "cameraCroppedPreview": "ক্রপ করা নথি ফটো",
+    "cameraFocusHint": "💡 ফোনটি ২০-২৫ সেমি দূরে রাখুন। ফোকাস করতে স্ক্রিনে আলতো চাপুন।",
     "cameraErrorText": "ক্যামেরা অ্যাক্সেস করা যায়নি।",
     "cameraPermissionDenied": "ক্যামেরার অনুমতি অস্বীকার করা হয়েছে। দয়া করে ব্রাউজারে অনুমতি দিন বা 'ফাইল বেছে নিন' ব্যবহার করুন।",
     "cameraNotFound": "আপনার ডিভাইসে কোনো ক্যামেরা পাওয়া যায়নি। দয়া করে 'ফাইল বেছে নিন' বোতামটি ব্যবহার করুন।",
@@ -1015,10 +1032,11 @@
     "btnEdit": "সম্পাদনা",
     "btnFinalSubmit": "✔ আবেদন জমা দিন",
     "btnFinalSubmitting": "জমা দেওয়া হচ্ছে...",
-    "successHeading": "অনবোর্ডিং সম্পন্ন হয়েছে",
-    "successSubheading": "শীতল জুয়েলারিতে স্বাগতম! আপনার অনবোর্ডিং নথি এবং বিবরণ নিরাপদে জমা দেওয়া হয়েছে।",
+    "statusPendingBadge": "স্থিতি: অপেক্ষমান (Pending HR Review)",
+    "successHeading": "আবেদন গৃহীত হয়েছে - পর্যালোচনা অপেক্ষমান",
+    "successSubheading": "শীতল জুয়েলারিতে স্বাগতম! আপনার অনবোর্ডিং নথি এবং বিবরণ প্রাপ্ত হয়েছে এবং বর্তমানে এইচআর পর্যালোচনার জন্য অপেক্ষমান।",
     "empIdLabel": "আবেদন রেফারেন্স নম্বর:",
-    "successNote": "দয়া করে আপনার রেফারেন্স নম্বর সংরক্ষণ করুন। আমাদের টিম যোগদানের তারিখে শারীরিক যাচাইকরণের জন্য যোগাযোগ করবে।",
+    "successNote": "দয়া করে আপনার রেফারেন্স নম্বর সংরক্ষণ করুন। আমাদের এইচআর টিম আপনার আবেদন পর্যালোচনা করে চূড়ান্ত করবে।",
     "ttsUnsupported": "⚠️ আপনার ব্রাউজারে বাংলা ভয়েস ইনস্টল করা নেই। প্রশ্নগুলি নিচে লেখায় প্রদর্শিত হয়েছে।",
     "ttsSupported": "🔊 ভয়েস সহায়তা সক্রিয় রয়েছে।",
     "invalidFileType": "অনুগ্রহ করে একটি সঠিক ফাইল (JPG, PNG) বা PDF নথি আপলোড করুন।",
@@ -1771,8 +1789,17 @@
       badge.className = "status-badge badge-processing";
     }
 
+    let uploadFile = fileOrBlob;
+    if (!(uploadFile instanceof File) && (uploadFile instanceof Blob)) {
+      try {
+        uploadFile = new File([uploadFile], isBlobFilename, { type: uploadFile.type || "image/jpeg" });
+      } catch (e) {
+        uploadFile = fileOrBlob;
+      }
+    }
+
     const formData = new FormData();
-    formData.append("file", fileOrBlob, fileOrBlob.name || isBlobFilename);
+    formData.append("file", uploadFile, uploadFile.name || isBlobFilename);
     formData.append("doc_type", docType);
 
     const doUpload = async () => {
@@ -2070,10 +2097,80 @@
   }
 
   // ============================================================
-  // CAMERA CAPTURE MODAL
+  // CAMERA CAPTURE
   // ============================================================
+
+  window.setCameraZoom = async function (zoomLevel) {
+    state.cameraZoom = zoomLevel;
+    const btn1 = $("btnZoom1x");
+    const btn2 = $("btnZoom2x");
+    if (btn1 && btn2) {
+      if (zoomLevel === 1) {
+        btn1.classList.add("active");
+        btn2.classList.remove("active");
+      } else {
+        btn2.classList.add("active");
+        btn1.classList.remove("active");
+      }
+    }
+
+    if (!state.cameraStream) return;
+    const track = state.cameraStream.getVideoTracks()[0];
+    if (!track) return;
+
+    const caps = track.getCapabilities ? track.getCapabilities() : {};
+    if (caps.zoom) {
+      const minZ = caps.zoom.min || 1;
+      const maxZ = caps.zoom.max || 1;
+      const targetZ = zoomLevel === 2 ? Math.min(maxZ, Math.max(minZ, 2.0)) : minZ;
+      try {
+        await track.applyConstraints({ advanced: [{ zoom: targetZ }] });
+        state.hasHardwareZoom = true;
+        const video = $("cameraVideo");
+        if (video) video.style.transform = "none";
+        return;
+      } catch (e) {
+        console.warn("Hardware zoom error, using digital fallback:", e);
+      }
+    }
+
+    // Digital fallback zoom (allows holding the phone further away so camera focuses)
+    state.hasHardwareZoom = false;
+    const video = $("cameraVideo");
+    if (video) {
+      video.style.transform = zoomLevel === 2 ? "scale(1.6)" : "none";
+    }
+  };
+
+  window.toggleCameraTorch = async function () {
+    if (!state.cameraStream) return;
+    const track = state.cameraStream.getVideoTracks()[0];
+    if (!track) return;
+
+    state.torchOn = !state.torchOn;
+    try {
+      await track.applyConstraints({ advanced: [{ torch: state.torchOn }] });
+      const torchBtn = $("btnTorch");
+      if (torchBtn) {
+        if (state.torchOn) {
+          torchBtn.classList.add("active");
+          torchBtn.innerText = "⚡ Torch On";
+        } else {
+          torchBtn.classList.remove("active");
+          torchBtn.innerText = "⚡ Torch";
+        }
+      }
+    } catch (e) {
+      console.warn("Torch toggle error:", e);
+    }
+  };
+
   window.openCameraModal = async function (docType) {
     state.activeCameraDoc = docType;
+    state.cameraZoom = 1;
+    state.torchOn = false;
+    state.hasHardwareZoom = false;
+
     const modal = $("cameraModal");
     const video = $("cameraVideo");
     const title = $("cameraModalTitle");
@@ -2082,6 +2179,19 @@
     const snapshotContainer = $("cameraSnapshotContainer");
     const liveControls = $("cameraLiveControls");
     const reviewControls = $("cameraReviewControls");
+    const torchBtn = $("btnTorch");
+    const btn1 = $("btnZoom1x");
+    const btn2 = $("btnZoom2x");
+
+    if (btn1 && btn2) {
+      btn1.classList.add("active");
+      btn2.classList.remove("active");
+    }
+    if (torchBtn) {
+      torchBtn.classList.remove("active");
+      torchBtn.innerText = "⚡ Torch";
+      torchBtn.style.display = "none";
+    }
 
     const localizedDocType = docType === "Aadhaar" ? t("titleAadhaar") : t("titlePAN");
     if (title) title.innerText = t("takePhotoTitle", { docType: localizedDocType });
@@ -2093,15 +2203,126 @@
     if (reviewControls) reviewControls.style.display = "none";
     if (modal) modal.style.display = "flex";
 
+    // Clean up any existing stream before starting a new one
+    if (state.cameraStream) {
+      state.cameraStream.getTracks().forEach(track => track.stop());
+      state.cameraStream = null;
+    }
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } },
-        audio: false
-      });
+      const isPortrait = window.innerHeight > window.innerWidth;
+
+      // Constraint cascades to force highest possible resolution stream
+      const constraintsList = [
+        {
+          video: {
+            facingMode: { ideal: "environment" },
+            width: isPortrait ? { min: 1080, ideal: 2160 } : { min: 1920, ideal: 3840 },
+            height: isPortrait ? { min: 1920, ideal: 3840 } : { min: 1080, ideal: 2160 }
+          },
+          audio: false
+        },
+        {
+          video: {
+            facingMode: { ideal: "environment" },
+            width: { min: 1280, ideal: 1920 },
+            height: { min: 720, ideal: 1080 }
+          },
+          audio: false
+        },
+        {
+          video: {
+            facingMode: { ideal: "environment" },
+            width: { min: 1280 },
+            height: { min: 720 }
+          },
+          audio: false
+        },
+        {
+          video: { facingMode: { ideal: "environment" } },
+          audio: false
+        }
+      ];
+
+      let stream = null;
+      for (const c of constraintsList) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia(c);
+          if (stream) break;
+        } catch (e) {}
+      }
+
+      if (!stream) {
+        throw new Error("Unable to obtain camera stream");
+      }
+
       state.cameraStream = stream;
+
+      // Apply continuous auto-focus, auto-exposure and check capabilities
+      const track = stream.getVideoTracks()[0];
+      if (track && track.getCapabilities) {
+        try {
+          const caps = track.getCapabilities() || {};
+          const advanced = [];
+          if (caps.focusMode && caps.focusMode.includes("continuous")) {
+            advanced.push({ focusMode: "continuous" });
+          }
+          if (caps.exposureMode && caps.exposureMode.includes("continuous")) {
+            advanced.push({ exposureMode: "continuous" });
+          }
+          if (advanced.length > 0) {
+            await track.applyConstraints({ advanced });
+          }
+
+          // Show torch button if hardware supports flash
+          if (caps.torch && torchBtn) {
+            torchBtn.style.display = "inline-flex";
+          }
+        } catch (focusErr) {
+          console.warn("Autofocus constraint not applied:", focusErr);
+        }
+      }
+
       if (video) {
         video.srcObject = stream;
-        video.play();
+        video.setAttribute("playsinline", "true");
+        video.style.transform = "none";
+        await video.play();
+      }
+
+      // Tap-to-focus with animated reticle
+      if (viewport && !viewport._focusHandler) {
+        viewport._focusHandler = async (e) => {
+          // Ignore clicks on buttons inside toolbar
+          if (e.target.closest("#cameraToolbar")) return;
+
+          // Animate yellow focus ring at tap location
+          const ring = $("cameraFocusRing");
+          if (ring && viewport) {
+            const rect = viewport.getBoundingClientRect();
+            const tapX = e.clientX - rect.left;
+            const tapY = e.clientY - rect.top;
+            ring.style.left = `${tapX}px`;
+            ring.style.top = `${tapY}px`;
+            ring.style.display = "block";
+            // Restart CSS animation
+            ring.classList.remove("camera-focus-ring");
+            void ring.offsetWidth;
+            ring.classList.add("camera-focus-ring");
+          }
+
+          if (!state.cameraStream) return;
+          const currentTrack = state.cameraStream.getVideoTracks()[0];
+          if (currentTrack && currentTrack.getCapabilities && currentTrack.applyConstraints) {
+            try {
+              const caps = currentTrack.getCapabilities() || {};
+              if (caps.focusMode && caps.focusMode.includes("continuous")) {
+                await currentTrack.applyConstraints({ advanced: [{ focusMode: "continuous" }] });
+              }
+            } catch (err) {}
+          }
+        };
+        viewport.addEventListener("click", viewport._focusHandler);
       }
     } catch (err) {
       let msg = t("cameraErrorText");
@@ -2133,12 +2354,40 @@
     if (modal) modal.style.display = "none";
 
     if (state.cameraStream) {
+      // Turn off torch if left on
+      if (state.torchOn) {
+        const track = state.cameraStream.getVideoTracks()[0];
+        if (track && track.applyConstraints) {
+          try { track.applyConstraints({ advanced: [{ torch: false }] }); } catch (e) {}
+        }
+      }
       state.cameraStream.getTracks().forEach(track => track.stop());
       state.cameraStream = null;
     }
     const video = $("cameraVideo");
-    if (video) video.srcObject = null;
+    if (video) {
+      video.srcObject = null;
+      video.style.transform = "none";
+    }
+
+    const snapshotImg = $("cameraSnapshotImg");
+    if (snapshotImg && snapshotImg._prevUrl) {
+      URL.revokeObjectURL(snapshotImg._prevUrl);
+      snapshotImg._prevUrl = null;
+      snapshotImg.src = "";
+    }
     state.capturedBlob = null;
+    state.cameraZoom = 1;
+    state.torchOn = false;
+
+    const viewport = $("cameraViewport");
+    const snapshotContainer = $("cameraSnapshotContainer");
+    const liveControls = $("cameraLiveControls");
+    const reviewControls = $("cameraReviewControls");
+    if (viewport) viewport.style.display = "block";
+    if (snapshotContainer) snapshotContainer.style.display = "none";
+    if (liveControls) liveControls.style.display = "flex";
+    if (reviewControls) reviewControls.style.display = "none";
   };
 
   window.captureSnapshot = function () {
@@ -2149,24 +2398,80 @@
     const snapshotContainer = $("cameraSnapshotContainer");
     const liveControls = $("cameraLiveControls");
     const reviewControls = $("cameraReviewControls");
+    const targetBox = document.querySelector(".document-target-box");
 
-    if (!video || !canvas || !video.videoWidth) return;
+    if (!video || !canvas || !video.videoWidth || !video.videoHeight) return;
 
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
+    const vidW = video.videoWidth;
+    const vidH = video.videoHeight;
+
+    let sx = 0;
+    let sy = 0;
+    let sWidth = vidW;
+    let sHeight = vidH;
+
+    if (targetBox && viewport) {
+      const vRect = viewport.getBoundingClientRect();
+      const bRect = targetBox.getBoundingClientRect();
+
+      const vW = vRect.width;
+      const vH = vRect.height;
+
+      // If software zoom was used, account for video scale factor
+      const zoomFactor = (state.cameraZoom === 2 && !state.hasHardwareZoom) ? 1.6 : 1.0;
+
+      // Because video is rendered with object-fit: cover, calculate the scale and offsets
+      const scale = Math.max(vW / vidW, vH / vidH) * zoomFactor;
+      const renderedW = vidW * scale;
+      const renderedH = vidH * scale;
+
+      const offsetX = (vW - renderedW) / 2;
+      const offsetY = (vH - renderedH) / 2;
+
+      const boxLeftInV = bRect.left - vRect.left;
+      const boxTopInV = bRect.top - vRect.top;
+
+      // Map the target box relative to rendered video, then divide by scale to get native video pixels
+      sx = (boxLeftInV - offsetX) / scale;
+      sy = (boxTopInV - offsetY) / scale;
+      sWidth = bRect.width / scale;
+      sHeight = bRect.height / scale;
+
+      // Add a small safety padding (2%) so the card edges / text are not accidentally cut
+      const padX = sWidth * 0.02;
+      const padY = sHeight * 0.02;
+      sx = Math.max(0, sx - padX);
+      sy = Math.max(0, sy - padY);
+      sWidth = Math.min(vidW - sx, sWidth + padX * 2);
+      sHeight = Math.min(vidH - sy, sHeight + padY * 2);
+    }
+
+    const targetW = Math.max(1, Math.round(sWidth));
+    const targetH = Math.max(1, Math.round(sHeight));
+
+    canvas.width = targetW;
+    canvas.height = targetH;
     const ctx = canvas.getContext("2d");
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    // Direct hardware-accelerated crop from video - no filters, no lag
+    ctx.drawImage(video, sx, sy, sWidth, sHeight, 0, 0, targetW, targetH);
 
     canvas.toBlob(blob => {
+      if (!blob) return;
       state.capturedBlob = blob;
       if (snapshotImg) {
-        snapshotImg.src = URL.createObjectURL(blob);
+        if (snapshotImg._prevUrl) {
+          URL.revokeObjectURL(snapshotImg._prevUrl);
+        }
+        const objUrl = URL.createObjectURL(blob);
+        snapshotImg._prevUrl = objUrl;
+        snapshotImg.src = objUrl;
       }
       if (viewport) viewport.style.display = "none";
-      if (snapshotContainer) snapshotContainer.style.display = "block";
+      if (snapshotContainer) snapshotContainer.style.display = "flex";
       if (liveControls) liveControls.style.display = "none";
       if (reviewControls) reviewControls.style.display = "flex";
-    }, "image/jpeg", 0.95);
+    }, "image/jpeg", 0.90);
   };
 
   window.retakeSnapshot = function () {
@@ -2179,6 +2484,13 @@
     if (snapshotContainer) snapshotContainer.style.display = "none";
     if (liveControls) liveControls.style.display = "flex";
     if (reviewControls) reviewControls.style.display = "none";
+
+    const snapshotImg = $("cameraSnapshotImg");
+    if (snapshotImg && snapshotImg._prevUrl) {
+      URL.revokeObjectURL(snapshotImg._prevUrl);
+      snapshotImg._prevUrl = null;
+      snapshotImg.src = "";
+    }
     state.capturedBlob = null;
   };
 

@@ -506,7 +506,7 @@ def submit_application(payload: dict | str = None) -> dict:
 	draft = frappe.get_doc("employee_details", session["draft_name"])
 
 	if draft.emp_detail_status == "Submitted":
-		frappe.throw(_("This application has already been submitted."), frappe.ValidationError)
+		frappe.throw(_("This application has already been reviewed and finalized by HR."), frappe.ValidationError)
 
 	# 1. Enforce Unconfirmed Document Invariant
 	# Prune phantom/empty rows (no file, no doc_id, and no extracted_data)
@@ -620,8 +620,9 @@ def submit_application(payload: dict | str = None) -> dict:
 		draft.has_discrepancies = 1
 		draft.discrepancies_json = json.dumps(data["discrepancies"])
 
-	# 5. Transition status to Submitted
-	draft.emp_detail_status = "Submitted"
+	# 5. Transition status to Pending (changed from Submitted per workflow requirement)
+	draft.emp_detail_status = "Pending"
+	draft._user_tags = ",submitted,"
 	draft.save(ignore_permissions=True)
 
 	# 6. Burn session token from Redis

@@ -27,16 +27,15 @@ class employee_details(Document):
 		document: DF.Table[employees_doc]
 		email_id: DF.Data | None
 		emergency_contact: DF.Data | None
-		emp_detail_status: DF.Literal["Draft", "Submitted"]
+		emp_detail_status: DF.Literal["Pending", "Submitted"]
 		first_name: DF.Data
-		full_name: DF.Data | None
-		gender: DF.Literal["male", "female", "other"] | None
+		gender: DF.Literal["male", "female", "other"]
 		has_discrepancies: DF.Check
 		last_name: DF.Data | None
 		naming_series: DF.Literal["EMP-"]
 		pan_number: DF.Data | None
 		phone_no: DF.Data
-		selected_language: DF.Literal["mr", "hi", "en", "gu", "bn"] | None
+		selected_language: DF.Literal["mr", "hi", "en", "gu", "bn"]
 		state: DF.Data | None
 		zip_code: DF.Int
 	# end: auto-generated types

@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/employee_onboarding/css/onboarding_portal.css?v=2">
+  <link rel="stylesheet" href="/assets/employee_onboarding/css/onboarding_portal.css?v=8">
 </head>
 <body class="onboarding-page-body">
 
@@ -490,12 +490,16 @@
     <!-- ============================================================ -->
     <section class="stage-card" id="stageSuccess" aria-labelledby="successHeading">
       <div class="success-card-content">
-        <div class="success-icon-wrapper" aria-hidden="true">
-          <span>✓</span>
+        <div class="success-icon-wrapper" aria-hidden="true" style="background: var(--status-warning-light); color: var(--status-warning); border: 2px solid var(--status-warning-border);">
+          <span>⏳</span>
         </div>
-        <h1 class="stage-heading" id="successHeading" data-i18n="successHeading">Onboarding Completed</h1>
+        <div class="application-status-pill status-pending" id="successStatusBadge">
+          <span class="status-pulse-dot"></span>
+          <span class="status-text" data-i18n="statusPendingBadge">Status: Pending HR Verification</span>
+        </div>
+        <h1 class="stage-heading" id="successHeading" data-i18n="successHeading">Application Pending Review</h1>
         <p class="stage-subheading" data-i18n="successSubheading">
-          Welcome to Sheetal Jewellery! Your onboarding documents and responses have been securely submitted.
+          Welcome to Sheetal Jewellery! Your onboarding documents and responses have been received and are currently Pending verification by HR.
         </p>
 
         <div class="employee-id-badge" role="region" aria-label="Assigned Employee ID">
@@ -505,7 +509,7 @@
         </div>
 
         <p class="success-note" data-i18n="successNote">
-          Please retain your reference number. Our HR Operations team will reach out for physical document verification on your joining date.
+          Please retain your reference number. Our HR Operations team will review your application details, verify documents, and finalize your submission.
         </p>
       </div>
     </section>
@@ -523,18 +527,37 @@
       </div>
 
       <div class="camera-body">
+        <!-- Camera Quick Toolbar: Zoom & Torch -->
+        <div class="camera-toolbar" id="cameraToolbar">
+          <div class="camera-zoom-group">
+            <button type="button" class="btn-camera-tool active" id="btnZoom1x" onclick="setCameraZoom(1)">1x</button>
+            <button type="button" class="btn-camera-tool" id="btnZoom2x" onclick="setCameraZoom(2)">2x (Close-Up)</button>
+          </div>
+          <button type="button" class="btn-camera-tool" id="btnTorch" onclick="toggleCameraTorch()" style="display: none;">
+            ⚡ Torch
+          </button>
+        </div>
+
         <!-- Live Video Viewfinder -->
         <div class="camera-viewport-container" id="cameraViewport">
           <video id="cameraVideo" autoplay playsinline aria-label="Camera live preview"></video>
           <div class="camera-guidance-overlay" aria-hidden="true">
             <div class="document-target-box"></div>
             <span class="camera-overlay-text" data-i18n="cameraOverlayText">Position document within the frame</span>
+            <span class="camera-focus-hint" data-i18n="cameraFocusHint">💡 Hold phone 20–25 cm (8–10 in) away. Tap to focus.</span>
           </div>
+          <div id="cameraFocusRing" class="camera-focus-ring" style="display: none;"></div>
         </div>
 
         <!-- Captured Image Preview (Shown after capture) -->
         <div class="camera-preview-container" id="cameraSnapshotContainer" style="display: none;">
-          <img id="cameraSnapshotImg" alt="Captured document preview">
+          <div class="camera-preview-wrapper">
+            <img id="cameraSnapshotImg" alt="Captured document preview">
+            <div class="camera-preview-badge">
+              <span>📐</span>
+              <span data-i18n="cameraCroppedPreview">Cropped Document Photo</span>
+            </div>
+          </div>
         </div>
 
         <!-- Hidden Canvas for Rasterization -->
@@ -618,6 +641,6 @@
     </div>
   </div>
 
-  <script src="/assets/employee_onboarding/js/onboarding_portal.js?v=2"></script>
+  <script src="/assets/employee_onboarding/js/onboarding_portal.js?v=8"></script>
 </body>
 </html>

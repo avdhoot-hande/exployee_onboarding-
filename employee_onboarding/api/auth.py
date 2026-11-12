@@ -234,16 +234,23 @@ def verify_otp(phone: str | int, otp: str | int, language: str = None) -> dict:
 		frappe.cache.delete_value(cache_key)
 
 		# When registering as new or starting a new login session, purge any previous
-		# unsubmitted draft for this phone number so the candidate starts with a clean slate
+		# unsubmitted intake record for this phone number so the candidate starts with a clean slate
 		# without stale OCR data, prior documents, or cached profile fields.
-		existing_drafts = frappe.get_all(
-			"employee_details",
-			filters={"phone_no": phone, "emp_detail_status": "Draft"},
-			pluck="name",
+		# Never delete submitted applications!
+		existing_unsubmitted = frappe.db.sql(
+			"""
+			SELECT name FROM `tabemployee_details`
+			WHERE phone_no = %s
+			  AND emp_detail_status = 'Pending'
+			  AND (candidate_name IS NULL OR TRIM(candidate_name) = '')
+			  AND (_user_tags IS NULL OR _user_tags NOT LIKE '%%submitted%%')
+			""",
+			(phone,),
+			as_dict=True,
 		)
-		for ed in existing_drafts:
+		for ed in existing_unsubmitted:
 			try:
-				frappe.delete_doc("employee_details", ed, force=True, ignore_permissions=True)
+				frappe.delete_doc("employee_details", ed.name, force=True, ignore_permissions=True)
 			except Exception:
 				pass
 
@@ -256,7 +263,7 @@ def verify_otp(phone: str | int, otp: str | int, language: str = None) -> dict:
 			"address": "Pending Address",
 			"zip_code": 100000,
 			"selected_language": clean_lang,
-			"emp_detail_status": "Draft",
+			"emp_detail_status": "Pending",
 		})
 		draft_doc.insert(ignore_permissions=True)
 		draft_name = draft_doc.name

@@ -41,13 +41,13 @@
    "reqd": 1
   },
   {
-   "default": "Draft",
+   "default": "Pending",
    "fieldname": "emp_detail_status",
    "fieldtype": "Select",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Status",
-   "options": "Draft\nSubmitted",
+   "options": "Pending\nSubmitted",
    "reqd": 1
   },
   {
@@ -66,8 +66,7 @@
    "fieldname": "last_name",
    "fieldtype": "Data",
    "in_list_view": 1,
-   "label": "Last Name",
-   "reqd": 0
+   "label": "Last Name"
   },
   {
    "fieldname": "gender",
@@ -173,7 +172,7 @@
  ],
  "grid_page_length": 50,
  "links": [],
- "modified": "2026-10-27 17:15:00.000000",
+ "modified": "2026-11-12 11:00:19.137731",
  "modified_by": "Administrator",
  "module": "Onboarding",
  "name": "employee_details",
