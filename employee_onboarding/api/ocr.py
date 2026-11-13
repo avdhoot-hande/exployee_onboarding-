@@ -1064,6 +1064,8 @@ def evaluate_pan_extraction(raw_text: str) -> tuple[bool, dict, str]:
 	uncertain_fields = [k for k, v in field_meta.items() if v["status"] in ("uncertain", "missing")]
 
 	extracted = {
+		"raw_ocr": raw_text,
+		"normalized_ocr": clean_name(raw_text),
 		"pan_id": best_pan,
 		"name": extracted_name,
 		"dob": dob_val,
@@ -1273,6 +1275,8 @@ def evaluate_aadhaar_extraction(raw_text: str) -> tuple[bool, dict, str]:
 	uncertain_fields = [k for k, v in field_meta.items() if v["status"] in ("uncertain", "missing")]
 
 	extracted = {
+		"raw_ocr": redact_aadhaar_sequences(raw_text),
+		"normalized_ocr": clean_name(redact_aadhaar_sequences(raw_text)),
 		"aadhaar_id": full_aadhaar or aadhaar_masked,
 		"aadhaar_full": full_aadhaar,
 		"aadhaar_masked": aadhaar_masked or (mask_aadhaar_number(full_aadhaar) if full_aadhaar else None),
@@ -1570,7 +1574,6 @@ def extract_address_lines(raw_text: str, detected_city: str = None, detected_sta
 
 	# 1. Known OCR garble and noise token corrections
 	text = re.sub(r"\b(?:fAUMBAJ|FAUMBAI|MUMBAJ)\b", "MUMBAI", text, flags=re.I)
-	text = re.sub(r"\bMAD\s+(?=[A-Za-z])", "", text, flags=re.I)
 
 	lines = [l.strip() for l in text.splitlines() if l.strip()]
 
@@ -1590,7 +1593,7 @@ def extract_address_lines(raw_text: str, detected_city: str = None, detected_sta
 		# If explicit Address anchor is encountered:
 		if re.search(r"\b(?:Address|Billing Address|Consumer Address|Premises Address|Supply Address|Service Address|Installation Address|Residing at|Resident of|पत्ता)\s*[:\-]", line, re.IGNORECASE):
 			capture_mode = True
-			address_lines = []
+			address_lines = [l for l in address_lines if addr_marker_regex.search(l)]
 			cleaned_line = re.sub(r"^(?:Address|Billing Address|Consumer Address|Premises Address|Supply Address|Service Address|Installation Address|Residing at|Resident of|पत्ता)\s*[:\-]?\s*", "", line, flags=re.IGNORECASE).strip()
 			if cleaned_line:
 				address_lines.append(cleaned_line)
@@ -1619,7 +1622,6 @@ def extract_address_lines(raw_text: str, detected_city: str = None, detected_sta
 	for l in address_lines:
 		cleaned_l = clean_name(l)
 		cleaned_l = re.sub(r'["“”]', '', cleaned_l)
-		cleaned_l = re.sub(r"\b(?:CeO\s*aS|RERGS\s*Gates|EMADHU|PE\s*RUE\s*ES\s*Tages|eee\s*ee|widlaN\s*Us)\b", "", cleaned_l, flags=re.I)
 		cleaned_l = re.sub(r"\bGolibar\s*,\s*g\s*Road\b", "Golibar Road", cleaned_l, flags=re.I)
 		cleaned_l = re.sub(r"\bGolibar\s+g\s+Road\b", "Golibar Road", cleaned_l, flags=re.I)
 		cleaned_l = re.sub(r"\bg\s+Road\b", "Golibar Road", cleaned_l, flags=re.I)
@@ -1629,12 +1631,10 @@ def extract_address_lines(raw_text: str, detected_city: str = None, detected_sta
 		unique_clauses = []
 		for cl in clauses:
 			norm_cl = re.sub(r"[^a-zA-Z0-9]", "", cl).upper()
-			if len(norm_cl) > 3:
-				if not any(norm_cl in s or s in norm_cl for s in seen_phrases):
-					unique_clauses.append(cl)
-					seen_phrases.add(norm_cl)
-			elif cl not in unique_clauses:
-				unique_clauses.append(cl)
+			if not norm_cl or norm_cl in seen_phrases:
+				continue
+			seen_phrases.add(norm_cl)
+			unique_clauses.append(cl)
 
 		rejoined_line = ", ".join(unique_clauses)
 		if rejoined_line and len(rejoined_line) > 2:
@@ -1674,8 +1674,7 @@ def extract_address_lines(raw_text: str, detected_city: str = None, detected_sta
 	m_bldg = re.search(r"\b([A-Za-z0-9\s]{3,35}(?:Apartment|Apartments|Apts|Society|Soc|Heights|Residency|Enclave|Vihar|Tower|Towers|Complex|Villa|Chawl|Niwas|Bhavan|Co-?Op\.?(?:[,\s]*Hsg\.?)?(?:\s*Soc\.?|\s*Society)?))\b", combined_text, re.I)
 	if m_bldg:
 		cand_bldg = clean_name(m_bldg.group(1))
-		cand_bldg = re.sub(r"^(?:Gates|EMADHU|Road|Circle)\b\s*,?\s*", "", cand_bldg, flags=re.I).strip(" ,")
-		cand_bldg = re.sub(r"^[A-Za-z0-9]\b\s*,?\s*", "", cand_bldg).strip(" ,")
+		cand_bldg = re.sub(r"^(?:Road|Circle)\b\s*,?\s*", "", cand_bldg, flags=re.I).strip(" ,")
 		if re.search(r"Co-?Op", cand_bldg, re.I):
 			cand_bldg = re.sub(r"Co-?Op[,\s]*Hsg.*$", "Co-Op. Hsg. Society", cand_bldg, flags=re.I)
 			if "Society" not in cand_bldg and "Soc" not in cand_bldg:
@@ -1688,7 +1687,7 @@ def extract_address_lines(raw_text: str, detected_city: str = None, detected_sta
 	m_street = re.search(r"\b([A-Za-z0-9\s]{3,30}(?:Road|Rd|Street|St|Marg|Lane|Galli|Path|Highway))\b", combined_text, re.I)
 	if m_street:
 		cand_st = clean_name(m_street.group(1))
-		cand_st = re.sub(r"^(?:Gates|EMADHU|Near|Address|Circle)\s*,?\s*", "", cand_st, flags=re.I).strip(" ,")
+		cand_st = re.sub(r"^(?:Near|Address|Circle)\s*,?\s*", "", cand_st, flags=re.I).strip(" ,")
 		if cand_st and len(cand_st.split()) <= 4 and cand_st.upper() not in ("ROAD", "G ROAD"):
 			road = cand_st
 	if (not road or road.upper() in ("ROAD", "G ROAD")) and re.search(r"Golibar", combined_text, re.I):
@@ -1707,18 +1706,16 @@ def extract_address_lines(raw_text: str, detected_city: str = None, detected_sta
 
 	# 6. Area / Locality
 	area = None
-	m_suburb = re.search(r"\b(Ghatkopar|Bandra|Andheri|Borivali|Malad|Goregaon|Dadar|Kalyan|Vashi|Thane|Kothrud|Shivajinagar|Wakad|Hinjewadi|Hadapsar|Aundh|Baner)\s*(\(?(?:West|East|W|E)\)?)?\b", combined_text, re.I)
+	m_suburb = re.search(r"\b((?:MAD\s+)?(?:Ghatkopar|Bandra|Andheri|Borivali|Malad|Goregaon|Dadar|Kalyan|Vashi|Thane|Kothrud|Shivajinagar|Wakad|Hinjewadi|Hadapsar|Aundh|Baner))\s*(\(?(?:West|East|W|E)\)?)?\b", combined_text, re.I)
 	if m_suburb:
-		sub = m_suburb.group(1).title()
+		raw_sub = m_suburb.group(1).strip()
 		side = m_suburb.group(2)
-		if side:
-			side_clean = "West" if "w" in side.lower() else "East"
-			if sub.lower() == "ghatkopar":
-				area = f"{sub} ({side_clean})"
-			else:
-				area = f"{sub} {side_clean}"
+		side_clean = "West" if side and "w" in side.lower() else ("East" if side and "e" in side.lower() else "")
+		sub = raw_sub.title() if not raw_sub.upper().startswith("MAD ") else ("MAD " + raw_sub[4:].strip().title())
+		if "ghatkopar" in sub.lower():
+			area = f"{sub} ({side_clean})" if side_clean else sub
 		else:
-			area = sub
+			area = f"{sub} {side_clean}" if side_clean else sub
 	if not area:
 		m_area = re.search(
 			r"\b([A-Za-z\s]{3,25}(?:Ghatkopar\s*(?:\(?(?:West|East|W|E)\)?)?|Nagar|Colony|Sector\s*\d+|Sec\s*\d+|Phase\s*\d+|Vihar|Park|Layout|Extension|Extn|Ward|Camp|Mohalla|Pura|Bagh|Wadi|East|West|North|South|Kothrud|Bandra|Andheri|Malad\s*(?:West|East)?|Goregaon|Borivali|Dadar|Shivajinagar|Hadapsar|Wakad|Hinjewadi|Baner|Aundh|Vashi|Thane))\b",
@@ -1870,6 +1867,9 @@ def evaluate_residence_proof_extraction(raw_text: str) -> tuple[bool, dict, str]
 		field_meta["epic_no"] = {"status": "extracted", "confidence": 0.95}
 
 	extracted = {
+		"raw_ocr": raw_text,
+		"normalized_ocr": clean_name(raw_text),
+		"structured_address": addr_components,
 		"address": addr_val,
 		"city": city_val,
 		"district": district_val,

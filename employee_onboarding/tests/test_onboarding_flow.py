@@ -1489,6 +1489,67 @@ class TestOnboardingFlow(IntegrationTestCase):
 		frappe.delete_doc("employee_details", draft_name, ignore_permissions=True, force=True)
 		frappe.cache.delete_value(f"onb_session:{session_token}")
 
+	def test_language_switch_across_login_sessions_without_manual_change(self):
+		"""
+		Regression test for Issue 2:
+		1. Candidate selects English, logs in -> draft language is 'en'.
+		2. Candidate starts over, selects Marathi, logs in with same mobile -> draft language updates to 'mr' immediately.
+		3. Candidate starts over, selects Hindi, logs in with same mobile -> draft language updates to 'hi' immediately.
+		User is never required to click Change Language manually.
+		"""
+		phone = "9822334455"
+		otp = "123456"
+
+		# Step 1: Login with English
+		frappe.cache.set_value(f"onb_otp:{phone}", {"hmac": compute_otp_hmac(phone, otp), "is_dev": True, "attempts": 0}, expires_in_sec=300)
+		res1 = verify_otp(phone=phone, otp=otp, language="en")
+		self.assertTrue(res1.get("success"))
+		draft_name = res1["draft_name"]
+		self.assertEqual(res1.get("selected_language"), "en")
+		self.assertEqual(frappe.db.get_value("employee_details", draft_name, "selected_language"), "en")
+
+		# Step 2: Start new session with Marathi
+		frappe.cache.set_value(f"onb_otp:{phone}", {"hmac": compute_otp_hmac(phone, otp), "is_dev": True, "attempts": 0}, expires_in_sec=300)
+		res2 = verify_otp(phone=phone, otp=otp, language="mr")
+		self.assertTrue(res2.get("success"))
+		self.assertEqual(res2["draft_name"], draft_name)
+		self.assertEqual(res2.get("selected_language"), "mr")
+		self.assertEqual(frappe.db.get_value("employee_details", draft_name, "selected_language"), "mr")
+
+		# Step 3: Start new session with Hindi
+		frappe.cache.set_value(f"onb_otp:{phone}", {"hmac": compute_otp_hmac(phone, otp), "is_dev": True, "attempts": 0}, expires_in_sec=300)
+		res3 = verify_otp(phone=phone, otp=otp, language="hi")
+		self.assertTrue(res3.get("success"))
+		self.assertEqual(res3["draft_name"], draft_name)
+		self.assertEqual(res3.get("selected_language"), "hi")
+		self.assertEqual(frappe.db.get_value("employee_details", draft_name, "selected_language"), "hi")
+
+		frappe.delete_doc("employee_details", draft_name, ignore_permissions=True, force=True)
+		frappe.cache.delete_value(f"onb_session:{res1['session_token']}")
+		frappe.cache.delete_value(f"onb_session:{res2['session_token']}")
+		frappe.cache.delete_value(f"onb_session:{res3['session_token']}")
+
+	def test_voter_id_ocr_preserves_mad_in_address_and_locality(self):
+		"""
+		Regression test for Issue 3:
+		Ensures MAD is preserved in the address string and locality for Voter ID / address proof scans.
+		"""
+		voter_text = '''GOLIBAR ROAD, NEAR AMRUT NAGAR CIRCLE 410/C_
+MAD GHATKOPAR (WEST), GOLIBAR ROAD, NEAR AN.RUT
+NAGAR CIRCLE 410, MAD GHATKOPAR (WEST),
+fAUMBAJ MAHARASHTRA 400086'''
+
+		ok, ext, err = evaluate_residence_proof_extraction(voter_text)
+		self.assertTrue(ok)
+		self.assertIn("MAD", ext["address"])
+		self.assertIn("MAD", ext["address_components"]["area_locality"])
+		self.assertEqual(ext["address_components"]["house_flat_no"], "410/C")
+		self.assertEqual(ext["address_components"]["street_road"], "GOLIBAR ROAD")
+		self.assertIn("400086", str(ext["address_components"]["pincode"]))
+		self.assertTrue("raw_ocr" in ext)
+		self.assertTrue("normalized_ocr" in ext)
+		self.assertTrue("structured_address" in ext)
+
 	def test_pan_extraction_with_noisy_devanagari_and_symbols(self):
 		"""
 		Verifies evaluate_pan_extraction extracts exact PAN card name, father's name,

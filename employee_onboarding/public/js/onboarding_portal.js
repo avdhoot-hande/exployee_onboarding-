@@ -2835,9 +2835,7 @@
       else bIdentity.classList.remove("badge-done");
     }
 
-    // 2. Employment Category (5 docs: Appointment, Relieving, 3 Payslips)
-    const empDocs = ["AppointmentLetter", "RelievingLetter", "PaySlip1", "PaySlip2", "PaySlip3"];
-    const empDone = empDocs.filter(d => state.documents[d]?.status === "Uploaded").length;
+    // 2. Employment Category Badge
     const bEmp = $("catBadgeEmployment");
     if (bEmp) {
       bEmp.innerText = `${empDone}/5`;
@@ -2845,10 +2843,7 @@
       else bEmp.classList.remove("badge-done");
     }
 
-    // 3. Education Category (1+ certificates)
-    const extraCertsCount = (state.extraEducationCerts || []).length;
-    const baseEduDone = state.documents.EducationCert?.status === "Uploaded" ? 1 : 0;
-    const eduDone = baseEduDone + extraCertsCount;
+    // 3. Education Category Badge
     const bEdu = $("catBadgeEducation");
     if (bEdu) {
       bEdu.innerText = `${eduDone}/1`;
@@ -2856,9 +2851,7 @@
       else bEdu.classList.remove("badge-done");
     }
 
-    // 4. Additional Details Category (3 Photos + References)
-    const photoDocs = ["PassportPhoto1", "PassportPhoto2", "PassportPhoto3"];
-    const photoDone = photoDocs.filter(d => state.documents[d]?.status === "Uploaded").length;
+    // 4. Additional Details Category Badge
     const bAdd = $("catBadgeAdditional");
     if (bAdd) {
       bAdd.innerText = `${photoDone}/3 Photos`;
