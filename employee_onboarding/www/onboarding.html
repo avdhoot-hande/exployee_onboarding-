@@ -1081,19 +1081,15 @@
         </div>
 
         <!-- Pane 4 Navigation -->
-        <div class="pane-footer-nav">
+        <div class="pane-footer-nav" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 24px;">
           <button type="button" class="btn-secondary" onclick="switchDocCategory('education')">
             &larr; Back: Education &amp; Qualifications
           </button>
+          <button type="button" class="btn-primary" id="btnContinueToQuestions" onclick="proceedToQuestions()" disabled>
+            Continue to Questionnaire &rarr;
+          </button>
         </div>
-      </div>
-
-      <!-- Advance Action Button -->
-      <div class="stage-footer-actions">
-        <button type="button" class="btn-primary btn-lg" id="btnContinueToQuestions" onclick="proceedToQuestions()" disabled>
-          Continue to Questionnaire &rarr;
-        </button>
-        <p class="stage-footer-note" id="docCompletionHint">Aadhaar, PAN, and Residence Proof must be confirmed before proceeding.</p>
+        <p class="stage-footer-note" id="docCompletionHint" style="margin-top: 10px; text-align: right;">All required documents must be uploaded and confirmed before proceeding.</p>
       </div>
     </section>
 
@@ -1180,8 +1176,11 @@
         <!-- Rendered dynamically -->
       </div>
 
-      <div class="stage-footer-actions">
-        <button type="button" class="btn-primary btn-lg" id="btnFinalSubmit" onclick="handleFinalSubmit()" style="width: 100%; max-width: 380px;" data-i18n="btnFinalSubmit">
+      <div class="stage-footer-actions" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; max-width: 600px; margin: 24px auto 0;">
+        <button type="button" class="btn-secondary btn-lg" id="btnBackFromReview" onclick="backFromReview()">
+          &larr; Back
+        </button>
+        <button type="button" class="btn-primary btn-lg" id="btnFinalSubmit" onclick="handleFinalSubmit()" style="min-width: 220px;" data-i18n="btnFinalSubmit">
           &check; Submit Application
         </button>
       </div>
@@ -1192,26 +1191,26 @@
     <!-- ============================================================ -->
     <section class="stage-card" id="stageSuccess" aria-labelledby="successHeading">
       <div class="success-card-content">
-        <div class="success-icon-wrapper" aria-hidden="true" style="background: var(--status-warning-light); color: var(--status-warning); border: 2px solid var(--status-warning-border);">
-          <span>⏳</span>
+        <div class="success-icon-wrapper" aria-hidden="true" style="background: #ecfdf5; color: #16a34a; border: 2px solid #86efac;">
+          <span>✓</span>
         </div>
-        <div class="application-status-pill status-pending" id="successStatusBadge">
-          <span class="status-pulse-dot"></span>
-          <span class="status-text" data-i18n="statusPendingBadge">Status: Pending HR Verification</span>
+        <div class="application-status-pill status-success" id="successStatusBadge" style="background: #ecfdf5; color: #047857; border: 1.5px solid #a7f3d0; padding: 6px 16px; border-radius: 9999px; font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; gap: 8px;">
+          <span class="status-pulse-dot" style="background: #10b981;"></span>
+          <span class="status-text" data-i18n="statusPendingBadge">Status: Application Submitted</span>
         </div>
-        <h1 class="stage-heading" id="successHeading" data-i18n="successHeading">Application Pending Review</h1>
+        <h1 class="stage-heading" id="successHeading" data-i18n="successHeading" style="margin-top: 14px;">Application Submitted Successfully!</h1>
         <p class="stage-subheading" data-i18n="successSubheading">
-          Welcome to Sheetal Jewellery! Your onboarding documents and responses have been received and are currently Pending verification by HR.
+          Welcome to Sheetal Jewellery! Your onboarding documents and responses have been successfully submitted.
         </p>
 
-        <div class="employee-id-badge" role="region" aria-label="Assigned Employee ID">
+        <div class="employee-id-badge" role="region" aria-label="Assigned Employee ID" style="margin: 20px 0;">
           <span class="emp-id-label" data-i18n="empIdLabel">Application Reference:</span>
           <span class="emp-id-value" id="successEmployeeId">EMP-XXXXX</span>
           <button type="button" class="btn-link-sm" id="btnCopyRef" onclick="copyReferenceNumber()" style="margin-top: 8px;" data-i18n="copyReference">Copy Reference</button>
         </div>
 
         <p class="success-note" data-i18n="successNote">
-          Please retain your reference number. Our HR Operations team will review your application details, verify documents, and finalize your submission.
+          Please retain your reference number for your records. Your application details and documents have been recorded.
         </p>
       </div>
     </section>

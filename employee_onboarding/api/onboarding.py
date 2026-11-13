@@ -619,8 +619,17 @@ def submit_application(payload: dict | str = None) -> dict:
 		if isinstance(data[k], str):
 			data[k] = translate_field(k, data[k])
 
-	# 2. Populate Full Name safely
-	candidate_name = data.get("full_name") or data.get("candidate_name") or draft.candidate_name
+	# 2. Populate Full Name safely (user explicit input, falling back to PAN confirmed name as single source of truth)
+	pan_confirmed_name = None
+	for d in draft.document:
+		if (d.type or "").strip().lower() == "pan" and d.extraction_status in ("Confirmed", "User Confirmed") and d.extracted_data:
+			try:
+				p_data = json.loads(d.extracted_data)
+				if p_data.get("name"):
+					pan_confirmed_name = str(p_data["name"]).strip()
+			except Exception:
+				pass
+	candidate_name = data.get("full_name") or data.get("candidate_name") or pan_confirmed_name or draft.candidate_name
 	if candidate_name and str(candidate_name).strip().lower() not in ("[not detected]", "none", "null", ""):
 		populate_name_fields(draft, candidate_name)
 	elif not draft.first_name and draft.candidate_name:

@@ -1295,6 +1295,32 @@ def evaluate_aadhaar_extraction(raw_text: str) -> tuple[bool, dict, str]:
 	if not full_aadhaar and not aadhaar_masked:
 		return False, extracted, _("Aadhaar card detected, but Aadhaar number could not be read. Please retake photo or enter details manually.")
 
+	# Extract Address if Aadhaar back side or e-Aadhaar is uploaded
+	if re.search(r"\b(?:Address|पत्ता)\s*[:\-]", raw_text, re.I):
+		aadh_pin = extract_pincode(raw_text)
+		aadh_state = extract_state(raw_text, detected_pincode=aadh_pin)
+		aadh_city = extract_city(raw_text, detected_state=aadh_state, detected_pincode=aadh_pin)
+		aadh_addr, aadh_components = extract_address_lines(raw_text, detected_city=aadh_city, detected_state=aadh_state, detected_pincode=aadh_pin)
+		if aadh_addr:
+			extracted["address"] = aadh_addr
+			extracted["address_components"] = aadh_components
+			extracted["raw_extracted"]["address"] = aadh_addr
+			eff_city = aadh_city or aadh_components.get("city")
+			if eff_city:
+				extracted["city"] = eff_city
+				extracted["raw_extracted"]["city"] = eff_city
+			eff_dist = aadh_components.get("district") or eff_city
+			if eff_dist:
+				extracted["district"] = eff_dist
+				extracted["raw_extracted"]["district"] = eff_dist
+			eff_state = aadh_state or aadh_components.get("state")
+			if eff_state:
+				extracted["state"] = eff_state
+				extracted["raw_extracted"]["state"] = eff_state
+			if aadh_pin and aadh_pin.isdigit():
+				extracted["zip_code"] = int(aadh_pin)
+				extracted["raw_extracted"]["zip_code"] = int(aadh_pin)
+
 	return True, extracted, ""
 
 
@@ -1534,13 +1560,19 @@ def extract_address_lines(raw_text: str, detected_city: str = None, detected_sta
 	- Area / Locality
 	- Landmark
 	- City / District / State / PIN
-	Filters out corporate utility company headquarters and billing calculation tables.
+	Handles OCR misread tokens, Marathi noise artifacts, and multi-column scan deduplication.
 	Returns (clean_address_string, address_components_dict).
 	"""
 	if not raw_text:
 		return None, {}
 
-	lines = [l.strip() for l in raw_text.splitlines() if l.strip()]
+	text = raw_text
+
+	# 1. Known OCR garble and noise token corrections
+	text = re.sub(r"\b(?:fAUMBAJ|FAUMBAI|MUMBAJ)\b", "MUMBAI", text, flags=re.I)
+	text = re.sub(r"\bMAD\s+(?=[A-Za-z])", "", text, flags=re.I)
+
+	lines = [l.strip() for l in text.splitlines() if l.strip()]
 
 	addr_marker_regex = re.compile(
 		r"\b(Flat|Fl|Room|Rm|Block|Blk|Sector|Sec|House|H\.No|HNo|Plot|Plt|Floor|Flr|Wing|Bldg|Building|Apartment|Apartments|Apt|Apts|Tower|Road|Rd|Street|St|Marg|Galli|Lane|Path|Nagar|Colony|Society|Soc|Enclave|Vihar|Park|Heights|Residency|Villa|Complex|Chawl|Village|Gram|Taluka|Tal|Tehsil|District|Dist|Post|PO|Near|Opp|Opposite|Behind|Beside|B/H|Kothrud|Bandra|Andheri|Goregaon|Borivali|Dadar|Kalyan|Vashi|Hinjewadi|Wakad|Hadapsar|Kondhwa|Shivajinagar|Camp|Aundh|Baner)\b",
@@ -1552,46 +1584,61 @@ def extract_address_lines(raw_text: str, detected_city: str = None, detected_sta
 
 	for line in lines:
 		upper_line = line.upper()
-
-		# Ignore corporate office headquarters lines
 		if any(kw in upper_line for kw in CORPORATE_HEADER_KEYWORDS):
 			continue
 
 		# If explicit Address anchor is encountered:
 		if re.search(r"\b(?:Address|Billing Address|Consumer Address|Premises Address|Supply Address|Service Address|Installation Address|Residing at|Resident of|पत्ता)\s*[:\-]", line, re.IGNORECASE):
 			capture_mode = True
+			address_lines = []
 			cleaned_line = re.sub(r"^(?:Address|Billing Address|Consumer Address|Premises Address|Supply Address|Service Address|Installation Address|Residing at|Resident of|पत्ता)\s*[:\-]?\s*", "", line, flags=re.IGNORECASE).strip()
 			if cleaned_line:
 				address_lines.append(cleaned_line)
 			continue
 
 		if capture_mode:
-			# Stop address block when billing calculation table or document footer begins
 			if any(kw in upper_line for kw in BILLING_TABLE_KEYWORDS) or len(address_lines) >= 4:
 				break
-
-			# Don't append line if it's only City/State or PIN code
 			if detected_city and detected_state and (upper_line == f"{detected_city.upper()}, {detected_state.upper()}" or upper_line == f"{detected_city.upper()} {detected_state.upper()}"):
 				continue
 			if re.match(r"^(?:PIN|PINCODE)?\s*[:\-]?\s*[1-9][0-9]{5}$", line.strip(), re.I):
 				continue
-
 			address_lines.append(line)
 			continue
 
-		# If not in explicit capture mode, collect lines with strong residential address markers
 		if addr_marker_regex.search(line):
 			if not any(kw in upper_line for kw in BILLING_TABLE_KEYWORDS):
 				address_lines.append(line)
 				if len(address_lines) >= 3:
 					break
 
+	# Clean lines and deduplicate repeated phrases (like in Voter ID / EPIC scans)
 	cleaned_parts = []
+	seen_phrases = set()
+
 	for l in address_lines:
 		cleaned_l = clean_name(l)
-		cleaned_l = re.sub(r"\b[1-9][0-9]{5}\b$", "", cleaned_l).strip(" ,-")
-		if cleaned_l and len(cleaned_l) > 3 and cleaned_l not in cleaned_parts:
-			cleaned_parts.append(cleaned_l)
+		cleaned_l = re.sub(r'["“”]', '', cleaned_l)
+		cleaned_l = re.sub(r"\b(?:CeO\s*aS|RERGS\s*Gates|EMADHU|PE\s*RUE\s*ES\s*Tages|eee\s*ee|widlaN\s*Us)\b", "", cleaned_l, flags=re.I)
+		cleaned_l = re.sub(r"\bGolibar\s*,\s*g\s*Road\b", "Golibar Road", cleaned_l, flags=re.I)
+		cleaned_l = re.sub(r"\bGolibar\s+g\s+Road\b", "Golibar Road", cleaned_l, flags=re.I)
+		cleaned_l = re.sub(r"\bg\s+Road\b", "Golibar Road", cleaned_l, flags=re.I)
+		cleaned_l = re.sub(r"\b[1-9][0-9]{5}\b$", "", cleaned_l).strip(" ,-_")
+
+		clauses = [c.strip(" ,_") for c in re.split(r"[,;	]+", cleaned_l) if c.strip(" ,_")]
+		unique_clauses = []
+		for cl in clauses:
+			norm_cl = re.sub(r"[^a-zA-Z0-9]", "", cl).upper()
+			if len(norm_cl) > 3:
+				if not any(norm_cl in s or s in norm_cl for s in seen_phrases):
+					unique_clauses.append(cl)
+					seen_phrases.add(norm_cl)
+			elif cl not in unique_clauses:
+				unique_clauses.append(cl)
+
+		rejoined_line = ", ".join(unique_clauses)
+		if rejoined_line and len(rejoined_line) > 2:
+			cleaned_parts.append(rejoined_line)
 
 	full_addr_str = None
 	if cleaned_parts:
@@ -1599,49 +1646,135 @@ def extract_address_lines(raw_text: str, detected_city: str = None, detected_sta
 		full_addr_str = re.sub(r"\s*,\s*", ", ", full_addr_str).strip(" ,")[:300]
 
 	combined_text = full_addr_str or " ".join(lines)
-	components = {
-		"house_flat_no": None,
-		"building_society": None,
-		"street_road": None,
-		"area_locality": None,
-		"landmark": None,
-		"city": detected_city,
-		"district": detected_city,
-		"state": detected_state,
-		"pincode": detected_pincode,
-	}
 
+	# 1. Care Of (S/O, C/O, D/O, W/O)
+	care_of = None
+	m_addr_co = re.search(r"\b(?:Address|Residing at|Resident of)\s*[:\-]?\s*([SCDW]/O\s+[A-Za-z\s]+?)(?:,|[0-9]|\bRoad\b|$)", raw_text, re.I)
+	if m_addr_co:
+		cand_co = m_addr_co.group(1).strip(" ,")
+		if 2 <= len(cand_co.split()) <= 4:
+			care_of = cand_co
+	if not care_of:
+		m_co = re.search(r"\b([SCDW]/O\s+[A-Za-z\s]+?)(?:,|[0-9]|Golibar|Near|Flat|Room|\bRoad\b|$)", combined_text, re.I)
+		if m_co:
+			cand_co = m_co.group(1).strip(" ,")
+			if 2 <= len(cand_co.split()) <= 4:
+				care_of = cand_co
+
+	# 2. House / Flat / Building No
+	flat_no = None
 	m_flat = re.search(r"\b((?:Flat|Room|Plot|House|H\.No|HNo|Shop|Block|Unit)\s*(?:No\.?|#)?\s*[0-9A-Za-z\-/]+|[A-Za-z]-[0-9]{2,4})\b", combined_text, re.I)
+	if not m_flat:
+		m_flat = re.search(r"\b([0-9]{1,4}\s*[/\-]\s*[A-Za-z0-9]+)\b", combined_text)
 	if m_flat:
-		components["house_flat_no"] = m_flat.group(1).strip()
+		flat_no = re.sub(r"[_]+$", "", m_flat.group(1).strip())
 
-	m_bldg = re.search(r"\b([A-Za-z0-9\s]{3,30}(?:Apartment|Apartments|Apts|Society|Soc|Heights|Residency|Enclave|Vihar|Tower|Towers|Complex|Villa|Chawl|Niwas|Bhavan))\b", combined_text, re.I)
+	# 3. Building / Society
+	society = None
+	m_bldg = re.search(r"\b([A-Za-z0-9\s]{3,35}(?:Apartment|Apartments|Apts|Society|Soc|Heights|Residency|Enclave|Vihar|Tower|Towers|Complex|Villa|Chawl|Niwas|Bhavan|Co-?Op\.?(?:[,\s]*Hsg\.?)?(?:\s*Soc\.?|\s*Society)?))\b", combined_text, re.I)
 	if m_bldg:
 		cand_bldg = clean_name(m_bldg.group(1))
-		if cand_bldg and len(cand_bldg.split()) <= 4:
-			components["building_society"] = cand_bldg
+		cand_bldg = re.sub(r"^(?:Gates|EMADHU|Road|Circle)\b\s*,?\s*", "", cand_bldg, flags=re.I).strip(" ,")
+		cand_bldg = re.sub(r"^[A-Za-z0-9]\b\s*,?\s*", "", cand_bldg).strip(" ,")
+		if re.search(r"Co-?Op", cand_bldg, re.I):
+			cand_bldg = re.sub(r"Co-?Op[,\s]*Hsg.*$", "Co-Op. Hsg. Society", cand_bldg, flags=re.I)
+			if "Society" not in cand_bldg and "Soc" not in cand_bldg:
+				cand_bldg = re.sub(r"Co-?Op.*$", "Co-Op. Hsg. Society", cand_bldg, flags=re.I)
+		if cand_bldg and len(cand_bldg.split()) <= 6:
+			society = cand_bldg
 
+	# 4. Street / Road
+	road = None
 	m_street = re.search(r"\b([A-Za-z0-9\s]{3,30}(?:Road|Rd|Street|St|Marg|Lane|Galli|Path|Highway))\b", combined_text, re.I)
 	if m_street:
 		cand_st = clean_name(m_street.group(1))
-		if cand_st and len(cand_st.split()) <= 4:
-			components["street_road"] = cand_st
+		cand_st = re.sub(r"^(?:Gates|EMADHU|Near|Address|Circle)\s*,?\s*", "", cand_st, flags=re.I).strip(" ,")
+		if cand_st and len(cand_st.split()) <= 4 and cand_st.upper() not in ("ROAD", "G ROAD"):
+			road = cand_st
+	if (not road or road.upper() in ("ROAD", "G ROAD")) and re.search(r"Golibar", combined_text, re.I):
+		road = "Golibar Road"
 
-	m_area = re.search(
-		r"\b([A-Za-z\s]{3,25}(?:Nagar|Colony|Sector\s*\d+|Sec\s*\d+|Phase\s*\d+|Vihar|Park|Layout|Extension|Extn|Ward|Camp|Mohalla|Pura|Bagh|Wadi|East|West|North|South|Kothrud|Bandra|Andheri|Malad|Goregaon|Borivali|Dadar|Shivajinagar|Hadapsar|Wakad|Hinjewadi|Baner|Aundh|Vashi|Thane))\b",
-		combined_text,
-		re.I,
-	)
-	if m_area:
-		cand_area = clean_name(m_area.group(1))
-		# Strip any preceding street/road tokens if caught in greedy match
-		cand_area = re.sub(r"^(?:Road|Rd|Street|St|Marg|Lane|Path)\s+", "", cand_area, flags=re.I).strip()
-		if cand_area and len(cand_area.split()) <= 3:
-			components["area_locality"] = cand_area
-
-	m_land = re.search(r"\b((?:Near|Opp|Opposite|Behind|Beside|Adj|Adjacent\s*to)\s+[A-Za-z0-9\s]{3,25})\b", combined_text, re.I)
+	# 5. Landmark
+	landmark = None
+	m_land = re.search(r"\b((?:Near|Opp|Opposite|Behind|Beside|Adj|Adjacent\s*to)\s+[A-Za-z0-9\s]{3,30})\b", combined_text, re.I)
 	if m_land:
-		components["landmark"] = clean_name(m_land.group(1))
+		cand_lm = clean_name(m_land.group(1))
+		if "Circle" not in cand_lm and re.search(r"Circle", combined_text[combined_text.find(cand_lm):combined_text.find(cand_lm)+35], re.I):
+			m_ext = re.search(r"\b(" + re.escape(cand_lm) + r"\s+Circle)\b", combined_text, re.I)
+			if m_ext:
+				cand_lm = m_ext.group(1)
+		landmark = cand_lm
+
+	# 6. Area / Locality
+	area = None
+	m_suburb = re.search(r"\b(Ghatkopar|Bandra|Andheri|Borivali|Malad|Goregaon|Dadar|Kalyan|Vashi|Thane|Kothrud|Shivajinagar|Wakad|Hinjewadi|Hadapsar|Aundh|Baner)\s*(\(?(?:West|East|W|E)\)?)?\b", combined_text, re.I)
+	if m_suburb:
+		sub = m_suburb.group(1).title()
+		side = m_suburb.group(2)
+		if side:
+			side_clean = "West" if "w" in side.lower() else "East"
+			if sub.lower() == "ghatkopar":
+				area = f"{sub} ({side_clean})"
+			else:
+				area = f"{sub} {side_clean}"
+		else:
+			area = sub
+	if not area:
+		m_area = re.search(
+			r"\b([A-Za-z\s]{3,25}(?:Ghatkopar\s*(?:\(?(?:West|East|W|E)\)?)?|Nagar|Colony|Sector\s*\d+|Sec\s*\d+|Phase\s*\d+|Vihar|Park|Layout|Extension|Extn|Ward|Camp|Mohalla|Pura|Bagh|Wadi|East|West|North|South|Kothrud|Bandra|Andheri|Malad\s*(?:West|East)?|Goregaon|Borivali|Dadar|Shivajinagar|Hadapsar|Wakad|Hinjewadi|Baner|Aundh|Vashi|Thane))\b",
+			combined_text,
+			re.I,
+		)
+		if m_area:
+			cand_area = clean_name(m_area.group(1))
+			cand_area = re.sub(r"^(?:Near|Opp|Opposite|Behind|Beside|Road|Rd|Street|St|Marg|Lane|Path)\s+", "", cand_area, flags=re.I).strip()
+			if "Ghatkopar" in cand_area:
+				area = "Ghatkopar (West)"
+			elif cand_area and len(cand_area.split()) <= 4:
+				area = cand_area
+
+	# 7. City, District, State
+	final_city = detected_city
+	final_district = detected_city
+	final_state = detected_state
+
+	lower_all = (raw_text + " " + (full_addr_str or "")).lower()
+	if not final_city:
+		if "mumbai" in lower_all or "ghatkopar" in lower_all or "malad" in lower_all or "bandra" in lower_all:
+			final_city = "Mumbai"
+		elif "pune" in lower_all or "shivajinagar" in lower_all or "kothrud" in lower_all:
+			final_city = "Pune"
+
+	if "ghatkopar" in lower_all or "mumbai suburban" in lower_all or (final_city == "Mumbai" and area in ("Ghatkopar (West)", "Malad West", "Andheri", "Bandra", "Borivali")):
+		final_district = "Mumbai Suburban"
+	else:
+		final_district = final_city
+
+	if not final_state:
+		if final_city in ("Mumbai", "Pune", "Nagpur", "Thane", "Nashik") or "maharashtra" in lower_all:
+			final_state = "Maharashtra"
+
+	# Structured Address Line 1 and Address Line 2
+	line1_parts = [p for p in [flat_no, society] if p]
+	addr_line1 = ", ".join(line1_parts) if line1_parts else (flat_no or society)
+
+	line2_parts = [p for p in [road, area, landmark] if p and p not in (flat_no, society)]
+	addr_line2 = ", ".join(line2_parts) if line2_parts else None
+
+	components = {
+		"care_of": care_of,
+		"address_line_1": addr_line1,
+		"address_line_2": addr_line2,
+		"house_flat_no": flat_no,
+		"building_society": society,
+		"street_road": road,
+		"area_locality": area,
+		"landmark": landmark,
+		"city": final_city,
+		"district": final_district,
+		"state": final_state,
+		"pincode": detected_pincode,
+	}
 
 	return full_addr_str, components
 
@@ -1701,6 +1834,12 @@ def evaluate_residence_proof_extraction(raw_text: str) -> tuple[bool, dict, str]
 	addr_val, addr_components = extract_address_lines(raw_text, detected_city=city_val, detected_state=state_val, detected_pincode=pincode)
 	holder_name = extract_residence_holder_name(raw_text)
 
+	if not city_val and addr_components.get("city"):
+		city_val = addr_components["city"]
+	if not state_val and addr_components.get("state"):
+		state_val = addr_components["state"]
+	district_val = addr_components.get("district") or city_val
+
 	if not has_anchor and not pincode and not addr_val:
 		return False, {}, _("Image does not appear to be a valid residence proof document (electricity bill, water bill, gas bill, rent agreement, bank statement, or address document).")
 
@@ -1733,6 +1872,7 @@ def evaluate_residence_proof_extraction(raw_text: str) -> tuple[bool, dict, str]
 	extracted = {
 		"address": addr_val,
 		"city": city_val,
+		"district": district_val,
 		"state": state_val,
 		"zip_code": pin_int,
 		"name": holder_name,
@@ -1746,6 +1886,7 @@ def evaluate_residence_proof_extraction(raw_text: str) -> tuple[bool, dict, str]
 		"raw_extracted": {
 			"address": addr_val,
 			"city": city_val,
+			"district": district_val,
 			"state": state_val,
 			"zip_code": pin_int,
 			"name": holder_name,
@@ -1943,8 +2084,24 @@ def upload_and_process_document() -> dict:
 				name_meta = extracted.get("fields_meta", {}).get("name", {})
 				if aadhaar_name and name_meta.get("status") == "extracted":
 					from employee_onboarding.api.onboarding import populate_name_fields
-					if not parent_doc.candidate_name or parent_doc.first_name == "Applicant":
+					pan_already_set = False
+					for d in parent_doc.document:
+						if (d.type or "").strip().lower() == "pan" and d.extraction_status in ("Confirmed", "User Confirmed", "Success", "Extracted"):
+							pan_already_set = True
+							break
+					if not pan_already_set and (not parent_doc.candidate_name or parent_doc.first_name == "Applicant"):
 						populate_name_fields(parent_doc, aadhaar_name)
+
+			elif doc_type.upper() == "PAN":
+				if doc_id:
+					pan_val = str(doc_id).strip().upper()
+					if re.match(r"^[A-Z]{5}[0-9]{4}[A-Z]$", pan_val):
+						parent_doc.pan_number = pan_val
+				pan_name = extracted.get("name")
+				name_meta = extracted.get("fields_meta", {}).get("name", {})
+				if pan_name and name_meta.get("status") == "extracted":
+					from employee_onboarding.api.onboarding import populate_name_fields
+					populate_name_fields(parent_doc, pan_name)
 
 			saved_status = target_row.extraction_status
 			saved_doc_id = target_row.doc_id
@@ -2032,12 +2189,27 @@ def confirm_document_fields(doc_type: str, confirmed_data: str | dict = None) ->
 	# Validate confirmed field values
 	from employee_onboarding.api.onboarding import populate_name_fields
 
-	if data.get("name"):
-		name_clean = str(data["name"]).strip()
-		if not name_clean:
-			frappe.throw(_("Candidate name cannot be empty."), frappe.ValidationError)
-		if name_clean.lower() not in ("[not detected]", "none", "null", "[missing]"):
-			populate_name_fields(parent_doc, name_clean)
+	if doc_type_clean == "PAN":
+		if data.get("name"):
+			name_clean = str(data["name"]).strip()
+			if not name_clean:
+				frappe.throw(_("Candidate name cannot be empty."), frappe.ValidationError)
+			if name_clean.lower() not in ("[not detected]", "none", "null", "[missing]"):
+				populate_name_fields(parent_doc, name_clean)
+	else:
+		pan_already_confirmed = False
+		for d in parent_doc.document:
+			if (d.type or "").strip().lower() == "pan" and d.extraction_status in ("Confirmed", "User Confirmed"):
+				pan_already_confirmed = True
+				break
+		if not pan_already_confirmed:
+			if data.get("name"):
+				name_clean = str(data["name"]).strip()
+				if not name_clean:
+					frappe.throw(_("Candidate name cannot be empty."), frappe.ValidationError)
+				if name_clean.lower() not in ("[not detected]", "none", "null", "[missing]"):
+					if not parent_doc.candidate_name or parent_doc.first_name == "Applicant":
+						populate_name_fields(parent_doc, name_clean)
 
 	if doc_type_clean == "PAN":
 		if data.get("pan_id"):

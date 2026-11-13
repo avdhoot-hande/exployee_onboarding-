@@ -254,6 +254,8 @@ def verify_otp(phone: str | int, otp: str | int, language: str = None) -> dict:
 
 		if existing_with_name:
 			draft_name = existing_with_name[0].name
+			if clean_lang:
+				frappe.db.set_value("employee_details", draft_name, "selected_language", clean_lang)
 		else:
 			existing_unsubmitted = frappe.db.sql(
 				"""
@@ -297,7 +299,7 @@ def verify_otp(phone: str | int, otp: str | int, language: str = None) -> dict:
 		# Store in Redis with strict 2-hour TTL
 		frappe.cache.set_value(f"onb_session:{session_token}", session_data, expires_in_sec=7200)
 
-		final_lang = frappe.db.get_value("employee_details", draft_name, "selected_language") or clean_lang
+		final_lang = clean_lang or frappe.db.get_value("employee_details", draft_name, "selected_language") or "en"
 
 		return {
 			"success": True,

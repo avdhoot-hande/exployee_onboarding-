@@ -286,11 +286,11 @@
     "btnEdit": "Edit",
     "btnFinalSubmit": "✔ Submit Application",
     "btnFinalSubmitting": "Submitting...",
-    "statusPendingBadge": "Status: Pending HR Verification",
-    "successHeading": "Application Received - Pending Review",
-    "successSubheading": "Welcome to Sheetal Jewellery! Your onboarding documents and responses have been received and are currently Pending verification by HR.",
+    "statusPendingBadge": "Status: Application Submitted",
+    "successHeading": "Application Submitted Successfully!",
+    "successSubheading": "Welcome to Sheetal Jewellery! Your onboarding documents and responses have been successfully submitted.",
     "empIdLabel": "Application Reference:",
-    "successNote": "Please retain your reference number. Our HR Operations team will review your application details, verify documents, and finalize your submission.",
+    "successNote": "Please retain your reference number for your records. Your application details and documents have been recorded.",
     "ttsUnsupported": "⚠️ Audio voice narration is not installed in this browser for English. Text questions are displayed.",
     "ttsSupported": "🔊 Voice narration enabled.",
     "invalidFileType": "Please upload a valid image (JPG, PNG) or PDF document.",
@@ -572,11 +572,11 @@
     "btnEdit": "बदला",
     "btnFinalSubmit": "✔ अर्ज सबमिट करा",
     "btnFinalSubmitting": "सबमिट होत आहे...",
-    "statusPendingBadge": "स्थिती: प्रलंबित (Pending HR Review)",
-    "successHeading": "अर्ज प्राप्त झाला - पडताळणी प्रलंबित",
-    "successSubheading": "शीतल ज्वेलरी मध्ये आपले स्वागत आहे! आपली ऑनबोर्डिंग कागदपत्रे आणि तपशील प्राप्त झाले असून ते सध्या एचआर पडताळणीसाठी प्रलंबित आहेत.",
+    "statusPendingBadge": "स्थिती: अर्ज यशस्वीरीत्या सबमिट झाला",
+    "successHeading": "अर्ज यशस्वीरीत्या सबमिट झाला!",
+    "successSubheading": "शीतल ज्वेलरी मध्ये आपले स्वागत आहे! आपली ऑनबोर्डिंग कागदपत्रे आणि तपशील यशस्वीरीत्या सबमिट झाले आहेत.",
     "empIdLabel": "अर्ज संदर्भ क्रमांक:",
-    "successNote": "कृपया तुमचा संदर्भ क्रमांक जपून ठेवा. आमची एचआर टीम आपल्या अर्जाची पडताळणी करून अंतिम मंजुरी देईल.",
+    "successNote": "कृपया तुमचा संदर्भ क्रमांक जपून ठेवा. आपले तपशील आणि कागदपत्रे नोंदवली गेली आहेत.",
     "ttsUnsupported": "⚠️ आपल्या ब्राउझरमध्ये मराठी आवाज (TTS) उपलब्ध नाही. प्रश्न मजकुरात खाली दाखवले आहेत.",
     "ttsSupported": "🔊 व्हॉइस सहाय्य सक्रिय आहे.",
     "invalidFileType": "कृपया वैध फाईल निवडा (JPG, PNG किंवा PDF).",
@@ -858,11 +858,11 @@
     "btnEdit": "संपादित करें",
     "btnFinalSubmit": "✔ आवेदन जमा करें",
     "btnFinalSubmitting": "जमा हो रहा है...",
-    "statusPendingBadge": "स्थिति: लंबित (Pending HR Review)",
-    "successHeading": "आवेदन प्राप्त हुआ - सत्यापन लंबित",
-    "successSubheading": "शीतल ज्वैलरी में आपका स्वागत है! आपके ऑनबोर्डिंग दस्तावेज और विवरण प्राप्त हो गए हैं और वर्तमान में एचआर सत्यापन के लिए लंबित हैं।",
+    "statusPendingBadge": "स्थिति: आवेदन सफलतापूर्वक जमा हुआ",
+    "successHeading": "आवेदन सफलतापूर्वक जमा हुआ!",
+    "successSubheading": "शीतल ज्वैलरी में आपका स्वागत है! आपके ऑनबोर्डिंग दस्तावेज और विवरण सफलतापूर्वक जमा कर दिए गए हैं।",
     "empIdLabel": "आवेदन संदर्भ संख्या:",
-    "successNote": "कृपया अपनी संदर्भ संख्या संभाल कर रखें। हमारी एचआर टीम आपके आवेदन की समीक्षा करेगी और अंतिम रूप देगी।",
+    "successNote": "कृपया अपनी संदर्भ संख्या संभाल कर रखें। आपके विवरण और दस्तावेज़ दर्ज कर लिए गए हैं।",
     "ttsUnsupported": "⚠️ आपके ब्राउज़र में हिन्दी आवाज़ (TTS) स्थापित नहीं है। प्रश्न स्क्रीन पर लिखे हुए हैं।",
     "ttsSupported": "🔊 वॉइस कथन सक्षम है।",
     "invalidFileType": "कृपया एक मान्य फ़ाइल (JPG, PNG) या PDF दस्तावेज़ अपलोड करें।",
@@ -1144,11 +1144,11 @@
     "btnEdit": "સુધારો",
     "btnFinalSubmit": "✔ અરજી સબમિટ કરો",
     "btnFinalSubmitting": "સબમિટ થઈ રહ્યું છે...",
-    "statusPendingBadge": "સ્થિતિ: પેન્ડિંગ (Pending HR Review)",
-    "successHeading": "અરજી પ્રાપ્ત થઈ - ચકાસણી પેન્ડિંગ",
-    "successSubheading": "શીતલ જ્વેલરીમાં આપનું સ્વાગત છે! તમારા ઓનબોર્ડિંગ દસ્તાવેજો અને વિગતો પ્રાપ્ત થઈ છે અને હાલમાં એચઆર ચકાસણી માટે પેન્ડિંગ છે.",
+    "statusPendingBadge": "સ્થિતિ: અરજી સફળતાપૂર્વક સબમિટ થઈ",
+    "successHeading": "અરજી સફળતાપૂર્વક સબમિટ થઈ!",
+    "successSubheading": "શીતલ જ્વેલરીમાં આપનું સ્વાગત છે! તમારા ઓનબોર્ડિંગ દસ્તાવેજો અને વિગતો સફળતાપૂર્વક સબમિટ થઈ ગઈ છે.",
     "empIdLabel": "અરજી સંદર્ભ નંબર:",
-    "successNote": "કૃપા કરીને તમારો સંદર્ભ નંબર સાચવી રાખો. અમારી એચઆર ટીમ તમારી અરજીની સમીક્ષા કરશે અને અંતિમ મંજૂરી આપશે.",
+    "successNote": "કૃપા કરીને તમારો સંદર્ભ નંબર સાચવી રાખો. તમારી વિગતો અને દસ્તાવેજો નોંધાઈ ગયા છે.",
     "ttsUnsupported": "⚠️ તમારા બ્રાઉઝરમાં ગુજરાતી અવાજ ઉપલબ્ધ નથી. પ્રશ્નો લખાણમાં દર્શાવેલા છે.",
     "ttsSupported": "🔊 વૉઇસ સહાય ઉપલબ્ધ છે.",
     "invalidFileType": "કૃપા કરીને માન્ય ફાઇલ (JPG, PNG) અથવા PDF દસ્તાવેજ અપલોડ કરો.",
@@ -1430,11 +1430,11 @@
     "btnEdit": "সম্পাদনা",
     "btnFinalSubmit": "✔ আবেদন জমা দিন",
     "btnFinalSubmitting": "জমা দেওয়া হচ্ছে...",
-    "statusPendingBadge": "স্থিতি: অপেক্ষমান (Pending HR Review)",
-    "successHeading": "আবেদন গৃহীত হয়েছে - পর্যালোচনা অপেক্ষমান",
-    "successSubheading": "শীতল জুয়েলারিতে স্বাগতম! আপনার অনবোর্ডিং নথি এবং বিবরণ প্রাপ্ত হয়েছে এবং বর্তমানে এইচআর পর্যালোচনার জন্য অপেক্ষমান।",
+    "statusPendingBadge": "স্থিতি: আবেদন সফলভাবে জমা হয়েছে",
+    "successHeading": "আবেদন সফলভাবে জমা হয়েছে!",
+    "successSubheading": "শীতল জুয়েলারিতে স্বাগতম! আপনার অনবোর্ডিং নথি এবং বিবরণ সফলভাবে জমা দেওয়া হয়েছে।",
     "empIdLabel": "আবেদন রেফারেন্স নম্বর:",
-    "successNote": "দয়া করে আপনার রেফারেন্স নম্বর সংরক্ষণ করুন। আমাদের এইচআর টিম আপনার আবেদন পর্যালোচনা করে চূড়ান্ত করবে।",
+    "successNote": "দয়া করে আপনার রেফারেন্স নম্বর সংরক্ষণ করুন। আপনার বিবরণ এবং নথি লিপিবদ্ধ করা হয়েছে।",
     "ttsUnsupported": "⚠️ আপনার ব্রাউজারে বাংলা ভয়েস ইনস্টল করা নেই। প্রশ্নগুলি নিচে লেখায় প্রদর্শিত হয়েছে।",
     "ttsSupported": "🔊 ভয়েস সহায়তা সক্রিয় রয়েছে।",
     "invalidFileType": "অনুগ্রহ করে একটি সঠিক ফাইল (JPG, PNG) বা PDF নথি আপলোড করুন।",
@@ -2790,26 +2790,44 @@
     const panOk = ["User Confirmed", "Manually Entered"].includes(panStatus);
     const resCurrentOk = ["User Confirmed", "Manually Entered"].includes(resCurrentStatus);
     const resPermOk = state.sameAsCurrentAddress || ["User Confirmed", "Manually Entered"].includes(resPermStatus);
+    const idTotal = state.sameAsCurrentAddress ? 3 : 4;
+    const idDone = (panOk ? 1 : 0) + (aadhaarOk ? 1 : 0) + (resCurrentOk ? 1 : 0) + (!state.sameAsCurrentAddress && resPermOk ? 1 : 0);
+    const idOk = idDone === idTotal;
 
-    const ready = aadhaarOk && panOk && resCurrentOk && resPermOk;
+    // 2. Employment Category (5 docs: Appointment, Relieving, 3 Payslips)
+    const empDocs = ["AppointmentLetter", "RelievingLetter", "PaySlip1", "PaySlip2", "PaySlip3"];
+    const empDone = empDocs.filter(d => state.documents[d]?.status === "Uploaded").length;
+    const empOk = empDone === 5;
+
+    // 3. Education Category (1+ certificates)
+    const extraCertsCount = (state.extraEducationCerts || []).length;
+    const baseEduDone = state.documents.EducationCert?.status === "Uploaded" ? 1 : 0;
+    const eduDone = baseEduDone + extraCertsCount;
+    const eduOk = eduDone >= 1;
+
+    // 4. Additional Details Category (3 Photos + References)
+    const photoDocs = ["PassportPhoto1", "PassportPhoto2", "PassportPhoto3"];
+    const photoDone = photoDocs.filter(d => state.documents[d]?.status === "Uploaded").length;
+    const photoOk = photoDone === 3;
+    const refOk = !!(state.references && state.references.length >= 1);
+
+    const allComplete = idOk && empOk && eduOk && photoOk && refOk;
 
     const btn = $("btnContinueToQuestions");
     const hint = $("docCompletionHint");
 
-    if (btn) btn.disabled = !ready;
+    if (btn) btn.disabled = !allComplete;
     if (hint) {
-      if (ready) {
-        hint.innerText = "✓ Mandatory identity documents confirmed. You can proceed to the questionnaire.";
+      if (allComplete) {
+        hint.innerText = "✓ All required document steps completed. You can proceed to the questionnaire.";
         hint.style.color = "var(--status-success)";
       } else {
-        hint.innerText = "Aadhaar, PAN, and Residence Proof must be confirmed before proceeding.";
+        hint.innerText = "All required documents across all categories must be uploaded and confirmed before proceeding.";
         hint.style.color = "var(--text-secondary)";
       }
     }
 
-    // 1. Identity Category (4 docs: PAN, Aadhaar, Current Residence, Permanent Residence if not same)
-    const idTotal = state.sameAsCurrentAddress ? 3 : 4;
-    const idDone = (panOk ? 1 : 0) + (aadhaarOk ? 1 : 0) + (resCurrentOk ? 1 : 0) + (!state.sameAsCurrentAddress && resPermOk ? 1 : 0);
+    // 1. Identity Category Badge
     const bIdentity = $("catBadgeIdentity");
     if (bIdentity) {
       bIdentity.innerText = `${idDone}/${idTotal}`;
@@ -3865,6 +3883,53 @@
   // ============================================================
   window.proceedToQuestions = async function () {
     hideGlobalAlert();
+
+    // 1. Strict Stage 3 Validation across all categories
+    const aadhaarOk = ["User Confirmed", "Manually Entered"].includes(state.documents.Aadhaar?.status);
+    const panOk = ["User Confirmed", "Manually Entered"].includes(state.documents.PAN?.status);
+    const resCurrentOk = ["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofCurrent?.status);
+    const resPermOk = state.sameAsCurrentAddress || ["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofPermanent?.status);
+
+    if (!panOk || !aadhaarOk || !resCurrentOk || !resPermOk) {
+      switchDocCategory("identity");
+      const missing = [];
+      if (!panOk) missing.push("PAN Card");
+      if (!aadhaarOk) missing.push("Aadhaar Card");
+      if (!resCurrentOk) missing.push("Current Residence Proof");
+      if (!resPermOk) missing.push("Permanent Residence Proof");
+      showGlobalAlert(`Please verify all required identity documents before proceeding: ${missing.join(", ")}.`, true);
+      return;
+    }
+
+    const empDocs = ["AppointmentLetter", "RelievingLetter", "PaySlip1", "PaySlip2", "PaySlip3"];
+    const missingEmp = empDocs.filter(d => state.documents[d]?.status !== "Uploaded");
+    if (missingEmp.length > 0) {
+      switchDocCategory("employment");
+      showGlobalAlert(`Please upload all previous employment documents (Appointment Letter, Relieving Letter, 3 Pay Slips) before proceeding.`, true);
+      return;
+    }
+
+    const eduDone = (state.documents.EducationCert?.status === "Uploaded" ? 1 : 0) + (state.extraEducationCerts || []).length;
+    if (eduDone < 1) {
+      switchDocCategory("education");
+      showGlobalAlert(`Please upload your educational degree certificate or mark sheet before proceeding.`, true);
+      return;
+    }
+
+    const photoDocs = ["PassportPhoto1", "PassportPhoto2", "PassportPhoto3"];
+    const missingPhotos = photoDocs.filter(d => state.documents[d]?.status !== "Uploaded");
+    if (missingPhotos.length > 0) {
+      switchDocCategory("additional");
+      showGlobalAlert(`Please upload all 3 required passport-size photographs before proceeding.`, true);
+      return;
+    }
+
+    if (!state.references || state.references.length < 1) {
+      switchDocCategory("additional");
+      showGlobalAlert(`Please provide at least one professional reference contact before proceeding.`, true);
+      return;
+    }
+
     try {
       const res = await apiFetch(`/api/method/employee_onboarding.api.onboarding.get_questions?language=${state.language}`, {
         headers: { "X-Onboarding-Token": state.sessionToken }
@@ -3918,7 +3983,20 @@
       input.focus();
     }
     if (micLabel) micLabel.innerText = t("micTapToSpeak");
-    if (btnPrev) btnPrev.style.visibility = state.currentQuestionIndex === 0 ? "hidden" : "visible";
+    if (btnPrev) {
+      btnPrev.style.visibility = "visible";
+      if (state.currentQuestionIndex === 0) {
+        btnPrev.innerHTML = `&larr; ${t("btnBackDocs", null, "Back: Documents")}`;
+        btnPrev.onclick = function() {
+          showStage("stageDocuments");
+          switchDocCategory("additional");
+          updateStepper(3, "step3");
+        };
+      } else {
+        btnPrev.innerHTML = `&larr; ${t("btnPrev")}`;
+        btnPrev.onclick = previousQuestion;
+      }
+    }
 
     speakCurrentQuestion();
   }
@@ -4432,7 +4510,6 @@
         <div class="review-section-card">
           <div class="review-section-header">
             <h3>${t("secIdentityResidence")}</h3>
-            <button type="button" class="btn-link-sm" onclick="showStage('stageDocuments')">${t("btnEdit")}</button>
           </div>
           <div class="review-grid">
             <div class="review-row"><span class="review-lbl">${t("fieldAadhaarNumber")}:</span><strong>${escapeHtml(ctx.aadhaar_number || state.documents.Aadhaar?.doc_id || t("tagConfirmed"))}</strong></div>
@@ -4472,7 +4549,6 @@
         <div class="review-section-card">
           <div class="review-section-header">
             <h3>${t("secResidenceAddress")}</h3>
-            <button type="button" class="btn-link-sm" onclick="showStage('stageDocuments')">${t("btnEdit")}</button>
           </div>
           <div class="review-grid">
             <div class="review-row"><span class="review-lbl">${t("lblCurrentAddress")}:</span><strong>${escapeHtml(currAddr)}</strong></div>
@@ -4509,7 +4585,6 @@
         <div class="review-section-card">
           <div class="review-section-header">
             <h3>${t("secPreviousEmployment")} &amp; ${t("secEducationAndPhotos")}</h3>
-            <button type="button" class="btn-link-sm" onclick="showStage('stageDocuments')">${t("btnEdit")}</button>
           </div>
           <div class="review-grid">
             <div class="review-row"><span class="review-lbl">${t("titleAppointmentLetter")}:</span><strong>${escapeHtml(state.documents.AppointmentLetter?.status === "Uploaded" ? t("badgeUploaded") : t("badgeNotUploaded"))}</strong></div>
@@ -4527,7 +4602,6 @@
         <div class="review-section-card">
           <div class="review-section-header">
             <h3>${t("secReferences")}</h3>
-            <button type="button" class="btn-link-sm" onclick="showStage('stageDocuments')">${t("btnEdit")}</button>
           </div>
           <div class="review-grid">
       `;
@@ -4557,6 +4631,19 @@
       container.innerHTML = `<p style="color: var(--danger-color);">${escapeHtml(t("msgNetError", { error: e.message }))}</p>`;
     }
   }
+
+  window.backFromReview = function () {
+    if (state.questions && state.questions.length > 0) {
+      state.currentQuestionIndex = state.questions.length - 1;
+      updateStepper(4, "step4");
+      showStage("stageQuestionnaire");
+      renderCurrentQuestion();
+    } else {
+      updateStepper(3, "step3");
+      showStage("stageDocuments");
+      switchDocCategory("additional");
+    }
+  };
 
   window.handleFinalSubmit = async function () {
     hideGlobalAlert();
