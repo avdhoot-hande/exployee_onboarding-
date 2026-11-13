@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/employee_onboarding/css/onboarding_portal.css?v=21">
+  <link rel="stylesheet" href="/assets/employee_onboarding/css/onboarding_portal.css?v=25">
 </head>
 <body class="onboarding-page-body">
 
@@ -211,10 +211,10 @@
           </div>
 
           <div class="otp-actions-row">
-            <button type="button" class="btn-primary btn-lg" id="btnVerifyOtp" onclick="handleVerifyOtp()" style="flex: 1;" data-i18n="btnVerifyOtp">
-              Verify &amp; Continue &rarr;
+            <button type="button" class="btn-primary btn-lg" id="btnVerifyOtp" onclick="handleVerifyOtp()" data-i18n="btnVerifyOtp">
+              Verify
             </button>
-            <button type="button" class="btn-secondary btn-lg" id="btnResendOtp" onclick="handleResendOtp()" style="flex: 0 0 auto;" data-i18n="btnResendOtp">
+            <button type="button" class="btn-secondary btn-lg" id="btnResendOtp" onclick="handleResendOtp()" data-i18n="btnResendOtp">
               Resend Code
             </button>
           </div>
@@ -277,10 +277,10 @@
             </div>
 
             <div class="doc-action-row" id="actionsPAN">
-              <button type="button" class="btn-action" id="btnUploadPAN" onclick="triggerFileInput('PAN')" aria-label="Upload PAN file from device">
+              <button type="button" class="btn-action" id="btnUploadPAN" onclick="triggerFileInput('PAN')" aria-label="Upload PAN file from device" data-i18n-aria="ariaUploadPAN">
                 <span aria-hidden="true">📁</span> <span data-i18n="btnUploadDoc">Upload Document</span>
               </button>
-              <button type="button" class="btn-action" id="btnCameraPAN" onclick="openCameraModal('PAN')" aria-label="Take PAN photo with camera">
+              <button type="button" class="btn-action" id="btnCameraPAN" onclick="openCameraModal('PAN')" aria-label="Take PAN photo with camera" data-i18n-aria="ariaCameraPAN">
                 <span aria-hidden="true">📷</span> <span data-i18n="btnTakePhoto">Take Photo</span>
               </button>
               <input type="file" id="fileInputPAN" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('PAN', this)">
@@ -354,10 +354,10 @@
             </div>
 
             <div class="doc-action-row" id="actionsAadhaar">
-              <button type="button" class="btn-action" id="btnUploadAadhaar" onclick="triggerFileInput('Aadhaar')" aria-label="Upload Aadhaar file from device">
+              <button type="button" class="btn-action" id="btnUploadAadhaar" onclick="triggerFileInput('Aadhaar')" aria-label="Upload Aadhaar file from device" data-i18n-aria="ariaUploadAadhaar">
                 <span aria-hidden="true">📁</span> <span data-i18n="btnUploadDoc">Upload Document</span>
               </button>
-              <button type="button" class="btn-action" id="btnCameraAadhaar" onclick="openCameraModal('Aadhaar')" aria-label="Take Aadhaar photo with camera">
+              <button type="button" class="btn-action" id="btnCameraAadhaar" onclick="openCameraModal('Aadhaar')" aria-label="Take Aadhaar photo with camera" data-i18n-aria="ariaCameraAadhaar">
                 <span aria-hidden="true">📷</span> <span data-i18n="btnTakePhoto">Take Photo</span>
               </button>
               <input type="file" id="fileInputAadhaar" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('Aadhaar', this)">
@@ -431,10 +431,10 @@
             </div>
 
             <div class="doc-action-row" id="actionsResidenceProofCurrent">
-              <button type="button" class="btn-action" id="btnUploadResidenceProofCurrent" onclick="triggerFileInput('ResidenceProofCurrent')" aria-label="Upload Current Residence Proof from device">
+              <button type="button" class="btn-action" id="btnUploadResidenceProofCurrent" onclick="triggerFileInput('ResidenceProofCurrent')" aria-label="Upload Current Residence Proof from device" data-i18n-aria="ariaUploadResidenceCurrent">
                 <span aria-hidden="true">📁</span> <span data-i18n="btnUploadDoc">Upload Document</span>
               </button>
-              <button type="button" class="btn-action" id="btnCameraResidenceProofCurrent" onclick="openCameraModal('ResidenceProofCurrent')" aria-label="Take Residence Proof photo with camera">
+              <button type="button" class="btn-action" id="btnCameraResidenceProofCurrent" onclick="openCameraModal('ResidenceProofCurrent')" aria-label="Take Residence Proof photo with camera" data-i18n-aria="ariaCameraResidenceCurrent">
                 <span aria-hidden="true">📷</span> <span data-i18n="btnTakePhoto">Take Photo</span>
               </button>
               <input type="file" id="fileInputResidenceProofCurrent" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('ResidenceProofCurrent', this)">
@@ -516,10 +516,10 @@
             </div>
 
             <div class="doc-action-row" id="actionsResidenceProofPermanent">
-              <button type="button" class="btn-action" id="btnUploadResidenceProofPermanent" onclick="triggerFileInput('ResidenceProofPermanent')" aria-label="Upload Permanent Residence Proof from device">
+              <button type="button" class="btn-action" id="btnUploadResidenceProofPermanent" onclick="triggerFileInput('ResidenceProofPermanent')" aria-label="Upload Permanent Residence Proof from device" data-i18n-aria="ariaUploadResidencePerm">
                 <span aria-hidden="true">📁</span> <span data-i18n="btnUploadDoc">Upload Document</span>
               </button>
-              <button type="button" class="btn-action" id="btnCameraResidenceProofPermanent" onclick="openCameraModal('ResidenceProofPermanent')" aria-label="Take photo with camera">
+              <button type="button" class="btn-action" id="btnCameraResidenceProofPermanent" onclick="openCameraModal('ResidenceProofPermanent')" aria-label="Take photo with camera" data-i18n-aria="ariaCameraResidencePerm">
                 <span aria-hidden="true">📷</span> <span data-i18n="btnTakePhoto">Take Photo</span>
               </button>
               <input type="file" id="fileInputResidenceProofPermanent" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('ResidenceProofPermanent', this)">
@@ -1095,7 +1095,7 @@
 
         <!-- Live Video Viewfinder -->
         <div class="camera-viewport-container" id="cameraViewport">
-          <video id="cameraVideo" autoplay playsinline aria-label="Camera live preview"></video>
+          <video id="cameraVideo" autoplay playsinline aria-label="Camera live preview" data-i18n-aria="ariaCameraPreview"></video>
           <div class="camera-guidance-overlay" aria-hidden="true">
             <div class="document-target-box"></div>
             <span class="camera-overlay-text" data-i18n="cameraOverlayText">Position document within the frame</span>
@@ -1196,6 +1196,6 @@
     </div>
   </div>
 
-  <script src="/assets/employee_onboarding/js/onboarding_portal.js?v=21"></script>
+  <script src="/assets/employee_onboarding/js/onboarding_portal.js?v=25"></script>
 </body>
 </html>

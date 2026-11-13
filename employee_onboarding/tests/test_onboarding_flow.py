@@ -2592,12 +2592,12 @@ fAUMBAJ MAHARASHTRA 400086'''
 		with open(js_path, "r", encoding="utf-8") as f:
 			js_text = f.read()
 
-		# 1. Camera modal displays 'Upload Residence Proof' for Current Residence Proof
-		self.assertIn('title.innerText = "Upload Residence Proof";', js_text)
+		# 1. Camera modal displays localized takePhotoTitle for Residence Proof
+		self.assertIn('title.innerText = t("takePhotoTitle", { docType: t("titleResidenceProofCurrent") });', js_text)
 
 		# 2. Ensure getDocumentTitle maps all document types cleanly
 		self.assertIn("function getDocumentTitle(docType)", js_text)
-		self.assertIn('"Upload Residence Proof"', js_text)
+		self.assertIn('titleResidenceProofCurrent', js_text)
 
 		# 3. Ensure ensureDocState initializes all documents
 		all_expected_docs = [
@@ -2993,25 +2993,48 @@ XYZ 123 456
 			js_text = f.read()
 
 		# Extract TRANSLATIONS["hi"] and ["en"]
-		m_hi = re.search(r'"hi":\s*\{(.*?)\n  \},', js_text, re.DOTALL)
-		m_en = re.search(r'"en":\s*\{(.*?)\n  \},', js_text, re.DOTALL)
+		m_hi = re.search(r"\"hi\":\s*\{(.*?)\n  \},", js_text, re.DOTALL)
+		m_en = re.search(r"\"en\":\s*\{(.*?)\n  \},", js_text, re.DOTALL)
 		self.assertIsNotNone(m_hi)
 		self.assertIsNotNone(m_en)
 		hi_dict = dict(re.findall(r'"([^"]+)":\s*"([^"]*)"', m_hi.group(1)))
 		en_dict = dict(re.findall(r'"([^"]+)":\s*"([^"]*)"', m_en.group(1)))
 
-		# 1. Section A: Overall Document Progress
-		self.assertEqual(hi_dict.get("step3"), "चरण 3: दस्तावेज़ अपलोड")
-		self.assertIn("दस्तावेज़", hi_dict.get("stepNodeDocs"))
-		self.assertIn("कुल दस्तावेज़ पूर्णता", hi_dict.get("overallDocsCompletion"))
-		self.assertIn("आवश्यक दस्तावेज़ तैयार हैं", hi_dict.get("overallDocsReady"))
+		# 1. Section A: Main Page Header & Document Progress Summary
+		self.assertEqual(hi_dict.get("docHeading"), "पहचान और दस्तावेज़ सत्यापन")
+		self.assertEqual(hi_dict.get("overallDocsCompletion"), "दस्तावेज़ अपलोड की कुल स्थिति")
+		self.assertEqual(hi_dict.get("catIdentity"), "पहचान संबंधी दस्तावेज़")
+		self.assertEqual(hi_dict.get("catEmployment"), "रोजगार संबंधी दस्तावेज़")
+		self.assertEqual(hi_dict.get("catEducation"), "शिक्षा और योग्यताएँ")
+		self.assertEqual(hi_dict.get("catAdditional"), "अतिरिक्त जानकारी")
+		self.assertEqual(hi_dict.get("tagRequired"), "अनिवार्य")
+		self.assertEqual(hi_dict.get("tagOptional"), "वैकल्पिक")
+		self.assertEqual(hi_dict.get("badgeUploaded"), "अपलोड हुआ")
+		self.assertEqual(hi_dict.get("badgeNotUploaded"), "अपलोड नहीं हुआ")
+		self.assertEqual(hi_dict.get("tagCompleted"), "पूर्ण")
+		self.assertEqual(hi_dict.get("tagPending"), "लंबित")
+		self.assertEqual(hi_dict.get("tagPhoto"), "फोटो")
+		self.assertEqual(hi_dict.get("tagDocsReady"), "दस्तावेज़ तैयार हैं")
 
 		# 2. Section B: Identity & Residence Documents
+		self.assertEqual(hi_dict.get("tagAutomatedOCR"), "स्वचालित OCR")
 		self.assertEqual(hi_dict.get("titlePAN"), "मूल पैन कार्ड")
 		self.assertEqual(hi_dict.get("titleAadhaar"), "मूल आधार कार्ड")
 		self.assertEqual(hi_dict.get("titleResidenceProofCurrent"), "वर्तमान निवास प्रमाण")
 		self.assertEqual(hi_dict.get("titleResidenceProofPermanent"), "स्थायी निवास प्रमाण")
 		self.assertEqual(hi_dict.get("labelSameAsCurrent"), "स्थायी पता वर्तमान आवासीय पते के समान है")
+		self.assertEqual(hi_dict.get("btnUploadDoc"), "दस्तावेज़ अपलोड करें")
+		self.assertEqual(hi_dict.get("btnTakePhoto"), "फोटो लें")
+		self.assertEqual(hi_dict.get("btnManualPAN"), "✏️ पैन विवरण स्वयं दर्ज करें")
+		self.assertEqual(hi_dict.get("btnManualAadhaar"), "✏️ आधार विवरण स्वयं दर्ज करें")
+		self.assertEqual(hi_dict.get("btnManualResidence"), "✏️ पता स्वयं दर्ज करें")
+		self.assertEqual(hi_dict.get("docAccepted"), "स्वीकार्य फ़ाइल प्रारूप:")
+		self.assertEqual(hi_dict.get("docMaxSize"), "अधिकतम फ़ाइल आकार: 15 MB")
+		self.assertEqual(hi_dict.get("uploadFailed"), "अपलोड विफल")
+		self.assertEqual(hi_dict.get("uploadSuccessful"), "अपलोड सफल")
+		self.assertEqual(hi_dict.get("btnReplaceDoc"), "दस्तावेज़ बदलें")
+		self.assertEqual(hi_dict.get("btnRemoveDoc"), "दस्तावेज़ हटाएं")
+		self.assertEqual(hi_dict.get("btnRetry"), "पुनः प्रयास करें")
 		self.assertEqual(hi_dict.get("fieldPANNumber"), "पैन नंबर")
 		self.assertEqual(hi_dict.get("fieldAadhaarNumber"), "आधार नंबर")
 		self.assertEqual(hi_dict.get("fieldName"), "कार्ड पर नाम")
@@ -3040,24 +3063,28 @@ XYZ 123 456
 		self.assertEqual(hi_dict.get("titlePaySlip1"), "वेतन पर्ची — माह 1")
 		self.assertEqual(hi_dict.get("titlePaySlip2"), "वेतन पर्ची — माह 2")
 		self.assertEqual(hi_dict.get("titlePaySlip3"), "वेतन पर्ची — माह 3")
-		self.assertEqual(hi_dict.get("btnBackIdentity"), "← पीछे: पहचान दस्तावेज़")
-		self.assertEqual(hi_dict.get("btnNextEducation"), "आगे: शिक्षा और योग्यताएं →")
+		self.assertEqual(hi_dict.get("btnNextEmployment"), "आगे बढ़ें: रोजगार संबंधी दस्तावेज़ →")
+		self.assertEqual(hi_dict.get("btnBackIdentity"), "← पीछे: पहचान संबंधी दस्तावेज़")
+		self.assertEqual(hi_dict.get("btnNextEducation"), "आगे बढ़ें: शिक्षा और योग्यताएँ →")
 
 		# 4. Section D: Education & Qualifications
 		self.assertEqual(hi_dict.get("paneEducationTitle"), "शिक्षा और योग्यताएं (वैकल्पिक)")
 		self.assertEqual(hi_dict.get("titleEducationCert"), "शैक्षणिक प्रमाण पत्र और अंकतालिकाएं")
 		self.assertEqual(hi_dict.get("btnAddEducationCert"), "+ अतिरिक्त प्रमाण पत्र अपलोड करें")
 		self.assertEqual(hi_dict.get("certAdditionalSaved"), "✓ अतिरिक्त योग्यता सहेजी गई")
-		self.assertEqual(hi_dict.get("btnRemove"), "हटाएं")
-		self.assertEqual(hi_dict.get("btnBackEmployment"), "← पीछे: रोज़गार दस्तावेज़")
-		self.assertEqual(hi_dict.get("btnNextAdditional"), "आगे: अतिरिक्त विवरण →")
+		self.assertEqual(hi_dict.get("btnRemove"), "दस्तावेज़ हटाएं")
+		self.assertEqual(hi_dict.get("btnBackEmployment"), "← पीछे: रोजगार संबंधी दस्तावेज़")
+		self.assertEqual(hi_dict.get("btnNextAdditional"), "आगे बढ़ें: अतिरिक्त जानकारी →")
 
-		# 5. Section E: Additional Details: Photograph
+		# 5. Section E: Additional Details: Photograph & Navigation
 		self.assertEqual(hi_dict.get("paneAdditionalTitle"), "अतिरिक्त विवरण: कर्मचारी का फोटो")
 		self.assertEqual(hi_dict.get("secPassportPhotoTitle"), "पासपोर्ट आकार का फोटो (1 आवश्यक)")
 		self.assertEqual(hi_dict.get("titlePassportPhoto1"), "कर्मचारी का फोटो")
-		self.assertEqual(hi_dict.get("btnBackEducation"), "← पीछे: शिक्षा और योग्यताएं")
+		self.assertEqual(hi_dict.get("btnBackEducation"), "← पीछे: शिक्षा और योग्यताएँ")
 		self.assertEqual(hi_dict.get("btnContinueToQuestions"), "प्रश्नावली पर आगे बढ़ें →")
+		self.assertEqual(hi_dict.get("btnContinue"), "जारी रखें")
+		self.assertEqual(hi_dict.get("btnPrevious"), "पिछला")
+		self.assertEqual(hi_dict.get("btnSaveContinue"), "सहेजें और जारी रखें")
 
 		# 6. Dynamic Document Titles & Placeholders
 		self.assertIn("t(\"titlePaySlip1\")", js_text)
@@ -3067,7 +3094,6 @@ XYZ 123 456
 		self.assertIn("t(\"placeholderCity\")", js_text)
 		self.assertIn("t(\"placeholderPinCode\")", js_text)
 		self.assertIn("t(\"btnBackDocs\")", js_text)
-
 
 def run_all_tests():
 	import unittest

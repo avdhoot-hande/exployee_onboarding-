@@ -746,9 +746,63 @@ body.onboarding-page-body {
 .otp-actions-row {
   display: flex;
   gap: 12px;
-  align-items: center;
+  align-items: stretch;
   margin-top: 20px;
   width: 100%;
+  box-sizing: border-box;
+}
+
+.otp-actions-row #btnVerifyOtp {
+  flex: 1 1 auto;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.otp-actions-row #btnResendOtp {
+  flex: 0 0 auto;
+  min-width: 140px;
+  max-width: 100%;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .auth-card {
+    padding: 20px 16px;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .otp-actions-row {
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin-top: 16px;
+  }
+
+  .otp-actions-row button,
+  .otp-actions-row #btnVerifyOtp,
+  .otp-actions-row #btnResendOtp {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: none !important;
+    box-sizing: border-box !important;
+    justify-content: center;
+    text-align: center;
+    margin: 0;
+  }
+
+  .otp-actions-row #btnResendOtp {
+    padding: 12px 14px !important;
+    font-size: 0.92rem !important;
+    white-space: normal !important;
+    word-break: break-word;
+    min-height: 44px;
+  }
 }
 
 @media (max-width: 480px) {
@@ -1170,9 +1224,14 @@ body.onboarding-page-body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   flex: 1;
   min-width: 0;
+}
+
+.extracted-field-status {
+  flex-shrink: 0;
+  margin-left: 8px;
 }
 
 .extracted-field-val {
@@ -1251,6 +1310,11 @@ body.onboarding-page-body {
   font-weight: 600;
   width: 100%;
   box-sizing: border-box;
+}
+
+.confirmed-check-row .confirmed-check-text {
+  margin-right: 8px;
+  flex: 1;
 }
 
 .confirmed-check-row .confirmed-check-icon {
