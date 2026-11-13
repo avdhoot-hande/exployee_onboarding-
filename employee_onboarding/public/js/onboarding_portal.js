@@ -24,13 +24,35 @@
   }
 
   function ensureDocState(docType) {
-    if (!state.documents) {
+    if (!state.documents || typeof state.documents !== "object") {
       state.documents = getDefaultDocState();
     }
-    if (!state.documents[docType]) {
+    if (docType && !state.documents[docType]) {
       state.documents[docType] = { status: "pending", data: {}, failureReason: null, retryCount: 0 };
     }
-    return state.documents[docType];
+    return (docType && state.documents[docType]) ? state.documents[docType] : { status: "pending", data: {}, failureReason: null, retryCount: 0 };
+  }
+
+  function getDocumentTitle(docType) {
+    if (!docType) return t("cameraModalTitle") || "Document";
+    const clean = String(docType).trim();
+    if (clean === "Aadhaar") return t("titleAadhaar");
+    if (clean === "PAN") return t("titlePAN");
+    if (clean === "ResidenceProofCurrent") return t("titleResidenceProofCurrent");
+    if (clean === "ResidenceProofPermanent") return t("titleResidenceProofPermanent");
+    if (clean.includes("Residence") || clean.includes("Address") || clean.includes("Voter") || clean.includes("EPIC")) {
+      return "Residence Proof";
+    }
+    if (clean === "AppointmentLetter") return t("titleAppointmentLetter") || "Appointment Letter";
+    if (clean === "RelievingLetter") return t("titleRelievingLetter") || "Relieving Letter";
+    if (clean === "PaySlip1") return "Pay Slip 1";
+    if (clean === "PaySlip2") return "Pay Slip 2";
+    if (clean === "PaySlip3") return "Pay Slip 3";
+    if (clean === "EducationCert") return t("titleEducationCert") || "Education Certificate";
+    if (clean === "PassportPhoto1") return "Passport Photo 1";
+    if (clean === "PassportPhoto2") return "Passport Photo 2";
+    if (clean === "PassportPhoto3") return "Passport Photo 3";
+    return clean.replace(/([A-Z])/g, " $1").trim();
   }
 
   function checkNameMismatch(registeredName, ocrName) {
@@ -1700,27 +1722,29 @@
       } catch (e) {}
     }
     if (!msg && data.exception) {
-      const parts = data.exception.split(":");
-      msg = parts.length > 1 ? parts.slice(1).join(":").trim() : data.exception;
+      const parts = String(data.exception).split(":");
+      msg = parts.length > 1 ? parts.slice(1).join(":").trim() : String(data.exception);
     }
-    if (!msg && data.error) msg = data.error;
+    if (!msg && data.error) msg = typeof data.error === "object" ? JSON.stringify(data.error) : String(data.error);
 
     if (!msg) return t(fallbackKey, null, fallbackKey);
 
-    // Map known backend error strings to localized translations
-    if (msg.includes("valid 10-digit Indian mobile number")) return t("msgValidPhone");
-    if (msg.includes("Too many attempts") || msg.includes("wait 15 minutes")) return t("msgRateLimitWait");
-    if (msg.includes("Account temporarily locked") || msg.includes("temporarily locked")) return t("msgAccountLocked");
-    if (msg.includes("OTP has expired") || msg.includes("not requested")) return t("sessionExpired");
-    if (msg.includes("Invalid verification code") || msg.includes("Invalid OTP")) return t("msgInvalidOtp");
-    if (msg.includes("Maximum verification attempts exceeded")) return t("msgAccountLocked");
-    if (msg.includes("Missing authentication token") || msg.includes("Invalid or expired onboarding session")) return t("sessionExpired");
-    if (msg.includes("File exceeds") || msg.includes("15 MB limit")) return t("fileTooLarge");
-    if (msg.includes("Unsupported file format")) return t("invalidFileType");
-    if (msg.includes("Please enter Aadhaar number")) return t("msgEnterAadhaar");
-    if (msg.includes("Invalid PAN number format")) return t("msgEnterValidPAN");
+    const msgStr = typeof msg === "string" ? msg : (typeof msg === "object" ? JSON.stringify(msg) : String(msg));
 
-    return msg;
+    // Map known backend error strings to localized translations
+    if (msgStr.includes("valid 10-digit Indian mobile number")) return t("msgValidPhone");
+    if (msgStr.includes("Too many attempts") || msgStr.includes("wait 15 minutes")) return t("msgRateLimitWait");
+    if (msgStr.includes("Account temporarily locked") || msgStr.includes("temporarily locked")) return t("msgAccountLocked");
+    if (msgStr.includes("OTP has expired") || msgStr.includes("not requested")) return t("sessionExpired");
+    if (msgStr.includes("Invalid verification code") || msgStr.includes("Invalid OTP")) return t("msgInvalidOtp");
+    if (msgStr.includes("Maximum verification attempts exceeded")) return t("msgAccountLocked");
+    if (msgStr.includes("Missing authentication token") || msgStr.includes("Invalid or expired onboarding session")) return t("sessionExpired");
+    if (msgStr.includes("File exceeds") || msgStr.includes("15 MB limit")) return t("fileTooLarge");
+    if (msgStr.includes("Unsupported file format")) return t("invalidFileType");
+    if (msgStr.includes("Please enter Aadhaar number")) return t("msgEnterAadhaar");
+    if (msgStr.includes("Invalid PAN number format")) return t("msgEnterValidPAN");
+
+    return msgStr;
   }
 
   async function apiFetch(url, options = {}) {
@@ -2250,6 +2274,7 @@
 
   async function processDocumentFile(docType, fileOrBlob, isBlobFilename = "capture.jpg") {
     hideGlobalAlert();
+    ensureDocState(docType);
     const progressEl = $("progress" + docType);
     const progressText = $("progressText" + docType);
     const resultsEl = $("results" + docType);
@@ -2310,16 +2335,17 @@
 
         if (msg && msg.success) {
           ensureDocState(docType);
-          state.documents[docType].status = msg.extraction_status;
-          state.documents[docType].data = msg.extracted_data || {};
-          state.documents[docType].doc_id = msg.doc_id;
-          state.documents[docType].failureReason = msg.failure_reason;
-          state.documents[docType].retryCount = msg.retry_count || 1;
+          const docState = state.documents[docType] || ensureDocState(docType);
+          docState.status = msg.extraction_status || "Uploaded";
+          docState.data = msg.extracted_data || {};
+          docState.doc_id = msg.doc_id;
+          docState.failureReason = msg.failure_reason;
+          docState.retryCount = msg.retry_count || 1;
           if (msg.file_url) {
-            state.documents[docType].file_url = msg.file_url;
+            docState.file_url = msg.file_url;
           }
           // Outdated data is replaced by new successful result
-          delete state.documents[docType]._backupData;
+          delete docState._backupData;
 
           if (msg.extraction_status === "Extracted") {
             try {
@@ -2332,8 +2358,12 @@
               badge.className = "status-badge badge-extracted";
             }
           } else if (msg.extraction_status === "Uploaded") {
-            state.documents[docType].file_url = msg.file_url;
-            renderUploadedFileBox(docType, msg.doc_id || "Uploaded File", msg.file_url);
+            docState.file_url = msg.file_url;
+            try {
+              renderUploadedFileBox(docType, msg.doc_id || "Uploaded File", msg.file_url);
+            } catch (renderErr) {
+              console.error("Error rendering uploaded file box:", renderErr);
+            }
             if (badge) {
               badge.innerText = t("badgeUploaded");
               badge.className = "status-badge badge-confirmed";
@@ -2352,7 +2382,7 @@
       } catch (err) {
         if (progressEl) progressEl.style.display = "none";
         console.error("Document upload processing exception:", err);
-        renderExtractionFailure(docType, "Processing error: " + err.message, {});
+        renderExtractionFailure(docType, "Document processing error: " + err.message, {});
       } finally {
         checkDocumentCompletion();
         initDragAndDrop();
@@ -2491,9 +2521,12 @@
       if (data.father_name) {
         html += createFieldItem("Father's Name", data.father_name, meta.father_name);
       }
-    } else if (docType.startsWith("ResidenceProof")) {
-      if (data.holder_name) {
-        html += createFieldItem("Document Holder Name", data.holder_name, meta.holder_name);
+    } else if (docType.startsWith("ResidenceProof") || docType.includes("Residence") || docType.includes("Address") || docType.includes("Voter") || docType.includes("EPIC")) {
+      if (data.holder_name || data.name) {
+        html += createFieldItem("Document Holder Name", data.holder_name || data.name, meta.holder_name || meta.name);
+      }
+      if (data.epic_no || data.voter_id) {
+        html += createFieldItem("Voter ID / EPIC No", data.epic_no || data.voter_id, meta.epic_no || meta.voter_id);
       }
       html += createFieldItem("Address Lines", data.address || t("tagNotDetected"), meta.address);
       html += createFieldItem("City / District", data.city || t("tagNotDetected"), meta.city);
@@ -2514,7 +2547,18 @@
   }
 
   function createFieldItem(label, value, fieldMeta) {
-    const rawStr = (value !== null && value !== undefined) ? String(value).trim() : "";
+    let rawStr = "";
+    if (value !== null && value !== undefined) {
+      if (typeof value === "object") {
+        try {
+          rawStr = JSON.stringify(value);
+        } catch (e) {
+          rawStr = String(value);
+        }
+      } else {
+        rawStr = String(value).trim();
+      }
+    }
     const notDetectedTag = t("tagNotDetected") || "[Not Detected]";
     const missingPatterns = [
       notDetectedTag.toLowerCase(),
@@ -2528,7 +2572,7 @@
       "null"
     ];
     const isMissing = !rawStr || missingPatterns.some(p => rawStr.toLowerCase() === p || rawStr.toLowerCase().includes(p));
-    const isUncertain = fieldMeta && (fieldMeta.status === "uncertain" || fieldMeta.status === "missing");
+    const isUncertain = !!(fieldMeta && typeof fieldMeta === "object" && (fieldMeta.status === "uncertain" || fieldMeta.status === "missing"));
     let cssClass = "extracted-field-value";
     let statusBadge = "";
 
@@ -2875,7 +2919,7 @@
   window.addAdditionalEducationCert = function () {
     const input = document.createElement("input");
     input.type = "file";
-    input.accept = "image/jpeg,image/png,application/pdf";
+    input.accept = ".pdf,.jpg,.jpeg,.png";
     input.style.display = "none";
     document.body.appendChild(input);
 
@@ -3285,8 +3329,17 @@
       torchBtn.style.display = "none";
     }
 
-    const localizedDocType = docType === "Aadhaar" ? t("titleAadhaar") : t("titlePAN");
-    if (title) title.innerText = t("takePhotoTitle", { docType: localizedDocType });
+    if (title) {
+      if (docType === "ResidenceProofCurrent" || docType === "ResidenceProofPermanent" || (docType && (docType.includes("Residence") || docType.includes("Address") || docType.includes("Voter")))) {
+        title.innerText = "Upload Residence Proof";
+      } else if (docType === "Aadhaar") {
+        title.innerText = t("takePhotoTitle", { docType: t("titleAadhaar") });
+      } else if (docType === "PAN") {
+        title.innerText = t("takePhotoTitle", { docType: t("titlePAN") });
+      } else {
+        title.innerText = `Take Photo — ${getDocumentTitle(docType)}`;
+      }
+    }
 
     if (errorBox) errorBox.style.display = "none";
     if (viewport) viewport.style.display = "block";
@@ -3605,10 +3658,7 @@
     ensureDocState(docType);
     const existing = state.documents[docType]?.data || {};
 
-    let localizedDocType = t("titlePAN");
-    if (docType === "Aadhaar") localizedDocType = t("titleAadhaar");
-    else if (docType === "ResidenceProofCurrent") localizedDocType = t("titleResidenceProofCurrent");
-    else if (docType === "ResidenceProofPermanent") localizedDocType = t("titleResidenceProofPermanent");
+    let localizedDocType = getDocumentTitle(docType);
 
     if (title) title.innerText = `${t("manualModalTitle")} (${localizedDocType})`;
 

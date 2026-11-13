@@ -1344,7 +1344,8 @@ RESIDENCE_ANCHORS = [
 	"WATER", "MUNICIPAL", "NAGAR NIGAM", "CORPORATION", "BMC", "PMC", "BBMP", "MCGM",
 	"RENT AGREEMENT", "TENANCY AGREEMENT", "LEASE AGREEMENT", "LEAVE AND LICENSE",
 	"BANK", "PASSBOOK", "STATEMENT", "ACCOUNT STATEMENT", "BRANCH", "IFSC",
-	"ELECTION COMMISSION", "VOTER", "IDENTITY CARD", "EPIC",
+	"ELECTION COMMISSION", "VOTER", "IDENTITY CARD", "EPIC", "ELECTORAL", "ELECTOR",
+	"ELECTION COMMISSION OF INDIA", "BHARAT NIRVACHAN AYOG", "NIRVACHAN",
 	"DRIVING LICENCE", "DRIVING LICENSE", "TRANSPORT DEPARTMENT",
 	"PASSPORT", "REPUBLIC OF INDIA", "ADDRESS", "RESIDENCE", "PERMANENT ADDRESS",
 	"PRESENT ADDRESS", "PINCODE", "PIN CODE", "POST OFFICE", "DISTRICT", "TALUKA",
@@ -1355,13 +1356,13 @@ RESIDENCE_ANCHORS = [
 def is_ocr_document(doc_type: str) -> bool:
 	"""
 	Determines whether a document requires OCR processing.
-	Only identity/residence documents (PAN, Aadhaar, Residence Proof) undergo OCR.
+	Only identity/residence documents (PAN, Aadhaar, Residence Proof, Voter ID) undergo OCR.
 	All other documents (employment, education, photos) are saved directly.
 	"""
 	dt = (doc_type or "").strip().upper()
 	if any(dt.startswith(k) for k in ("PAN", "AADHAAR", "RESIDENCE")):
 		return True
-	if "ADDRESS" in dt or "RESIDENCE PROOF" in dt:
+	if any(k in dt for k in ("ADDRESS", "RESIDENCE PROOF", "VOTER", "EPIC", "ELECTION")):
 		return True
 	return False
 
@@ -1661,6 +1662,7 @@ def extract_residence_holder_name(raw_text: str) -> str | None:
 
 	patterns = [
 		r"(?:Consumer\s*Name|Customer\s*Name|Account\s*Holder|Name\s*of\s*Consumer|Name\s*of\s*Customer|Name\s*of\s*Account\s*Holder|Name\s*of\s*Tenant|Tenant\s*Name)\s*[:\-]?\s*([A-Za-z\s.\-]+)",
+		r"(?:Elector's\s*Name|Elector\s*Name|Voter\s*Name|Name\s*of\s*Elector|मतदाराचे\s*नाव|मतदाता\s*का\s*नाम)\s*[:\-]?\s*([A-Za-z\s.\-]+)",
 		r"(?:Received\s*from|Bill\s*To)\s*[:\-]?\s*([A-Za-z\s.\-]+)",
 		r"(?:C/o|S/o|D/o|W/o)\s*[:\-]?\s*([A-Za-z\s.\-]+)",
 		r"(?:^|\n)\s*Name\s*[:\-]?\s*([A-Za-z\s.\-]+)",
@@ -1723,6 +1725,11 @@ def evaluate_residence_proof_extraction(raw_text: str) -> tuple[bool, dict, str]
 
 	pin_int = int(pincode) if pincode and pincode.isdigit() else None
 
+	m_epic = re.search(r"\b([A-Z]{3}[0-9]{7})\b", upper_text)
+	epic_no = m_epic.group(1) if m_epic else None
+	if epic_no:
+		field_meta["epic_no"] = {"status": "extracted", "confidence": 0.95}
+
 	extracted = {
 		"address": addr_val,
 		"city": city_val,
@@ -1730,6 +1737,8 @@ def evaluate_residence_proof_extraction(raw_text: str) -> tuple[bool, dict, str]
 		"zip_code": pin_int,
 		"name": holder_name,
 		"holder_name": holder_name,
+		"epic_no": epic_no,
+		"voter_id": epic_no,
 		"address_components": addr_components,
 		"fields_meta": field_meta,
 		"uncertain_fields": uncertain_fields,
@@ -1741,6 +1750,7 @@ def evaluate_residence_proof_extraction(raw_text: str) -> tuple[bool, dict, str]
 			"zip_code": pin_int,
 			"name": holder_name,
 			"holder_name": holder_name,
+			"epic_no": epic_no,
 		}
 	}
 
@@ -2120,8 +2130,10 @@ def confirm_document_fields(doc_type: str, confirmed_data: str | dict = None) ->
 				else:
 					frappe.throw(_("Invalid gender: {0}. Must be Male, Female, or Other.").format(data["gender"]), frappe.ValidationError)
 
-	elif "RESIDENCE" in upper_dt or "ADDRESS" in upper_dt:
+	elif any(k in upper_dt for k in ("RESIDENCE", "ADDRESS", "VOTER", "EPIC")):
 		is_perm = "PERMANENT" in upper_dt
+		if data.get("epic_no") and not target_row.doc_id:
+			target_row.doc_id = str(data["epic_no"]).strip()
 		if data.get("address"):
 			addr_clean = str(data["address"]).strip()
 			if addr_clean.lower() not in ("[not detected]", "none", "null", ""):

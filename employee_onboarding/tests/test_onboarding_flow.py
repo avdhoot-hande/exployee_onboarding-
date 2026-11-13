@@ -2445,6 +2445,107 @@ class TestOnboardingFlow(IntegrationTestCase):
 		draft.delete(ignore_permissions=True)
 		frappe.cache.delete_value(f"onb_session:{session_token}")
 
+	def test_voter_id_address_proof_ocr_and_confirmation(self):
+		voter_text = """
+		ELECTION COMMISSION OF INDIA
+		IDENTITY CARD
+		EPIC NO: WBH1234567
+		Elector's Name: RAJESH KUMAR SHARMA
+		Father's Name: SURESH SHARMA
+		Sex: MALE
+		Address: Flat No 204, Shanti Niketan, Station Road, Malad West
+		Mumbai, Maharashtra - 400064
+		"""
+		# 1. Voter ID recognized as OCR document
+		from employee_onboarding.api.ocr import is_ocr_document
+		self.assertTrue(is_ocr_document("VoterID"))
+		self.assertTrue(is_ocr_document("ResidenceProofCurrent"))
+
+		# 2. Extraction extracts EPIC, Holder Name, Address, City, State, PIN
+		is_success, ext, err = evaluate_residence_proof_extraction(voter_text)
+		self.assertTrue(is_success)
+		self.assertEqual(ext["epic_no"], "WBH1234567")
+		self.assertEqual(ext["name"], "RAJESH KUMAR SHARMA")
+		self.assertEqual(ext["city"], "Mumbai")
+		self.assertEqual(ext["state"], "Maharashtra")
+		self.assertEqual(ext["zip_code"], 400064)
+		# Ensure zip_code is an integer or properly typed without breaking
+		self.assertIsInstance(ext["zip_code"], int)
+		self.assertIn("Shanti Niketan", ext["address"])
+
+		# 3. Confirm document fields syncs to employee_details draft
+		import secrets
+		session_token = secrets.token_hex(32)
+		draft = frappe.get_doc({
+			"doctype": "employee_details",
+			"naming_series": "EMP-",
+			"phone_no": "9822998877",
+			"first_name": "Applicant",
+			"address": "Old Address",
+			"city": "Old City",
+			"state": "Maharashtra",
+			"zip_code": 400001,
+			"selected_language": "en",
+			"emp_detail_status": "Pending",
+		})
+		draft.append("document", {
+			"type": "ResidenceProofCurrent",
+			"extraction_status": "Extracted",
+			"doc_id": "WBH1234567",
+			"extracted_data": json.dumps(ext)
+		})
+		draft.insert(ignore_permissions=True)
+		frappe.cache.set_value(f"onb_session:{session_token}", {"draft_name": draft.name, "phone": draft.phone_no})
+
+		class FakeReq:
+			headers = {"X-Onboarding-Token": session_token}
+		frappe.local.request = FakeReq()
+
+		c_res = confirm_document_fields("ResidenceProofCurrent", {
+			"address": ext["address"],
+			"city": ext["city"],
+			"state": ext["state"],
+			"zip_code": ext["zip_code"],
+			"epic_no": ext["epic_no"],
+			"name": ext["name"],
+		})
+		self.assertTrue(c_res.get("success"))
+
+		draft.reload()
+		self.assertEqual(draft.address, ext["address"])
+		self.assertEqual(draft.city, "Mumbai")
+		self.assertEqual(draft.zip_code, 400064)
+
+		draft.delete(ignore_permissions=True)
+		frappe.cache.delete_value(f"onb_session:{session_token}")
+
+	def test_camera_popup_title_and_doc_state_initialization(self):
+		import os
+		bench_dir = frappe.get_app_path("employee_onboarding")
+		js_path = os.path.join(bench_dir, "public", "js", "onboarding_portal.js")
+		with open(js_path, "r", encoding="utf-8") as f:
+			js_text = f.read()
+
+		# 1. Camera modal displays 'Upload Residence Proof' for Current Residence Proof
+		self.assertIn('title.innerText = "Upload Residence Proof";', js_text)
+
+		# 2. Ensure getDocumentTitle maps all document types cleanly
+		self.assertIn("function getDocumentTitle(docType)", js_text)
+		self.assertIn('"Upload Residence Proof"', js_text)
+
+		# 3. Ensure ensureDocState initializes all documents
+		all_expected_docs = [
+			"Aadhaar", "PAN", "ResidenceProofCurrent", "ResidenceProofPermanent",
+			"AppointmentLetter", "RelievingLetter", "PaySlip1", "PaySlip2", "PaySlip3",
+			"EducationCert", "PassportPhoto1", "PassportPhoto2", "PassportPhoto3"
+		]
+		for doc in all_expected_docs:
+			self.assertIn(f"{doc}:", js_text)
+
+		# 4. Ensure createFieldItem handles object/number safely without value.includes error
+		self.assertIn("function createFieldItem(label, value, fieldMeta)", js_text)
+		self.assertIn("rawStr = String(value).trim();", js_text)
+
 
 
 def run_all_tests():
