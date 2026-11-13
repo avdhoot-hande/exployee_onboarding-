@@ -2619,6 +2619,7 @@ fAUMBAJ MAHARASHTRA 400086'''
 		2. Progression to Employment or other categories is blocked until identity documents are confirmed.
 		3. Editing or retrying an identity document resets its confirmation status.
 		"""
+		import re
 		app_path = frappe.get_app_path("employee_onboarding")
 		html_path = os.path.join(app_path, "www", "onboarding.html")
 		js_path = os.path.join(app_path, "public", "js", "onboarding_portal.js")
@@ -2652,6 +2653,7 @@ fAUMBAJ MAHARASHTRA 400086'''
 		2. Application submission succeeds without these documents.
 		3. Frontend UI clearly indicates (Optional) status.
 		"""
+		import re
 		app_path = frappe.get_app_path("employee_onboarding")
 		html_path = os.path.join(app_path, "www", "onboarding.html")
 		js_path = os.path.join(app_path, "public", "js", "onboarding_portal.js")
@@ -2748,6 +2750,7 @@ fAUMBAJ MAHARASHTRA 400086'''
 		3. Continue to Questionnaire button is present on Pane 4.
 		4. Questionnaire stage is gated and cannot be accessed prematurely.
 		"""
+		import re
 		app_path = frappe.get_app_path("employee_onboarding")
 		html_path = os.path.join(app_path, "www", "onboarding.html")
 		js_path = os.path.join(app_path, "public", "js", "onboarding_portal.js")
@@ -2776,6 +2779,200 @@ fAUMBAJ MAHARASHTRA 400086'''
 		# 5. Review screen shows Employee Photograph and does not render references section
 		self.assertIn('t("titlePassportPhoto1", null, "Employee Photograph")', js_text)
 		self.assertNotIn('${t("secReferences")}', js_text)
+
+
+
+	def test_aadhaar_english_name_extraction_and_noise_filtering(self):
+		"""
+		Issue 1 Regression Test:
+		1. Confirms pure English name extraction from Aadhaar cards with regional/Marathi text.
+		2. Confirms noise prefixes (iy, ve ||, TUTTE, PASS, TPS) are filtered out.
+		3. Confirms adjacent line above DOB is prioritized.
+		4. Confirms Ollama / hybrid pipeline is completely absent.
+		"""
+		import re
+		from employee_onboarding.api.ocr import extract_aadhaar_english_name
+		import employee_onboarding.api.ocr as ocr_module
+
+		# 1. No Ollama imports or hybrid references in ocr.py
+		self.assertFalse(hasattr(ocr_module, "ollama"))
+		self.assertFalse(hasattr(ocr_module, "query_ollama"))
+
+		# 2. Test multi-line text with Marathi-transliterated noise preceding English name
+		noisy_ocr_text = """
+----PASS 1----
+भारत सरकार
+Government of India
+iy अवधूत सुधीर हांडे
+ve || Avdhoot Sudhir Hande
+TUTTE TPS PASS
+DOB: 15/08/1995
+Gender: Male
+----PASS 2----
+Avdhoot Sudhir Hande
+1234 5678 9012
+"""
+		dob_match = re.search(r"\b(\d{2}/\d{2}/\d{4})\b", noisy_ocr_text)
+		extracted_name, status = extract_aadhaar_english_name(noisy_ocr_text)
+		self.assertEqual(extracted_name, "Avdhoot Sudhir Hande")
+		self.assertEqual(status, "extracted")
+
+		# 3. Uncertain name flag (no English name adjacent or recognized) allows manual verification
+		garbage_text = """
+----PASS 1----
+भारत सरकार
+1111 2222 3333
+XYZ 123 456
+"""
+		garb_name, garb_status = extract_aadhaar_english_name(garbage_text)
+		self.assertEqual(garb_status, "uncertain")
+
+	def test_camera_ui_modes_and_cropping(self):
+		"""
+		Issue 2 Regression Test:
+		1. CSS defines .camera-mode-card (bordered, zoom, overlay) and .camera-mode-free (free, no zoom, no overlay).
+		2. JS openCameraModal configures camera-mode-card for Aadhaar and PAN, camera-mode-free for all others.
+		3. JS captureSnapshot crops only for identity cards; captures full natural frame for all other documents.
+		4. Torch button is available in both modes.
+		"""
+		import re
+		app_path = frappe.get_app_path("employee_onboarding")
+		css_path = os.path.join(app_path, "public", "css", "onboarding_portal.css")
+		js_path = os.path.join(app_path, "public", "js", "onboarding_portal.js")
+
+		with open(css_path, "r", encoding="utf-8") as f:
+			css_text = f.read()
+		with open(js_path, "r", encoding="utf-8") as f:
+			js_text = f.read()
+
+		# CSS rules
+		self.assertIn(".portal-modal-backdrop.camera-mode-card .camera-guidance-overlay", css_text)
+		self.assertIn(".portal-modal-backdrop.camera-mode-card .camera-zoom-group", css_text)
+		self.assertIn(".portal-modal-backdrop.camera-mode-free .camera-guidance-overlay", css_text)
+		self.assertIn(".portal-modal-backdrop.camera-mode-free .camera-zoom-group", css_text)
+
+		# JS openCameraModal modal class and control toggling
+		self.assertIn('const isIdentityCard = (docType === "Aadhaar" || docType === "PAN");', js_text)
+		self.assertIn('modal.classList.add(isIdentityCard ? "camera-mode-card" : "camera-mode-free");', js_text)
+		self.assertIn('zoomGroup.style.display = isIdentityCard ? "flex" : "none";', js_text)
+		self.assertIn('guidanceOverlay.style.display = isIdentityCard ? "block" : "none";', js_text)
+
+		# JS captureSnapshot cropping logic
+		self.assertIn('const isIdentityCard = (state.activeCameraDoc === "Aadhaar" || state.activeCameraDoc === "PAN");', js_text)
+		self.assertIn('if (isIdentityCard && targetBox && viewport)', js_text)
+		self.assertIn('sx = 0;', js_text)
+		self.assertIn('sWidth = vidW;', js_text)
+
+	def test_mobile_responsiveness_and_top_progress_bar_removed(self):
+		"""
+		Issue 3 Regression Test:
+		1. Top progress bar (.overall-progress-card) and category navigation tabs (.doc-category-nav) are removed.
+		2. OTP buttons container uses .otp-actions-row with mobile stacking (<480px).
+		3. DigiLocker Phase 2 uses non-breaking space and nowrap styling.
+		"""
+		import re
+		app_path = frappe.get_app_path("employee_onboarding")
+		html_path = os.path.join(app_path, "www", "onboarding.html")
+		css_path = os.path.join(app_path, "public", "css", "onboarding_portal.css")
+
+		with open(html_path, "r", encoding="utf-8") as f:
+			html_text = f.read()
+		with open(css_path, "r", encoding="utf-8") as f:
+			css_text = f.read()
+
+		# 1. Top progress and category nav tabs are removed from onboarding.html
+		self.assertNotIn('class="overall-progress-card"', html_text)
+		self.assertNotIn('class="doc-category-nav"', html_text)
+		self.assertNotIn('id="tabIdentity"', html_text)
+		self.assertNotIn('id="tabEmployment"', html_text)
+		self.assertNotIn('id="tabEducation"', html_text)
+		self.assertNotIn('id="tabAdditional"', html_text)
+
+		# 2. Resend OTP container uses .otp-actions-row
+		self.assertIn('class="otp-actions-row"', html_text)
+		self.assertIn('.otp-actions-row', css_text)
+		self.assertIn('@media (max-width: 480px)', css_text)
+
+		# 3. DigiLocker Phase 2 badge formatting
+		self.assertIn('Available in Phase&nbsp;2', html_text)
+		self.assertIn('white-space: nowrap;', css_text)
+
+	def test_duplicate_image_upload_prevention_and_cleanup(self):
+		"""
+		Issue 4 Regression Test:
+		1. In-memory temporary capture workflow: camera snapshots remain in frontend Blob state.
+		2. Retaking replaces frontend Blob without creating any server upload.
+		3. cleanup_old_file_record function exists and purges previous File record safely.
+		4. OCR and non-OCR document uploads invoke cleanup_old_file_record on replacement.
+		"""
+		import inspect
+		from employee_onboarding.api.ocr import cleanup_old_file_record, upload_and_process_document
+		import re
+		app_path = frappe.get_app_path("employee_onboarding")
+		js_path = os.path.join(app_path, "public", "js", "onboarding_portal.js")
+		ocr_path = os.path.join(app_path, "api", "ocr.py")
+
+		with open(js_path, "r", encoding="utf-8") as f:
+			js_text = f.read()
+		with open(ocr_path, "r", encoding="utf-8") as f:
+			ocr_text = f.read()
+
+		# 1. Frontend in-memory capture & retake
+		self.assertIn("state.capturedBlob = blob;", js_text)
+		self.assertIn("window.retakeSnapshot = function ()", js_text)
+		self.assertIn("state.capturedBlob = null;", js_text)
+
+		# 2. Backend file replacement cleanup
+		self.assertTrue(callable(cleanup_old_file_record))
+		self.assertIn("def cleanup_old_file_record(draft_name: str, old_file_url: str):", ocr_text)
+		self.assertIn("cleanup_old_file_record(draft_name, old_file_url)", ocr_text)
+
+	def test_complete_website_translation_symmetry_and_coverage(self):
+		"""
+		Issue 5 Regression Test:
+		1. All 5 supported languages (en, mr, hi, gu, bn) have 100% symmetric key sets.
+		2. Every data-i18n attribute in onboarding.html is present in the TRANSLATIONS dictionary.
+		3. Hardcoded alert strings are replaced with t(...) calls.
+		"""
+		import re
+		app_path = frappe.get_app_path("employee_onboarding")
+		html_path = os.path.join(app_path, "www", "onboarding.html")
+		js_path = os.path.join(app_path, "public", "js", "onboarding_portal.js")
+
+		with open(html_path, "r", encoding="utf-8") as f:
+			html_text = f.read()
+		with open(js_path, "r", encoding="utf-8") as f:
+			js_text = f.read()
+
+		# 1. Parse keys per language
+		langs = ["en", "mr", "hi", "gu", "bn"]
+		keys_by_lang = {}
+		for lang in langs:
+			if lang != "bn":
+				m = re.search(r'"' + lang + r'":\s*\{(.*?)\n  \},', js_text, re.DOTALL)
+			else:
+				m = re.search(r'"' + lang + r'":\s*\{(.*?)\n  \}\n\};', js_text, re.DOTALL)
+			self.assertIsNotNone(m, f"Language block '{lang}' not found in JS")
+			keys = re.findall(r'"([^"]+)":', m.group(1))
+			keys_by_lang[lang] = set(keys)
+
+		# Check symmetry
+		en_keys = keys_by_lang["en"]
+		self.assertGreaterEqual(len(en_keys), 300)
+		for l in ["mr", "hi", "gu", "bn"]:
+			diff = en_keys.symmetric_difference(keys_by_lang[l])
+			self.assertEqual(len(diff), 0, f"Translation keys mismatch between en and {l}: {diff}")
+
+		# 2. Check all HTML data-i18n attributes exist in en dictionary
+		html_keys = set(re.findall(r'data-i18n(?:-[a-z]+)?="([^"]+)"', html_text))
+		missing = html_keys - en_keys
+		self.assertEqual(len(missing), 0, f"HTML attributes missing in TRANSLATIONS dictionary: {missing}")
+
+		# 3. Dynamic alert strings use t(...)
+		self.assertIn('t("msgConfirmIdentityDocsFirstWithMissing"', js_text)
+		self.assertIn('t("msgConfirmIdentityDocsFirst")', js_text)
+		self.assertIn('t("msgUploadPhotoFirst")', js_text)
+		self.assertIn('t("msgUploadCertFail")', js_text)
 
 
 def run_all_tests():

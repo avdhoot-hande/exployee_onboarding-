@@ -1102,7 +1102,20 @@ def extract_aadhaar_english_name(raw_text: str) -> tuple[str | None, str]:
 		return None, "missing"
 
 	cleaned_text = redact_aadhaar_sequences(raw_text)
-	lines = [l.strip() for l in cleaned_text.splitlines() if l.strip()]
+	text_clean = re.sub(r"-{2,}PASS-{2,}", "\n", cleaned_text)
+
+	def _clean_candidate_line(line_str: str) -> str:
+		l = line_str.strip()
+		for _ in range(3):
+			l = re.sub(r"^[|\[\]\-_~:=.«—\s0-9/\\\\\"'‘`*#]+", "", l).strip()
+			l = re.sub(r"^[a-zA-Z0-9]{1,2}\s+(?=[|\[\]\-_~:=.«—\s0-9/\\\\\"'‘`*#]*[A-Z][a-zA-Z])", "", l).strip()
+			l = re.sub(r"[\s|\[\]\-_~:=.«—0-9/\\\\\"'‘`*#]+$", "", l).strip()
+			l = re.sub(r"\s+[a-zA-Z]$", "", l).strip()
+		return l
+
+	raw_lines = [l.strip() for l in text_clean.splitlines() if l.strip()]
+	lines = [_clean_candidate_line(l) for l in raw_lines]
+	lines = [l for l in lines if l]
 	if not lines:
 		return None, "missing"
 
@@ -1136,10 +1149,12 @@ def extract_aadhaar_english_name(raw_text: str) -> tuple[str | None, str]:
 		"DEPARTMENT", "PERMANENT", "ACCOUNT", "NUMBER", "CARD", "SIGNATURE",
 		"FATHER", "NAME", "DATE", "BIRTH", "DOB", "YEAR", "CITIZENSHIP", "PROOF",
 		"TRANSGENDER", "OTHER", "DIGITAL", "LOCKER", "ADDRESS", "REDACTED", "BHARAT",
-		"SARKAR", "ELECTRONICS", "INFORMATION", "TECHNOLOGY"
+		"SARKAR", "ELECTRONICS", "INFORMATION", "TECHNOLOGY", "PASS", "PASSED", "FAIL",
+		"TUTTE", "TPS", "HTTP", "HTTPS", "PHOTO", "IMAGE", "SIGN", "VID", "MERAAADHAAR",
+		"PEHCHAN", "DETAILS", "IDENTITY", "MERA", "GENDER"
 	}
 
-	garbled_tokens = {"ATIOUSFND", "THOUSAND", "PRE", "EAL", "FND", "IBAT", "CROSS", "PEHCHAN", "MERAAADHAAR"}
+	garbled_tokens = {"ATIOUSFND", "THOUSAND", "PRE", "EAL", "FND", "IBAT", "CROSS", "PEHCHAN", "MERAAADHAAR", "TUTTE", "TPS"}
 
 	scored_candidates = []
 
@@ -1182,41 +1197,38 @@ def extract_aadhaar_english_name(raw_text: str) -> tuple[str | None, str]:
 			if len(words) in (2, 3):
 				score += 25.0
 			elif len(words) == 1:
-				score -= 10.0
+				score -= 15.0
 			elif len(words) == 4:
 				score += 10.0
 
 			if distance_weight == 1:
-				score += 20.0
+				score += 35.0
 			elif distance_weight == 2:
 				score += 15.0
 			elif distance_weight <= 4:
 				score += 5.0
 
-			all_have_vowels = True
-			for w in words:
-				if len(w) >= 3 and not re.search(r"[aeiouyAEIOUY]", w):
-					all_have_vowels = False
-					score -= 30.0
-					break
+			all_have_vowels = all(len(w) < 2 or re.search(r"[aeiouAEIOU]", w) for w in words)
 			if all_have_vowels:
 				score += 15.0
+			else:
+				score -= 35.0
 
 			is_title = all(w.istitle() for w in words)
 			is_upper = all(w.isupper() for w in words)
 			if is_title or is_upper:
 				score += 15.0
 			else:
-				score -= 15.0
+				score -= 20.0
 
 			has_garble = any(w.upper() in garbled_tokens for w in words)
 			if has_garble:
 				score -= 40.0
 
 			cand_name = " ".join(words)
-			if has_garble or not all_have_vowels:
+			if has_garble or not all_have_vowels or len(words) < 2:
 				status = "uncertain"
-			elif score >= 75.0:
+			elif score >= 80.0:
 				status = "extracted"
 			elif score >= 40.0:
 				status = "uncertain"
@@ -1905,6 +1917,40 @@ def evaluate_residence_proof_extraction(raw_text: str) -> tuple[bool, dict, str]
 # WHITELISTED ENDPOINTS
 # ============================================================
 
+def cleanup_old_file_record(draft_name: str, old_file_url: str):
+	"""
+	Safely removes an old unreferenced File attached to draft_name
+	when a new file has replaced it.
+	Ensures other records or documents sharing the same file_url are never affected.
+	"""
+	if not old_file_url or not draft_name:
+		return
+	try:
+		# Check if any other row in this draft still points to old_file_url
+		parent = frappe.get_doc("employee_details", draft_name)
+		still_used_in_draft = any(r.doc == old_file_url for r in parent.document)
+		if still_used_in_draft:
+			return
+
+		# Find File records with this file_url attached to this employee_details draft
+		files = frappe.get_all(
+			"File",
+			filters={
+				"file_url": old_file_url,
+				"attached_to_doctype": "employee_details",
+				"attached_to_name": draft_name,
+			},
+			pluck="name",
+		)
+		for file_name in files:
+			# Verify no other File records exist for this URL elsewhere
+			other_files = frappe.db.count("File", filters={"file_url": old_file_url, "name": ["!=", file_name]})
+			if other_files == 0:
+				frappe.delete_doc("File", file_name, ignore_permissions=True, force=True)
+	except Exception as exc:
+		frappe.logger("ocr").warning(f"Error cleaning up old file record {old_file_url} for {draft_name}: {exc}")
+
+
 @frappe.whitelist(allow_guest=True)
 def upload_and_process_document() -> dict:
 	"""
@@ -1956,6 +2002,7 @@ def upload_and_process_document() -> dict:
 						target_row = row
 						break
 
+				old_file_url = target_row.doc if (target_row and target_row.doc) else None
 				if not target_row:
 					target_row = parent_doc.append("document", {"type": doc_type})
 
@@ -1971,6 +2018,8 @@ def upload_and_process_document() -> dict:
 
 				parent_doc.save(ignore_permissions=True)
 				frappe.db.commit()
+				if old_file_url and old_file_url != file_doc.file_url:
+					cleanup_old_file_record(draft_name, old_file_url)
 				break
 			except (frappe.TimestampMismatchError, frappe.QueryDeadlockError):
 				frappe.db.rollback()
@@ -2062,6 +2111,7 @@ def upload_and_process_document() -> dict:
 					target_row = row
 					break
 
+			old_file_url = target_row.doc if (target_row and target_row.doc) else None
 			if not target_row:
 				target_row = parent_doc.append("document", {"type": doc_type})
 
@@ -2110,6 +2160,8 @@ def upload_and_process_document() -> dict:
 
 			parent_doc.save(ignore_permissions=True)
 			frappe.db.commit()
+			if old_file_url and old_file_url != file_doc.file_url:
+				cleanup_old_file_record(draft_name, old_file_url)
 			break
 		except (frappe.TimestampMismatchError, frappe.QueryDeadlockError):
 			frappe.db.rollback()

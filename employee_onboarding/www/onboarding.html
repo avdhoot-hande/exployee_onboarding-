@@ -210,7 +210,7 @@
             <p class="form-hint" id="otpHint" data-i18n="otpHint">Code expires in 5 minutes. Never share this code with anyone.</p>
           </div>
 
-          <div style="display: flex; gap: 12px; align-items: center; margin-top: 20px;">
+          <div class="otp-actions-row">
             <button type="button" class="btn-primary btn-lg" id="btnVerifyOtp" onclick="handleVerifyOtp()" style="flex: 1;" data-i18n="btnVerifyOtp">
               Verify &amp; Continue &rarr;
             </button>
@@ -225,7 +225,7 @@
       <div class="digilocker-card-disabled" aria-disabled="true">
         <div class="digilocker-header">
           <span class="digilocker-title" data-i18n="digilockerTitle">🔒 DigiLocker Verification</span>
-          <span class="badge-coming-soon" data-i18n="badgeComingSoon">Available in Phase 2</span>
+          <span class="badge-coming-soon" data-i18n="badgeComingSoon">Available in Phase&nbsp;2</span>
         </div>
         <p class="digilocker-desc" data-i18n="digilockerDesc">
           Direct government credential verification via DigiLocker will be enabled once production API credentials are authorized. Mobile OTP is required for Phase 1.
@@ -238,78 +238,20 @@
     <!-- ============================================================ -->
     <section class="stage-card" id="stageDocuments" aria-labelledby="docHeading">
       <div class="stage-header-wrapper">
-        <h1 class="stage-heading" id="docHeading">Identity &amp; Document Verification</h1>
-        <p class="stage-subheading" id="docSubheading">
-          Upload your documents securely. We'll automatically extract and verify information from your identity and residence documents.
-        </p>
+        <h1 class="stage-heading" id="docHeading" data-i18n="docHeading">Identity &amp; Document Verification</h1>
+        <p class="stage-subheading" id="docSubheading" data-i18n="docSubheading">Upload your documents securely. We'll automatically extract and verify information from your identity and residence documents.</p>
       </div>
 
-      <!-- OVERALL PROGRESS CARD -->
-      <div class="overall-progress-card" role="region" aria-label="Overall Document Upload Progress">
-        <div class="overall-progress-header">
-          <div class="overall-progress-info">
-            <span class="overall-progress-title">Overall Document Completion</span>
-            <span class="overall-progress-count" id="overallDocsCountText">0 of 12 documents uploaded</span>
-          </div>
-          <span class="overall-progress-pill" id="overallDocsBadge">0% Completed</span>
-        </div>
-        <div class="overall-progress-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" id="overallDocsProgressBar">
-          <div class="overall-progress-fill" id="overallDocsProgressFill" style="width: 0%;"></div>
-        </div>
-        <div class="overall-progress-footer">
-          <span class="overall-progress-hint">
-            <span class="mandatory-star" aria-hidden="true">★</span> <strong>Identity Verification:</strong> Aadhaar, PAN, and Residence Proof undergo automated OCR verification.
-          </span>
-        </div>
-      </div>
-
-      <!-- CATEGORY NAVIGATION TABS -->
-      <nav class="doc-category-nav" role="tablist" aria-label="Document Categories">
-        <button type="button" class="doc-cat-tab active" id="tabIdentity" role="tab" aria-selected="true" aria-controls="paneIdentity" onclick="switchDocCategory('identity')">
-          <div class="cat-tab-top">
-            <span class="cat-tab-icon" aria-hidden="true">🪪</span>
-            <span class="cat-tab-title">Identity Documents</span>
-          </div>
-          <span class="cat-badge" id="catBadgeIdentity">0/4</span>
-        </button>
-
-        <button type="button" class="doc-cat-tab" id="tabEmployment" role="tab" aria-selected="false" aria-controls="paneEmployment" onclick="switchDocCategory('employment')">
-          <div class="cat-tab-top">
-            <span class="cat-tab-icon" aria-hidden="true">💼</span>
-            <span class="cat-tab-title">Employment Documents</span>
-          </div>
-          <span class="cat-badge" id="catBadgeEmployment">0/5</span>
-        </button>
-
-        <button type="button" class="doc-cat-tab" id="tabEducation" role="tab" aria-selected="false" aria-controls="paneEducation" onclick="switchDocCategory('education')">
-          <div class="cat-tab-top">
-            <span class="cat-tab-icon" aria-hidden="true">🎓</span>
-            <span class="cat-tab-title">Education &amp; Qualifications</span>
-          </div>
-          <span class="cat-badge" id="catBadgeEducation">0/1</span>
-        </button>
-
-        <button type="button" class="doc-cat-tab" id="tabAdditional" role="tab" aria-selected="false" aria-controls="paneAdditional" onclick="switchDocCategory('additional')">
-          <div class="cat-tab-top">
-            <span class="cat-tab-icon" aria-hidden="true">📎</span>
-            <span class="cat-tab-title">Additional Details</span>
-          </div>
-          <span class="cat-badge" id="catBadgeAdditional">0/1 Photo</span>
-        </button>
-      </nav>
-
-      <!-- ============================================================ -->
+<!-- ============================================================ -->
       <!-- PANE 1: IDENTITY & RESIDENCE PROOF (OCR REQUIRED)            -->
       <!-- ============================================================ -->
-      <div class="doc-category-pane active" id="paneIdentity" role="tabpanel" aria-labelledby="tabIdentity">
+      <div class="doc-category-pane active" id="paneIdentity" role="tabpanel" aria-labelledby="docHeading">
         <div class="pane-intro-header">
           <h2 class="pane-intro-title">
             <span aria-hidden="true">🪪</span>
-            <span>Identity &amp; Residence Documents (Automated OCR)</span>
+            <span data-i18n="paneIdentityTitle">Identity &amp; Residence Documents (Automated OCR)</span>
           </h2>
-          <p class="pane-intro-desc">
-            Original PAN card, Aadhaar card, and Residence Proof are required for your onboarding application. Our automated OCR extracts and verifies your information.
-          </p>
+          <p class="pane-intro-desc" data-i18n="paneIdentityDesc">Original PAN card, Aadhaar card, and Residence Proof are required for your onboarding application. Our automated OCR extracts and verifies your information.</p>
         </div>
 
         <!-- DOCUMENT CARD 1: PAN CARD (OCR) -->
@@ -319,43 +261,43 @@
               <span class="doc-card-icon" aria-hidden="true">📄</span>
               <div>
                 <div class="doc-card-title-row">
-                  <h3 class="doc-card-title" id="titlePAN">Original PAN Card <span class="required-asterisk" aria-hidden="true">*</span></h3>
-                  <span class="pill-badge pill-ocr">Automated OCR</span>
+                  <h3 class="doc-card-title" id="titlePAN"><span data-i18n="titlePAN">Original PAN Card</span> <span class="required-asterisk" aria-hidden="true">*</span></h3>
+                  <span class="pill-badge pill-ocr" data-i18n="tagAutomatedOCR">Automated OCR</span>
                 </div>
-                <p class="doc-card-desc" id="descPAN">Upload your original PAN card. Our OCR extracts your 10-character PAN number and full name for verification.</p>
+                <p class="doc-card-desc" id="descPAN" data-i18n="descPAN">Upload your original PAN card. Our OCR extracts your 10-character PAN number and full name for verification.</p>
               </div>
             </div>
-            <span class="status-badge badge-pending" id="badgePAN">Pending Upload</span>
+            <span class="status-badge badge-pending" id="badgePAN" data-i18n="badgeNotUploaded">Pending Upload</span>
           </div>
 
           <div class="doc-card-body">
             <div class="doc-format-guidance">
-              <span id="guideAcceptedPAN">Accepted: <strong>JPG, PNG, PDF</strong></span>
-              <span id="guideMaxSizePAN">Max Size: 15 MB</span>
+              <span id="guideAcceptedPAN" data-i18n-html="guideAcceptedDocs">Accepted: <strong>JPG, PNG, PDF</strong></span>
+              <span id="guideMaxSizePAN" data-i18n="guideMaxSize">Max Size: 15 MB</span>
             </div>
 
             <div class="doc-action-row" id="actionsPAN">
               <button type="button" class="btn-action" id="btnUploadPAN" onclick="triggerFileInput('PAN')" aria-label="Upload PAN file from device">
-                <span aria-hidden="true">📁</span> <span>Upload Document</span>
+                <span aria-hidden="true">📁</span> <span data-i18n="btnUploadDoc">Upload Document</span>
               </button>
               <button type="button" class="btn-action" id="btnCameraPAN" onclick="openCameraModal('PAN')" aria-label="Take PAN photo with camera">
-                <span aria-hidden="true">📷</span> <span>Take Photo</span>
+                <span aria-hidden="true">📷</span> <span data-i18n="btnTakePhoto">Take Photo</span>
               </button>
               <input type="file" id="fileInputPAN" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('PAN', this)">
             </div>
             <div class="doc-manual-entry-trigger" id="manualTriggerPAN">
-              <button type="button" class="btn-link-sm" onclick="openManualCorrection('PAN')">✏️ Enter PAN Details Manually</button>
+              <button type="button" class="btn-link-sm" onclick="openManualCorrection('PAN')" data-i18n="btnManualPAN">✏️ Enter PAN Details Manually</button>
             </div>
 
             <div class="doc-progress-container" id="progressPAN" style="display: none;" aria-live="polite">
               <div class="doc-progress-spinner" aria-hidden="true"></div>
-              <span class="doc-progress-text" id="progressTextPAN">Uploading &amp; analyzing document with OCR...</span>
+              <span class="doc-progress-text" id="progressTextPAN" data-i18n="docProcessing">Uploading &amp; analyzing document with OCR...</span>
             </div>
 
             <!-- OCR Extraction & Verification Results Box -->
             <div class="doc-results-box" id="resultsPAN" style="display: none;" aria-live="polite">
-              <h4 class="results-heading">Extracted PAN Information</h4>
-              <p class="results-subtext" id="subtextPAN">Please verify that all characters match your physical card.</p>
+              <h4 class="results-heading" data-i18n="resultsHeadingPAN">Extracted PAN Information</h4>
+              <p class="results-subtext" id="subtextPAN" data-i18n="resultsSubtextPAN">Please verify that all characters match your physical card.</p>
               
               <!-- Dynamic Field Mismatch Warning Alert -->
               <div id="mismatchAlertPAN" style="display: none;"></div>
@@ -363,13 +305,13 @@
               <div class="extracted-fields-grid" id="fieldsPAN"></div>
 
               <div class="doc-confirmation-actions" id="confirmActionsPAN">
-                <button type="button" class="btn-primary" id="btnConfirmPAN" onclick="confirmDocument('PAN')">
+                <button type="button" class="btn-primary" id="btnConfirmPAN" onclick="confirmDocument('PAN')" data-i18n="btnConfirmDetails">
                   &check; Confirm These Details
                 </button>
-                <button type="button" class="btn-secondary" id="btnEditPAN" onclick="openManualCorrection('PAN')">
+                <button type="button" class="btn-secondary" id="btnEditPAN" onclick="openManualCorrection('PAN')" data-i18n="btnEditValues">
                   ✏️ Edit Values
                 </button>
-                <button type="button" class="btn-secondary" id="btnRetryPAN" onclick="retryDocument('PAN')">
+                <button type="button" class="btn-secondary" id="btnRetryPAN" onclick="retryDocument('PAN')" data-i18n="btnReuploadRetake">
                   🔄 Re-upload / Retake
                 </button>
               </div>
@@ -378,11 +320,11 @@
             <div class="doc-error-box" id="errorPAN" style="display: none;" role="alert">
               <span class="doc-error-icon" aria-hidden="true">⚠️</span>
               <div class="doc-error-content">
-                <strong id="errorTitlePAN">Extraction Incomplete</strong>
+                <strong id="errorTitlePAN" data-i18n="errorTitleIncomplete">Extraction Incomplete</strong>
                 <p id="errorMsgPAN"></p>
                 <div style="margin-top: 10px; display: flex; gap: 8px;">
-                  <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PAN')">Try Again</button>
-                  <button type="button" class="btn-link-sm" onclick="openManualCorrection('PAN')">Enter Manually</button>
+                  <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PAN')" data-i18n="btnTryAgain">Try Again</button>
+                  <button type="button" class="btn-link-sm" onclick="openManualCorrection('PAN')" data-i18n="btnEnterManually">Enter Manually</button>
                 </div>
               </div>
             </div>
@@ -396,43 +338,43 @@
               <span class="doc-card-icon" aria-hidden="true">🪪</span>
               <div>
                 <div class="doc-card-title-row">
-                  <h3 class="doc-card-title" id="titleAadhaar">Original Aadhaar Card <span class="required-asterisk" aria-hidden="true">*</span></h3>
-                  <span class="pill-badge pill-ocr">Automated OCR</span>
+                  <h3 class="doc-card-title" id="titleAadhaar"><span data-i18n="titleAadhaar">Original Aadhaar Card</span> <span class="required-asterisk" aria-hidden="true">*</span></h3>
+                  <span class="pill-badge pill-ocr" data-i18n="tagAutomatedOCR">Automated OCR</span>
                 </div>
-                <p class="doc-card-desc" id="descAadhaar">Front side showing your photo, name, date of birth, gender, and Aadhaar number.</p>
+                <p class="doc-card-desc" id="descAadhaar" data-i18n="descAadhaar">Front side showing your photo, name, date of birth, gender, and Aadhaar number.</p>
               </div>
             </div>
-            <span class="status-badge badge-pending" id="badgeAadhaar">Pending Upload</span>
+            <span class="status-badge badge-pending" id="badgeAadhaar" data-i18n="badgeNotUploaded">Pending Upload</span>
           </div>
 
           <div class="doc-card-body">
             <div class="doc-format-guidance">
-              <span id="guideAcceptedAadhaar">Accepted: <strong>JPG, PNG, PDF</strong></span>
-              <span id="guideMaxSizeAadhaar">Max Size: 15 MB</span>
+              <span id="guideAcceptedAadhaar" data-i18n-html="guideAcceptedDocs">Accepted: <strong>JPG, PNG, PDF</strong></span>
+              <span id="guideMaxSizeAadhaar" data-i18n="guideMaxSize">Max Size: 15 MB</span>
             </div>
 
             <div class="doc-action-row" id="actionsAadhaar">
               <button type="button" class="btn-action" id="btnUploadAadhaar" onclick="triggerFileInput('Aadhaar')" aria-label="Upload Aadhaar file from device">
-                <span aria-hidden="true">📁</span> <span>Upload Document</span>
+                <span aria-hidden="true">📁</span> <span data-i18n="btnUploadDoc">Upload Document</span>
               </button>
               <button type="button" class="btn-action" id="btnCameraAadhaar" onclick="openCameraModal('Aadhaar')" aria-label="Take Aadhaar photo with camera">
-                <span aria-hidden="true">📷</span> <span>Take Photo</span>
+                <span aria-hidden="true">📷</span> <span data-i18n="btnTakePhoto">Take Photo</span>
               </button>
               <input type="file" id="fileInputAadhaar" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('Aadhaar', this)">
             </div>
             <div class="doc-manual-entry-trigger" id="manualTriggerAadhaar">
-              <button type="button" class="btn-link-sm" onclick="openManualCorrection('Aadhaar')">✏️ Enter Aadhaar Details Manually</button>
+              <button type="button" class="btn-link-sm" onclick="openManualCorrection('Aadhaar')" data-i18n="btnManualAadhaar">✏️ Enter Aadhaar Details Manually</button>
             </div>
 
             <div class="doc-progress-container" id="progressAadhaar" style="display: none;" aria-live="polite">
               <div class="doc-progress-spinner" aria-hidden="true"></div>
-              <span class="doc-progress-text" id="progressTextAadhaar">Uploading &amp; analyzing document with OCR...</span>
+              <span class="doc-progress-text" id="progressTextAadhaar" data-i18n="docProcessing">Uploading &amp; analyzing document with OCR...</span>
             </div>
 
             <!-- OCR Extraction & Verification Results Box -->
             <div class="doc-results-box" id="resultsAadhaar" style="display: none;" aria-live="polite">
-              <h4 class="results-heading">Extracted Aadhaar Information</h4>
-              <p class="results-subtext">Please review carefully. Full Aadhaar digits are masked according to privacy guidelines.</p>
+              <h4 class="results-heading" data-i18n="resultsHeadingAadhaar">Extracted Aadhaar Information</h4>
+              <p class="results-subtext" data-i18n="subtextAadhaar">Please review carefully. Full Aadhaar digits are masked according to privacy guidelines.</p>
               
               <!-- Dynamic Field Mismatch Warning Alert -->
               <div id="mismatchAlertAadhaar" style="display: none;"></div>
@@ -440,13 +382,13 @@
               <div class="extracted-fields-grid" id="fieldsAadhaar"></div>
 
               <div class="doc-confirmation-actions" id="confirmActionsAadhaar">
-                <button type="button" class="btn-primary" id="btnConfirmAadhaar" onclick="confirmDocument('Aadhaar')">
+                <button type="button" class="btn-primary" id="btnConfirmAadhaar" onclick="confirmDocument('Aadhaar')" data-i18n="btnConfirmDetails">
                   &check; Confirm These Details
                 </button>
-                <button type="button" class="btn-secondary" id="btnEditAadhaar" onclick="openManualCorrection('Aadhaar')">
+                <button type="button" class="btn-secondary" id="btnEditAadhaar" onclick="openManualCorrection('Aadhaar')" data-i18n="btnEditValues">
                   ✏️ Edit Values
                 </button>
-                <button type="button" class="btn-secondary" id="btnRetryAadhaar" onclick="retryDocument('Aadhaar')">
+                <button type="button" class="btn-secondary" id="btnRetryAadhaar" onclick="retryDocument('Aadhaar')" data-i18n="btnReuploadRetake">
                   🔄 Re-upload / Retake
                 </button>
               </div>
@@ -455,11 +397,11 @@
             <div class="doc-error-box" id="errorAadhaar" style="display: none;" role="alert">
               <span class="doc-error-icon" aria-hidden="true">⚠️</span>
               <div class="doc-error-content">
-                <strong id="errorTitleAadhaar">Extraction Incomplete</strong>
+                <strong id="errorTitleAadhaar" data-i18n="errorTitleIncomplete">Extraction Incomplete</strong>
                 <p id="errorMsgAadhaar"></p>
                 <div style="margin-top: 10px; display: flex; gap: 8px;">
-                  <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('Aadhaar')">Try Again</button>
-                  <button type="button" class="btn-link-sm" onclick="openManualCorrection('Aadhaar')">Enter Manually</button>
+                  <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('Aadhaar')" data-i18n="btnTryAgain">Try Again</button>
+                  <button type="button" class="btn-link-sm" onclick="openManualCorrection('Aadhaar')" data-i18n="btnEnterManually">Enter Manually</button>
                 </div>
               </div>
             </div>
@@ -473,43 +415,43 @@
               <span class="doc-card-icon" aria-hidden="true">🏠</span>
               <div>
                 <div class="doc-card-title-row">
-                  <h3 class="doc-card-title" id="titleResidenceProofCurrent">Current Residence Proof <span class="required-asterisk" aria-hidden="true">*</span></h3>
-                  <span class="pill-badge pill-ocr">Automated OCR</span>
+                  <h3 class="doc-card-title" id="titleResidenceProofCurrent"><span data-i18n="titleResidenceProofCurrent">Current Residence Proof</span> <span class="required-asterisk" aria-hidden="true">*</span></h3>
+                  <span class="pill-badge pill-ocr" data-i18n="tagAutomatedOCR">Automated OCR</span>
                 </div>
-                <p class="doc-card-desc" id="descResidenceProofCurrent">Electricity bill, Gas bill, Water bill, Bank statement, or Voter ID showing your current residential address.</p>
+                <p class="doc-card-desc" id="descResidenceProofCurrent" data-i18n="descResidenceProofCurrent">Electricity bill, Gas bill, Water bill, Bank statement, or Voter ID showing your current residential address.</p>
               </div>
             </div>
-            <span class="status-badge badge-pending" id="badgeResidenceProofCurrent">Pending Upload</span>
+            <span class="status-badge badge-pending" id="badgeResidenceProofCurrent" data-i18n="badgeNotUploaded">Pending Upload</span>
           </div>
 
           <div class="doc-card-body">
             <div class="doc-format-guidance">
-              <span id="guideAcceptedResidenceProofCurrent">Accepted: <strong>JPG, PNG, PDF</strong></span>
-              <span id="guideMaxSizeResidenceProofCurrent">Max Size: 15 MB</span>
+              <span id="guideAcceptedResidenceProofCurrent" data-i18n-html="guideAcceptedDocs">Accepted: <strong>JPG, PNG, PDF</strong></span>
+              <span id="guideMaxSizeResidenceProofCurrent" data-i18n="guideMaxSize">Max Size: 15 MB</span>
             </div>
 
             <div class="doc-action-row" id="actionsResidenceProofCurrent">
               <button type="button" class="btn-action" id="btnUploadResidenceProofCurrent" onclick="triggerFileInput('ResidenceProofCurrent')" aria-label="Upload Current Residence Proof from device">
-                <span aria-hidden="true">📁</span> <span>Upload Document</span>
+                <span aria-hidden="true">📁</span> <span data-i18n="btnUploadDoc">Upload Document</span>
               </button>
               <button type="button" class="btn-action" id="btnCameraResidenceProofCurrent" onclick="openCameraModal('ResidenceProofCurrent')" aria-label="Take Residence Proof photo with camera">
-                <span aria-hidden="true">📷</span> <span>Take Photo</span>
+                <span aria-hidden="true">📷</span> <span data-i18n="btnTakePhoto">Take Photo</span>
               </button>
               <input type="file" id="fileInputResidenceProofCurrent" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('ResidenceProofCurrent', this)">
             </div>
             <div class="doc-manual-entry-trigger" id="manualTriggerResidenceProofCurrent">
-              <button type="button" class="btn-link-sm" onclick="openManualCorrection('ResidenceProofCurrent')">✏️ Enter Address Manually</button>
+              <button type="button" class="btn-link-sm" onclick="openManualCorrection('ResidenceProofCurrent')" data-i18n="btnManualResidence">✏️ Enter Address Manually</button>
             </div>
 
             <div class="doc-progress-container" id="progressResidenceProofCurrent" style="display: none;" aria-live="polite">
               <div class="doc-progress-spinner" aria-hidden="true"></div>
-              <span class="doc-progress-text" id="progressTextResidenceProofCurrent">Uploading &amp; analyzing document with OCR...</span>
+              <span class="doc-progress-text" id="progressTextResidenceProofCurrent" data-i18n="docProcessing">Uploading &amp; analyzing document with OCR...</span>
             </div>
 
             <!-- OCR Extraction & Verification Results Box -->
             <div class="doc-results-box" id="resultsResidenceProofCurrent" style="display: none;" aria-live="polite">
-              <h4 class="results-heading">Extracted Residence Details</h4>
-              <p class="results-subtext">Please verify that the address, city, state, and 6-digit PIN code are correct.</p>
+              <h4 class="results-heading" data-i18n="resultsHeadingResidence">Extracted Residence Details</h4>
+              <p class="results-subtext" data-i18n="subtextResidence">Please verify that the address, city, state, and 6-digit PIN code are correct.</p>
               
               <!-- Dynamic Field Mismatch Warning Alert -->
               <div id="mismatchAlertResidenceProofCurrent" style="display: none;"></div>
@@ -517,13 +459,13 @@
               <div class="extracted-fields-grid" id="fieldsResidenceProofCurrent"></div>
 
               <div class="doc-confirmation-actions" id="confirmActionsResidenceProofCurrent">
-                <button type="button" class="btn-primary" id="btnConfirmResidenceProofCurrent" onclick="confirmDocument('ResidenceProofCurrent')">
+                <button type="button" class="btn-primary" id="btnConfirmResidenceProofCurrent" onclick="confirmDocument('ResidenceProofCurrent')" data-i18n="btnConfirmDetails">
                   &check; Confirm These Details
                 </button>
-                <button type="button" class="btn-secondary" id="btnEditResidenceProofCurrent" onclick="openManualCorrection('ResidenceProofCurrent')">
+                <button type="button" class="btn-secondary" id="btnEditResidenceProofCurrent" onclick="openManualCorrection('ResidenceProofCurrent')" data-i18n="btnEditValues">
                   ✏️ Edit Values
                 </button>
-                <button type="button" class="btn-secondary" id="btnRetryResidenceProofCurrent" onclick="retryDocument('ResidenceProofCurrent')">
+                <button type="button" class="btn-secondary" id="btnRetryResidenceProofCurrent" onclick="retryDocument('ResidenceProofCurrent')" data-i18n="btnReuploadRetake">
                   🔄 Re-upload / Retake
                 </button>
               </div>
@@ -532,11 +474,11 @@
             <div class="doc-error-box" id="errorResidenceProofCurrent" style="display: none;" role="alert">
               <span class="doc-error-icon" aria-hidden="true">⚠️</span>
               <div class="doc-error-content">
-                <strong id="errorTitleResidenceProofCurrent">Extraction Incomplete</strong>
+                <strong id="errorTitleResidenceProofCurrent" data-i18n="errorTitleIncomplete">Extraction Incomplete</strong>
                 <p id="errorMsgResidenceProofCurrent"></p>
                 <div style="margin-top: 10px; display: flex; gap: 8px;">
-                  <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('ResidenceProofCurrent')">Try Again</button>
-                  <button type="button" class="btn-link-sm" onclick="openManualCorrection('ResidenceProofCurrent')">Enter Manually</button>
+                  <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('ResidenceProofCurrent')" data-i18n="btnTryAgain">Try Again</button>
+                  <button type="button" class="btn-link-sm" onclick="openManualCorrection('ResidenceProofCurrent')" data-i18n="btnEnterManually">Enter Manually</button>
                 </div>
               </div>
             </div>
@@ -546,7 +488,7 @@
         <!-- PERMANENT ADDRESS SAME AS CURRENT TOGGLE -->
         <div class="address-same-toggle-card" style="margin-top: 18px; padding: 16px 20px; background: #F8FAFC; border: 1.5px solid var(--border-subtle); border-radius: 12px; display: flex; align-items: center; gap: 12px;">
           <input type="checkbox" id="chkSameAsCurrentAddress" checked onchange="toggleSameAsCurrentAddress(this)" style="width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary-navy);">
-          <label for="chkSameAsCurrentAddress" style="font-weight: 700; color: #1E293B; cursor: pointer; font-size: 14px; margin: 0;">
+          <label for="chkSameAsCurrentAddress" data-i18n="labelSameAsCurrent" style="font-weight: 700; color: #1E293B; cursor: pointer; font-size: 14px; margin: 0;">
             Permanent address is the same as current residential address
           </label>
         </div>
@@ -558,43 +500,43 @@
               <span class="doc-card-icon" aria-hidden="true">🏡</span>
               <div>
                 <div class="doc-card-title-row">
-                  <h3 class="doc-card-title" id="titleResidenceProofPermanent">Permanent Residence Proof <span class="required-asterisk" aria-hidden="true">*</span></h3>
-                  <span class="pill-badge pill-ocr">Automated OCR</span>
+                  <h3 class="doc-card-title" id="titleResidenceProofPermanent"><span data-i18n="titleResidenceProofPermanent">Permanent Residence Proof</span> <span class="required-asterisk" aria-hidden="true">*</span></h3>
+                  <span class="pill-badge pill-ocr" data-i18n="tagAutomatedOCR">Automated OCR</span>
                 </div>
-                <p class="doc-card-desc" id="descResidenceProofPermanent">Government document, Voter ID, or utility bill showing your permanent residence address.</p>
+                <p class="doc-card-desc" id="descResidenceProofPermanent" data-i18n="descResidenceProofPermanent">Government document, Voter ID, or utility bill showing your permanent residence address.</p>
               </div>
             </div>
-            <span class="status-badge badge-pending" id="badgeResidenceProofPermanent">Pending Upload</span>
+            <span class="status-badge badge-pending" id="badgeResidenceProofPermanent" data-i18n="badgeNotUploaded">Pending Upload</span>
           </div>
 
           <div class="doc-card-body">
             <div class="doc-format-guidance">
-              <span id="guideAcceptedResidenceProofPermanent">Accepted: <strong>JPG, PNG, PDF</strong></span>
-              <span id="guideMaxSizeResidenceProofPermanent">Max Size: 15 MB</span>
+              <span id="guideAcceptedResidenceProofPermanent" data-i18n-html="guideAcceptedDocs">Accepted: <strong>JPG, PNG, PDF</strong></span>
+              <span id="guideMaxSizeResidenceProofPermanent" data-i18n="guideMaxSize">Max Size: 15 MB</span>
             </div>
 
             <div class="doc-action-row" id="actionsResidenceProofPermanent">
               <button type="button" class="btn-action" id="btnUploadResidenceProofPermanent" onclick="triggerFileInput('ResidenceProofPermanent')" aria-label="Upload Permanent Residence Proof from device">
-                <span aria-hidden="true">📁</span> <span>Upload Document</span>
+                <span aria-hidden="true">📁</span> <span data-i18n="btnUploadDoc">Upload Document</span>
               </button>
               <button type="button" class="btn-action" id="btnCameraResidenceProofPermanent" onclick="openCameraModal('ResidenceProofPermanent')" aria-label="Take photo with camera">
-                <span aria-hidden="true">📷</span> <span>Take Photo</span>
+                <span aria-hidden="true">📷</span> <span data-i18n="btnTakePhoto">Take Photo</span>
               </button>
               <input type="file" id="fileInputResidenceProofPermanent" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('ResidenceProofPermanent', this)">
             </div>
             <div class="doc-manual-entry-trigger" id="manualTriggerResidenceProofPermanent">
-              <button type="button" class="btn-link-sm" onclick="openManualCorrection('ResidenceProofPermanent')">✏️ Enter Address Manually</button>
+              <button type="button" class="btn-link-sm" onclick="openManualCorrection('ResidenceProofPermanent')" data-i18n="btnManualResidence">✏️ Enter Address Manually</button>
             </div>
 
             <div class="doc-progress-container" id="progressResidenceProofPermanent" style="display: none;" aria-live="polite">
               <div class="doc-progress-spinner" aria-hidden="true"></div>
-              <span class="doc-progress-text" id="progressTextResidenceProofPermanent">Uploading &amp; analyzing document with OCR...</span>
+              <span class="doc-progress-text" id="progressTextResidenceProofPermanent" data-i18n="docProcessing">Uploading &amp; analyzing document with OCR...</span>
             </div>
 
             <!-- OCR Extraction & Verification Results Box -->
             <div class="doc-results-box" id="resultsResidenceProofPermanent" style="display: none;" aria-live="polite">
-              <h4 class="results-heading">Extracted Permanent Residence Details</h4>
-              <p class="results-subtext">Please verify that permanent address lines and PIN code are correct.</p>
+              <h4 class="results-heading" data-i18n="resultsHeadingPermResidence">Extracted Permanent Residence Details</h4>
+              <p class="results-subtext" data-i18n="subtextPermResidence">Please verify that permanent address lines and PIN code are correct.</p>
               
               <!-- Dynamic Field Mismatch Warning Alert -->
               <div id="mismatchAlertResidenceProofPermanent" style="display: none;"></div>
@@ -602,13 +544,13 @@
               <div class="extracted-fields-grid" id="fieldsResidenceProofPermanent"></div>
 
               <div class="doc-confirmation-actions" id="confirmActionsResidenceProofPermanent">
-                <button type="button" class="btn-primary" id="btnConfirmResidenceProofPermanent" onclick="confirmDocument('ResidenceProofPermanent')">
+                <button type="button" class="btn-primary" id="btnConfirmResidenceProofPermanent" onclick="confirmDocument('ResidenceProofPermanent')" data-i18n="btnConfirmDetails">
                   &check; Confirm These Details
                 </button>
-                <button type="button" class="btn-secondary" id="btnEditResidenceProofPermanent" onclick="openManualCorrection('ResidenceProofPermanent')">
+                <button type="button" class="btn-secondary" id="btnEditResidenceProofPermanent" onclick="openManualCorrection('ResidenceProofPermanent')" data-i18n="btnEditValues">
                   ✏️ Edit Values
                 </button>
-                <button type="button" class="btn-secondary" id="btnRetryResidenceProofPermanent" onclick="retryDocument('ResidenceProofPermanent')">
+                <button type="button" class="btn-secondary" id="btnRetryResidenceProofPermanent" onclick="retryDocument('ResidenceProofPermanent')" data-i18n="btnReuploadRetake">
                   🔄 Re-upload / Retake
                 </button>
               </div>
@@ -617,11 +559,11 @@
             <div class="doc-error-box" id="errorResidenceProofPermanent" style="display: none;" role="alert">
               <span class="doc-error-icon" aria-hidden="true">⚠️</span>
               <div class="doc-error-content">
-                <strong id="errorTitleResidenceProofPermanent">Extraction Incomplete</strong>
+                <strong id="errorTitleResidenceProofPermanent" data-i18n="errorTitleIncomplete">Extraction Incomplete</strong>
                 <p id="errorMsgResidenceProofPermanent"></p>
                 <div style="margin-top: 10px; display: flex; gap: 8px;">
-                  <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('ResidenceProofPermanent')">Try Again</button>
-                  <button type="button" class="btn-link-sm" onclick="openManualCorrection('ResidenceProofPermanent')">Enter Manually</button>
+                  <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('ResidenceProofPermanent')" data-i18n="btnTryAgain">Try Again</button>
+                  <button type="button" class="btn-link-sm" onclick="openManualCorrection('ResidenceProofPermanent')" data-i18n="btnEnterManually">Enter Manually</button>
                 </div>
               </div>
             </div>
@@ -630,7 +572,7 @@
 
         <!-- Pane 1 Navigation -->
         <div class="pane-footer-nav" style="justify-content: flex-end;">
-          <button type="button" class="btn-primary" id="btnNextEmployment" onclick="goToEmployment()">
+          <button type="button" class="btn-primary" id="btnNextEmployment" onclick="goToEmployment()" data-i18n="btnNextEmployment">
             Next: Employment Documents &rarr;
           </button>
         </div>
@@ -639,15 +581,13 @@
       <!-- ============================================================ -->
       <!-- PANE 2: PREVIOUS EMPLOYMENT RECORDS (OPTIONAL)              -->
       <!-- ============================================================ -->
-      <div class="doc-category-pane" id="paneEmployment" role="tabpanel" aria-labelledby="tabEmployment" style="display: none;">
+      <div class="doc-category-pane" id="paneEmployment" role="tabpanel" aria-labelledby="titleAppointmentLetter" style="display: none;">
         <div class="pane-intro-header">
           <h2 class="pane-intro-title">
             <span aria-hidden="true">💼</span>
-            <span>Previous Employment Records (Optional)</span>
+            <span data-i18n="paneEmploymentTitle">Previous Employment Records (Optional)</span>
           </h2>
-          <p class="pane-intro-desc">
-            Appointment letter, relieving letter, and pay slips from your previous organization (Optional). Upload only documents you currently have available, or proceed to the next step.
-          </p>
+          <p class="pane-intro-desc" data-i18n="paneEmploymentDesc">Appointment letter, relieving letter, and pay slips from your previous organization (Optional). Upload only documents you currently have available, or proceed to the next step.</p>
         </div>
 
         <!-- Appointment Letter (Non-OCR) -->
@@ -657,39 +597,39 @@
               <span class="doc-card-icon" aria-hidden="true">📑</span>
               <div>
                 <div class="doc-card-title-row">
-                  <h3 class="doc-card-title" id="titleAppointmentLetter">Appointment Letter</h3>
-                  <span class="pill-badge pill-upload">Direct File Upload</span>
+                  <h3 class="doc-card-title" id="titleAppointmentLetter" data-i18n="titleAppointmentLetter">Appointment Letter</h3>
+                  <span class="pill-badge pill-upload" data-i18n="tagDirectUpload">Direct File Upload</span>
                 </div>
-                <p class="doc-card-desc" id="descAppointmentLetter">Appointment or offer letter issued by previous employer.</p>
+                <p class="doc-card-desc" id="descAppointmentLetter" data-i18n="descAppointmentLetter">Appointment or offer letter issued by previous employer.</p>
               </div>
             </div>
-            <span class="status-badge badge-pending" id="badgeAppointmentLetter">Pending Upload</span>
+            <span class="status-badge badge-pending" id="badgeAppointmentLetter" data-i18n="badgeNotUploaded">Pending Upload</span>
           </div>
 
           <div class="doc-card-body">
             <div class="doc-format-guidance">
-              <span>Accepted: <strong>JPG, PNG, PDF</strong> &bull; Max Size: 15 MB</span>
+              <span data-i18n-html="guideAcceptedDocsWithMax">Accepted: <strong>JPG, PNG, PDF</strong> &bull; Max Size: 15 MB</span>
             </div>
 
             <div class="doc-action-row" id="actionsAppointmentLetter">
               <button type="button" class="btn-action" onclick="triggerFileInput('AppointmentLetter')">
-                <span aria-hidden="true">📁</span> <span>Upload Document</span>
+                <span aria-hidden="true">📁</span> <span data-i18n="btnUploadDoc">Upload Document</span>
               </button>
               <button type="button" class="btn-action" onclick="openCameraModal('AppointmentLetter')">
-                <span aria-hidden="true">📷</span> <span>Take Photo</span>
+                <span aria-hidden="true">📷</span> <span data-i18n="btnTakePhoto">Take Photo</span>
               </button>
               <input type="file" id="fileInputAppointmentLetter" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('AppointmentLetter', this)">
             </div>
             <div class="doc-progress-container" id="progressAppointmentLetter" style="display: none;" aria-live="polite">
               <div class="doc-progress-spinner" aria-hidden="true"></div>
-              <span class="doc-progress-text" id="progressTextAppointmentLetter">Uploading document...</span>
+              <span class="doc-progress-text" id="progressTextAppointmentLetter" data-i18n="docUploading">Uploading document...</span>
             </div>
             <div class="doc-results-box" id="resultsAppointmentLetter" style="display: none;"></div>
             <div class="doc-error-box" id="errorAppointmentLetter" style="display: none;" role="alert">
               <span class="doc-error-icon" aria-hidden="true">⚠️</span>
               <div class="doc-error-content">
                 <p id="errorMsgAppointmentLetter"></p>
-                <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('AppointmentLetter')">Try Again</button>
+                <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('AppointmentLetter')" data-i18n="btnTryAgain">Try Again</button>
               </div>
             </div>
           </div>
@@ -702,39 +642,39 @@
               <span class="doc-card-icon" aria-hidden="true">📜</span>
               <div>
                 <div class="doc-card-title-row">
-                  <h3 class="doc-card-title" id="titleRelievingLetter">Relieving Letter</h3>
-                  <span class="pill-badge pill-upload">Direct File Upload</span>
+                  <h3 class="doc-card-title" id="titleRelievingLetter" data-i18n="titleRelievingLetter">Relieving Letter</h3>
+                  <span class="pill-badge pill-upload" data-i18n="tagDirectUpload">Direct File Upload</span>
                 </div>
-                <p class="doc-card-desc" id="descRelievingLetter">Relieving or experience letter issued upon exit by previous employer.</p>
+                <p class="doc-card-desc" id="descRelievingLetter" data-i18n="descRelievingLetter">Relieving or experience letter issued upon exit by previous employer.</p>
               </div>
             </div>
-            <span class="status-badge badge-pending" id="badgeRelievingLetter">Pending Upload</span>
+            <span class="status-badge badge-pending" id="badgeRelievingLetter" data-i18n="badgeNotUploaded">Pending Upload</span>
           </div>
 
           <div class="doc-card-body">
             <div class="doc-format-guidance">
-              <span>Accepted: <strong>JPG, PNG, PDF</strong> &bull; Max Size: 15 MB</span>
+              <span data-i18n-html="guideAcceptedDocsWithMax">Accepted: <strong>JPG, PNG, PDF</strong> &bull; Max Size: 15 MB</span>
             </div>
 
             <div class="doc-action-row" id="actionsRelievingLetter">
               <button type="button" class="btn-action" onclick="triggerFileInput('RelievingLetter')">
-                <span aria-hidden="true">📁</span> <span>Upload Document</span>
+                <span aria-hidden="true">📁</span> <span data-i18n="btnUploadDoc">Upload Document</span>
               </button>
               <button type="button" class="btn-action" onclick="openCameraModal('RelievingLetter')">
-                <span aria-hidden="true">📷</span> <span>Take Photo</span>
+                <span aria-hidden="true">📷</span> <span data-i18n="btnTakePhoto">Take Photo</span>
               </button>
               <input type="file" id="fileInputRelievingLetter" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('RelievingLetter', this)">
             </div>
             <div class="doc-progress-container" id="progressRelievingLetter" style="display: none;" aria-live="polite">
               <div class="doc-progress-spinner" aria-hidden="true"></div>
-              <span class="doc-progress-text" id="progressTextRelievingLetter">Uploading document...</span>
+              <span class="doc-progress-text" id="progressTextRelievingLetter" data-i18n="docUploading">Uploading document...</span>
             </div>
             <div class="doc-results-box" id="resultsRelievingLetter" style="display: none;"></div>
             <div class="doc-error-box" id="errorRelievingLetter" style="display: none;" role="alert">
               <span class="doc-error-icon" aria-hidden="true">⚠️</span>
               <div class="doc-error-content">
                 <p id="errorMsgRelievingLetter"></p>
-                <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('RelievingLetter')">Try Again</button>
+                <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('RelievingLetter')" data-i18n="btnTryAgain">Try Again</button>
               </div>
             </div>
           </div>
@@ -745,13 +685,11 @@
           <div style="margin-bottom: 16px;">
             <div class="doc-card-title-row">
               <h3 style="font-size: 1.08rem; font-weight: 800; color: var(--primary-navy); margin: 0; display: flex; align-items: center; gap: 8px;">
-                <span aria-hidden="true">💳</span> <span>Pay Slips (Last 3 Months)</span>
+                <span aria-hidden="true">💳</span> <span data-i18n="secPaySlipsTitle">Pay Slips (Last 3 Months)</span>
               </h3>
-              <span class="pill-badge pill-upload">Direct File Upload</span>
+              <span class="pill-badge pill-upload" data-i18n="tagDirectUpload">Direct File Upload</span>
             </div>
-            <p style="font-size: 0.82rem; color: var(--text-muted); margin: 4px 0 0 0;">
-              Consecutive monthly salary slips from the last 3 months of previous employment.
-            </p>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin: 4px 0 0 0;" data-i18n="descPaySlips">Consecutive monthly salary slips from the last 3 months of previous employment.</p>
           </div>
 
           <div class="payslips-rows-list">
@@ -760,18 +698,18 @@
               <div class="payslip-row-left">
                 <div class="payslip-row-icon" aria-hidden="true">📄</div>
                 <div>
-                  <div class="payslip-row-title" id="titlePaySlip1">Pay Slip — Month 1</div>
-                  <div class="payslip-row-desc">Most recent monthly salary slip</div>
+                  <div class="payslip-row-title" id="titlePaySlip1" data-i18n="titlePaySlip1">Pay Slip — Month 1</div>
+                  <div class="payslip-row-desc" data-i18n="descPaySlip1">Most recent monthly salary slip</div>
                 </div>
               </div>
               <div class="payslip-row-right">
-                <span class="status-badge badge-pending" id="badgePaySlip1" style="font-size: 11px;">Pending Upload</span>
+                <span class="status-badge badge-pending" id="badgePaySlip1" style="font-size: 11px;" data-i18n="badgeNotUploaded">Pending Upload</span>
                 <div class="doc-action-row" id="actionsPaySlip1" style="margin: 0; gap: 6px;">
                   <button type="button" class="btn-action" style="padding: 6px 12px; font-size: 12px;" onclick="triggerFileInput('PaySlip1')">
-                    📁 <span>Upload</span>
+                    📁 <span data-i18n="btnUploadShort">Upload</span>
                   </button>
                   <button type="button" class="btn-action" style="padding: 6px 12px; font-size: 12px;" onclick="openCameraModal('PaySlip1')">
-                    📷 <span>Photo</span>
+                    📷 <span data-i18n="btnPhotoShort">Photo</span>
                   </button>
                   <input type="file" id="fileInputPaySlip1" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('PaySlip1', this)">
                 </div>
@@ -781,7 +719,7 @@
                 <div class="doc-results-box" id="resultsPaySlip1" style="display: none; margin: 0;"></div>
                 <div class="doc-error-box" id="errorPaySlip1" style="display: none; margin: 0;">
                   <p id="errorMsgPaySlip1" style="font-size: 12px; margin: 0 0 6px 0;"></p>
-                  <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PaySlip1')">Retry</button>
+                  <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PaySlip1')" data-i18n="btnRetry">Retry</button>
                 </div>
               </div>
             </article>
@@ -791,18 +729,18 @@
               <div class="payslip-row-left">
                 <div class="payslip-row-icon" aria-hidden="true">📄</div>
                 <div>
-                  <div class="payslip-row-title" id="titlePaySlip2">Pay Slip — Month 2</div>
-                  <div class="payslip-row-desc">Second month salary slip</div>
+                  <div class="payslip-row-title" id="titlePaySlip2" data-i18n="titlePaySlip2">Pay Slip — Month 2</div>
+                  <div class="payslip-row-desc" data-i18n="descPaySlip2">Second month salary slip</div>
                 </div>
               </div>
               <div class="payslip-row-right">
-                <span class="status-badge badge-pending" id="badgePaySlip2" style="font-size: 11px;">Pending Upload</span>
+                <span class="status-badge badge-pending" id="badgePaySlip2" style="font-size: 11px;" data-i18n="badgeNotUploaded">Pending Upload</span>
                 <div class="doc-action-row" id="actionsPaySlip2" style="margin: 0; gap: 6px;">
                   <button type="button" class="btn-action" style="padding: 6px 12px; font-size: 12px;" onclick="triggerFileInput('PaySlip2')">
-                    📁 <span>Upload</span>
+                    📁 <span data-i18n="btnUploadShort">Upload</span>
                   </button>
                   <button type="button" class="btn-action" style="padding: 6px 12px; font-size: 12px;" onclick="openCameraModal('PaySlip2')">
-                    📷 <span>Photo</span>
+                    📷 <span data-i18n="btnPhotoShort">Photo</span>
                   </button>
                   <input type="file" id="fileInputPaySlip2" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('PaySlip2', this)">
                 </div>
@@ -812,7 +750,7 @@
                 <div class="doc-results-box" id="resultsPaySlip2" style="display: none; margin: 0;"></div>
                 <div class="doc-error-box" id="errorPaySlip2" style="display: none; margin: 0;">
                   <p id="errorMsgPaySlip2" style="font-size: 12px; margin: 0 0 6px 0;"></p>
-                  <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PaySlip2')">Retry</button>
+                  <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PaySlip2')" data-i18n="btnRetry">Retry</button>
                 </div>
               </div>
             </article>
@@ -822,18 +760,18 @@
               <div class="payslip-row-left">
                 <div class="payslip-row-icon" aria-hidden="true">📄</div>
                 <div>
-                  <div class="payslip-row-title" id="titlePaySlip3">Pay Slip — Month 3</div>
-                  <div class="payslip-row-desc">Third month salary slip</div>
+                  <div class="payslip-row-title" id="titlePaySlip3" data-i18n="titlePaySlip3">Pay Slip — Month 3</div>
+                  <div class="payslip-row-desc" data-i18n="descPaySlip3">Third month salary slip</div>
                 </div>
               </div>
               <div class="payslip-row-right">
-                <span class="status-badge badge-pending" id="badgePaySlip3" style="font-size: 11px;">Pending Upload</span>
+                <span class="status-badge badge-pending" id="badgePaySlip3" style="font-size: 11px;" data-i18n="badgeNotUploaded">Pending Upload</span>
                 <div class="doc-action-row" id="actionsPaySlip3" style="margin: 0; gap: 6px;">
                   <button type="button" class="btn-action" style="padding: 6px 12px; font-size: 12px;" onclick="triggerFileInput('PaySlip3')">
-                    📁 <span>Upload</span>
+                    📁 <span data-i18n="btnUploadShort">Upload</span>
                   </button>
                   <button type="button" class="btn-action" style="padding: 6px 12px; font-size: 12px;" onclick="openCameraModal('PaySlip3')">
-                    📷 <span>Photo</span>
+                    📷 <span data-i18n="btnPhotoShort">Photo</span>
                   </button>
                   <input type="file" id="fileInputPaySlip3" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('PaySlip3', this)">
                 </div>
@@ -843,7 +781,7 @@
                 <div class="doc-results-box" id="resultsPaySlip3" style="display: none; margin: 0;"></div>
                 <div class="doc-error-box" id="errorPaySlip3" style="display: none; margin: 0;">
                   <p id="errorMsgPaySlip3" style="font-size: 12px; margin: 0 0 6px 0;"></p>
-                  <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PaySlip3')">Retry</button>
+                  <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PaySlip3')" data-i18n="btnRetry">Retry</button>
                 </div>
               </div>
             </article>
@@ -852,10 +790,10 @@
 
         <!-- Pane 2 Navigation -->
         <div class="pane-footer-nav">
-          <button type="button" class="btn-secondary" onclick="switchDocCategory('identity')">
+          <button type="button" class="btn-secondary" onclick="switchDocCategory('identity')" data-i18n="btnBackIdentity">
             &larr; Back: Identity Documents
           </button>
-          <button type="button" class="btn-primary" onclick="switchDocCategory('education')">
+          <button type="button" class="btn-primary" onclick="switchDocCategory('education')" data-i18n="btnNextEducation">
             Next: Education &amp; Qualifications &rarr;
           </button>
         </div>
@@ -864,15 +802,13 @@
       <!-- ============================================================ -->
       <!-- PANE 3: EDUCATION & QUALIFICATIONS (OPTIONAL)                -->
       <!-- ============================================================ -->
-      <div class="doc-category-pane" id="paneEducation" role="tabpanel" aria-labelledby="tabEducation" style="display: none;">
+      <div class="doc-category-pane" id="paneEducation" role="tabpanel" aria-labelledby="titleEducationCert" style="display: none;">
         <div class="pane-intro-header">
           <h2 class="pane-intro-title">
             <span aria-hidden="true">🎓</span>
-            <span>Education &amp; Qualifications (Optional)</span>
+            <span data-i18n="paneEducationTitle">Education &amp; Qualifications (Optional)</span>
           </h2>
-          <p class="pane-intro-desc">
-            Educational mark sheets and qualification certificates (Optional). Upload available certificates, or continue to additional details.
-          </p>
+          <p class="pane-intro-desc" data-i18n="paneEducationDesc">Educational mark sheets and qualification certificates (Optional). Upload available certificates, or continue to additional details.</p>
         </div>
 
         <!-- Educational Certificates / Mark Sheets (Non-OCR) -->
@@ -882,39 +818,39 @@
               <span class="doc-card-icon" aria-hidden="true">🎓</span>
               <div>
                 <div class="doc-card-title-row">
-                  <h3 class="doc-card-title" id="titleEducationCert">Educational Certificates &amp; Mark Sheets</h3>
-                  <span class="pill-badge pill-upload">Direct File Upload</span>
+                  <h3 class="doc-card-title" id="titleEducationCert" data-i18n="titleEducationCert">Educational Certificates &amp; Mark Sheets</h3>
+                  <span class="pill-badge pill-upload" data-i18n="tagDirectUpload">Direct File Upload</span>
                 </div>
-                <p class="doc-card-desc" id="descEducationCert">Highest qualification degree certificate, diploma, or semester mark sheets.</p>
+                <p class="doc-card-desc" id="descEducationCert" data-i18n="descEducationCert">Highest qualification degree certificate, diploma, or semester mark sheets.</p>
               </div>
             </div>
-            <span class="status-badge badge-pending" id="badgeEducationCert">Pending Upload</span>
+            <span class="status-badge badge-pending" id="badgeEducationCert" data-i18n="badgeNotUploaded">Pending Upload</span>
           </div>
 
           <div class="doc-card-body">
             <div class="doc-format-guidance">
-              <span>Accepted: <strong>JPG, PNG, PDF</strong> &bull; Max Size: 15 MB</span>
+              <span data-i18n-html="guideAcceptedDocsWithMax">Accepted: <strong>JPG, PNG, PDF</strong> &bull; Max Size: 15 MB</span>
             </div>
 
             <div class="doc-action-row" id="actionsEducationCert">
               <button type="button" class="btn-action" onclick="triggerFileInput('EducationCert')">
-                <span aria-hidden="true">📁</span> <span>Upload Certificate</span>
+                <span aria-hidden="true">📁</span> <span data-i18n="btnUploadCert">Upload Certificate</span>
               </button>
               <button type="button" class="btn-action" onclick="openCameraModal('EducationCert')">
-                <span aria-hidden="true">📷</span> <span>Take Photo</span>
+                <span aria-hidden="true">📷</span> <span data-i18n="btnTakePhoto">Take Photo</span>
               </button>
               <input type="file" id="fileInputEducationCert" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('EducationCert', this)">
             </div>
             <div class="doc-progress-container" id="progressEducationCert" style="display: none;" aria-live="polite">
               <div class="doc-progress-spinner" aria-hidden="true"></div>
-              <span class="doc-progress-text" id="progressTextEducationCert">Uploading certificate...</span>
+              <span class="doc-progress-text" id="progressTextEducationCert" data-i18n="certUploading">Uploading certificate...</span>
             </div>
             <div class="doc-results-box" id="resultsEducationCert" style="display: none;"></div>
             <div class="doc-error-box" id="errorEducationCert" style="display: none;" role="alert">
               <span class="doc-error-icon" aria-hidden="true">⚠️</span>
               <div class="doc-error-content">
                 <p id="errorMsgEducationCert"></p>
-                <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('EducationCert')">Try Again</button>
+                <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('EducationCert')" data-i18n="btnTryAgain">Try Again</button>
               </div>
             </div>
 
@@ -922,7 +858,7 @@
             <div class="extra-certs-list" id="extraEducationCertsContainer"></div>
 
             <div style="margin-top: 16px; display: flex; justify-content: flex-end;">
-              <button type="button" class="btn-secondary btn-sm" id="btnAddEducationCert" onclick="addAdditionalEducationCert()">
+              <button type="button" class="btn-secondary btn-sm" id="btnAddEducationCert" onclick="addAdditionalEducationCert()" data-i18n="btnAddEducationCert">
                 + Upload Additional Certificate
               </button>
             </div>
@@ -931,10 +867,10 @@
 
         <!-- Pane 3 Navigation -->
         <div class="pane-footer-nav">
-          <button type="button" class="btn-secondary" onclick="switchDocCategory('employment')">
+          <button type="button" class="btn-secondary" onclick="switchDocCategory('employment')" data-i18n="btnBackEmployment">
             &larr; Back: Employment Documents
           </button>
-          <button type="button" class="btn-primary" onclick="switchDocCategory('additional')">
+          <button type="button" class="btn-primary" onclick="switchDocCategory('additional')" data-i18n="btnNextAdditional">
             Next: Additional Details &rarr;
           </button>
         </div>
@@ -943,15 +879,13 @@
       <!-- ============================================================ -->
       <!-- PANE 4: ADDITIONAL DETAILS (EMPLOYEE PHOTOGRAPH)             -->
       <!-- ============================================================ -->
-      <div class="doc-category-pane" id="paneAdditional" role="tabpanel" aria-labelledby="tabAdditional" style="display: none;">
+      <div class="doc-category-pane" id="paneAdditional" role="tabpanel" aria-labelledby="titlePassportPhoto1" style="display: none;">
         <div class="pane-intro-header">
           <h2 class="pane-intro-title">
             <span aria-hidden="true">📎</span>
-            <span>Additional Details: Employee Photograph</span>
+            <span data-i18n="paneAdditionalTitle">Additional Details: Employee Photograph</span>
           </h2>
-          <p class="pane-intro-desc">
-            Please upload one recent passport-size photograph with a light background for your employee record before proceeding to the questionnaire.
-          </p>
+          <p class="pane-intro-desc" data-i18n="paneAdditionalDesc">Please upload one recent passport-size photograph with a light background for your employee record before proceeding to the questionnaire.</p>
         </div>
 
         <!-- 1. PASSPORT PHOTOGRAPHS STUDIO (1 REQUIRED) -->
@@ -960,13 +894,11 @@
             <div>
               <div class="doc-card-title-row">
                 <h3 style="font-size: 1.08rem; font-weight: 800; color: var(--primary-navy); margin: 0; display: flex; align-items: center; gap: 8px;">
-                  <span aria-hidden="true">📸</span> <span>Passport-Size Photograph (1 Required)</span>
+                  <span aria-hidden="true">📸</span> <span data-i18n="secPassportPhotoTitle">Passport-Size Photograph (1 Required)</span>
                 </h3>
-                <span class="pill-badge pill-upload">Direct Photo Upload</span>
+                <span class="pill-badge pill-upload" data-i18n="tagDirectPhoto">Direct Photo Upload</span>
               </div>
-              <p style="font-size: 0.82rem; color: var(--text-muted); margin: 4px 0 0 0;">
-                One recent front-facing passport-size photograph with light background.
-              </p>
+              <p style="font-size: 0.82rem; color: var(--text-muted); margin: 4px 0 0 0;" data-i18n="descPassportPhotoStudio">One recent front-facing passport-size photograph with light background.</p>
             </div>
             <span class="status-badge badge-pending" id="badgeAllPhotos">0 of 1 Uploaded</span>
           </div>
@@ -978,15 +910,15 @@
                 <img src="" alt="Employee Photograph" class="photo-slot-preview-img" id="previewImgPassportPhoto1">
                 <span class="photo-slot-preview-placeholder" id="placeholderPassportPhoto1" aria-hidden="true">👤</span>
               </div>
-              <div class="photo-slot-title" id="titlePassportPhoto1">Employee Photograph</div>
-              <span class="status-badge badge-pending photo-slot-status" id="badgePassportPhoto1">Pending Upload</span>
+              <div class="photo-slot-title" id="titlePassportPhoto1" data-i18n="titlePassportPhoto1">Employee Photograph</div>
+              <span class="status-badge badge-pending photo-slot-status" id="badgePassportPhoto1" data-i18n="badgeNotUploaded">Pending Upload</span>
               
               <div class="photo-slot-actions" id="actionsPassportPhoto1">
                 <button type="button" class="photo-btn-sm" onclick="triggerFileInput('PassportPhoto1')">
-                  📁 <span>Upload</span>
+                  📁 <span data-i18n="btnUploadShort">Upload</span>
                 </button>
                 <button type="button" class="photo-btn-sm" onclick="openCameraModal('PassportPhoto1')">
-                  📷 <span>Camera</span>
+                  📷 <span data-i18n="btnCameraShort">Camera</span>
                 </button>
                 <input type="file" id="fileInputPassportPhoto1" style="display: none;" accept=".jpg,.jpeg,.png" onchange="onFileSelected('PassportPhoto1', this)">
               </div>
@@ -996,7 +928,7 @@
               <div class="doc-results-box" id="resultsPassportPhoto1" style="display: none; width: 100%; margin-top: 8px;"></div>
               <div class="doc-error-box" id="errorPassportPhoto1" style="display: none; width: 100%; margin-top: 8px;">
                 <p id="errorMsgPassportPhoto1" style="font-size: 11px; margin: 0 0 6px 0;"></p>
-                <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PassportPhoto1')">Retry</button>
+                <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PassportPhoto1')" data-i18n="btnRetry">Retry</button>
               </div>
             </article>
           </div>
@@ -1004,14 +936,14 @@
 
         <!-- Pane 4 Navigation -->
         <div class="pane-footer-nav" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 24px;">
-          <button type="button" class="btn-secondary" onclick="switchDocCategory('education')">
+          <button type="button" class="btn-secondary" onclick="switchDocCategory('education')" data-i18n="btnBackEducation">
             &larr; Back: Education &amp; Qualifications
           </button>
-          <button type="button" class="btn-primary" id="btnContinueToQuestions" onclick="proceedToQuestions()" disabled>
+          <button type="button" class="btn-primary" id="btnContinueToQuestions" onclick="proceedToQuestions()" disabled data-i18n="btnContinueToQuestions">
             Continue to Questionnaire &rarr;
           </button>
         </div>
-        <p class="stage-footer-note" id="docCompletionHint" style="margin-top: 10px; text-align: right;">Please upload your photograph before proceeding to the questionnaire.</p>
+        <p class="stage-footer-note" id="docCompletionHint" style="margin-top: 10px; text-align: right;" data-i18n="docCompletionPhotoHint">Please upload your photograph before proceeding to the questionnaire.</p>
       </div>
     </section>
 
@@ -1099,7 +1031,7 @@
       </div>
 
       <div class="stage-footer-actions" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; max-width: 600px; margin: 24px auto 0;">
-        <button type="button" class="btn-secondary btn-lg" id="btnBackFromReview" onclick="backFromReview()">
+        <button type="button" class="btn-secondary btn-lg" id="btnBackFromReview" onclick="backFromReview()" data-i18n="btnBack">
           &larr; Back
         </button>
         <button type="button" class="btn-primary btn-lg" id="btnFinalSubmit" onclick="handleFinalSubmit()" style="min-width: 220px;" data-i18n="btnFinalSubmit">
@@ -1153,10 +1085,10 @@
         <!-- Camera Quick Toolbar: Zoom & Torch -->
         <div class="camera-toolbar" id="cameraToolbar">
           <div class="camera-zoom-group">
-            <button type="button" class="btn-camera-tool active" id="btnZoom1x" onclick="setCameraZoom(1)">1x</button>
-            <button type="button" class="btn-camera-tool" id="btnZoom2x" onclick="setCameraZoom(2)">2x (Close-Up)</button>
+            <button type="button" class="btn-camera-tool active" id="btnZoom1x" onclick="setCameraZoom(1)" data-i18n="btnZoom1x">1x</button>
+            <button type="button" class="btn-camera-tool" id="btnZoom2x" onclick="setCameraZoom(2)" data-i18n="btnZoom2x">2x (Close-Up)</button>
           </div>
-          <button type="button" class="btn-camera-tool" id="btnTorch" onclick="toggleCameraTorch()" style="display: none;">
+          <button type="button" class="btn-camera-tool" id="btnTorch" onclick="toggleCameraTorch()" style="display: none;" data-i18n="btnTorch">
             ⚡ Torch
           </button>
         </div>
@@ -1264,6 +1196,6 @@
     </div>
   </div>
 
-  <script src="/assets/employee_onboarding/js/onboarding_portal.js?v=16"></script>
+  <script src="/assets/employee_onboarding/js/onboarding_portal.js?v=20"></script>
 </body>
 </html>

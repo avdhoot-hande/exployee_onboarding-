@@ -743,6 +743,25 @@ body.onboarding-page-body {
   outline: none;
 }
 
+.otp-actions-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 20px;
+  width: 100%;
+}
+
+@media (max-width: 480px) {
+  .otp-actions-row {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .otp-actions-row button {
+    width: 100% !important;
+    flex: none !important;
+  }
+}
+
 /* Dev Mode Banner */
 .dev-otp-banner {
   background: #FFFBEB;
@@ -790,6 +809,8 @@ body.onboarding-page-body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 6px;
 }
 
@@ -811,6 +832,8 @@ body.onboarding-page-body {
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .digilocker-desc {
@@ -1213,6 +1236,48 @@ body.onboarding-page-body {
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 16px;
+}
+
+.confirmed-check-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #F0FDF4;
+  border: 1px solid #BBF7D0;
+  border-radius: var(--radius-sm, 8px);
+  padding: 10px 14px;
+  color: #166534;
+  font-size: 0.9rem;
+  font-weight: 600;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.confirmed-check-row .confirmed-check-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  background: #16A34A;
+  color: #FFFFFF;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.confirmed-check-row .btn-link-sm {
+  margin-left: auto;
+  color: var(--primary-royal, #1E3A8A);
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  background: none;
+  border: none;
+  padding: 2px 6px;
+  font-size: 0.85rem;
+  flex-shrink: 0;
 }
 
 .doc-error-box {
@@ -1963,6 +2028,27 @@ body.onboarding-page-body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+}
+
+/* Document-specific camera layouts */
+.portal-modal-backdrop.camera-mode-free .camera-guidance-overlay {
+  display: none !important;
+}
+
+.portal-modal-backdrop.camera-mode-free .camera-zoom-group {
+  display: none !important;
+}
+
+.portal-modal-backdrop.camera-mode-free .camera-preview-badge {
+  display: none !important;
+}
+
+.portal-modal-backdrop.camera-mode-card .camera-guidance-overlay {
+  display: flex !important;
+}
+
+.portal-modal-backdrop.camera-mode-card .camera-zoom-group {
+  display: flex !important;
 }
 
 .document-target-box {
@@ -3122,5 +3208,30 @@ button.doc-cat-tab,
   .otp-field {
     font-size: 1.25rem !important;
     letter-spacing: 0.25em !important;
+  }
+
+  .portal-modal-card {
+    width: calc(100vw - 16px) !important;
+    max-width: 100vw !important;
+    margin: 8px !important;
+    padding: 14px 10px !important;
+    box-sizing: border-box !important;
+  }
+
+  .camera-viewport-container {
+    height: 320px !important;
+  }
+
+  .camera-preview-container {
+    height: 320px !important;
+  }
+
+  .modal-footer {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+
+  .modal-footer button {
+    width: 100% !important;
   }
 }
