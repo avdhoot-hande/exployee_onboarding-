@@ -5,6 +5,75 @@
   "use strict";
 
   // Application State
+  function getDefaultDocState() {
+    return {
+      Aadhaar: { status: "pending", data: {}, failureReason: null, retryCount: 0 },
+      PAN: { status: "pending", data: {}, failureReason: null, retryCount: 0 },
+      ResidenceProofCurrent: { status: "pending", data: {}, failureReason: null, retryCount: 0 },
+      ResidenceProofPermanent: { status: "pending", data: {}, failureReason: null, retryCount: 0 },
+      AppointmentLetter: { status: "pending", data: {}, failureReason: null, retryCount: 0 },
+      RelievingLetter: { status: "pending", data: {}, failureReason: null, retryCount: 0 },
+      PaySlip1: { status: "pending", data: {}, failureReason: null, retryCount: 0 },
+      PaySlip2: { status: "pending", data: {}, failureReason: null, retryCount: 0 },
+      PaySlip3: { status: "pending", data: {}, failureReason: null, retryCount: 0 },
+      EducationCert: { status: "pending", data: {}, failureReason: null, retryCount: 0 },
+      PassportPhoto1: { status: "pending", data: {}, failureReason: null, retryCount: 0 },
+      PassportPhoto2: { status: "pending", data: {}, failureReason: null, retryCount: 0 },
+      PassportPhoto3: { status: "pending", data: {}, failureReason: null, retryCount: 0 }
+    };
+  }
+
+  function ensureDocState(docType) {
+    if (!state.documents) {
+      state.documents = getDefaultDocState();
+    }
+    if (!state.documents[docType]) {
+      state.documents[docType] = { status: "pending", data: {}, failureReason: null, retryCount: 0 };
+    }
+    return state.documents[docType];
+  }
+
+  function checkNameMismatch(registeredName, ocrName) {
+    if (!registeredName || !ocrName) return false;
+    const cleanReg = String(registeredName).trim().toLowerCase();
+    const cleanOcr = String(ocrName).trim().toLowerCase();
+
+    const ignoreList = ["applicant", "none", "null", "[not detected]", "not provided", "guest", ""];
+    if (ignoreList.includes(cleanReg) || ignoreList.includes(cleanOcr)) return false;
+    if (cleanReg.length < 2 || cleanOcr.length < 2) return false;
+
+    const normalize = (s) => s
+      .replace(/^(mr|ms|mrs|shri|smt|dr|km)\.?\s+/i, "")
+      .replace(/[^\p{L}\p{N}\s]/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    const nReg = normalize(cleanReg);
+    const nOcr = normalize(cleanOcr);
+
+    if (!nReg || !nOcr) return false;
+    if (nReg === nOcr) return false;
+
+    const regTokens = nReg.split(" ").filter(t => t.length > 1);
+    const ocrTokens = nOcr.split(" ").filter(t => t.length > 1);
+
+    if (regTokens.length === 0 || ocrTokens.length === 0) return false;
+
+    // Check token intersection
+    const common = regTokens.filter(t => ocrTokens.includes(t));
+    if (common.length > 0) {
+      if (common.some(t => t.length >= 3)) return false;
+      if (common.length >= Math.min(regTokens.length, ocrTokens.length) / 2) return false;
+    }
+
+    // Check surname matching (last token)
+    if (regTokens[regTokens.length - 1] === ocrTokens[ocrTokens.length - 1]) {
+      return false;
+    }
+
+    return true;
+  }
+
   const state = {
     language: sessionStorage.getItem("onb_lang") || localStorage.getItem("onb_lang") || "en",
     currentStep: 1,
@@ -13,10 +82,9 @@
     sessionToken: sessionStorage.getItem("onb_token") || null,
     draftName: sessionStorage.getItem("onb_draft") || null,
     phone: "",
-    documents: {
-      Aadhaar: { status: "pending", data: {}, failureReason: null, retryCount: 0 },
-      PAN: { status: "pending", data: {}, failureReason: null, retryCount: 0 }
-    },
+    documents: getDefaultDocState(),
+    sameAsCurrentAddress: true,
+    references: [],
     activeCameraDoc: null,
     cameraStream: null,
     capturedBlob: null,
@@ -253,7 +321,84 @@
     "referenceCopied": "Copied!",
     "resendInSeconds": "Resend code in {seconds}s",
     "dragDropText": "Drag & drop files here, or",
-    "dropToUpload": "Drop file to upload"
+    "dropToUpload": "Drop file to upload",
+    "secIdentityResidence": "Identity & Residence Proof (Automated OCR)",
+    "titleResidenceProofCurrent": "Current Residence Proof",
+    "descResidenceProofCurrent": "Electricity bill, Gas bill, Water bill, or Bank statement showing current residential address.",
+    "chkSameAsCurrent": "Permanent address is the same as current residential address",
+    "titleResidenceProofPermanent": "Permanent Residence Proof",
+    "descResidenceProofPermanent": "Government document or utility bill showing your permanent residence address.",
+    "resultsSubtextResidence": "Please verify that the address, city, state, and 6-digit PIN code are correct.",
+    "fieldHolderName": "Document Holder Name",
+    "fieldAddress": "Street / Premises Address",
+    "fieldCity": "City / District",
+    "fieldState": "State",
+    "fieldPinCode": "PIN Code",
+    "secEmploymentDocs": "Previous Employment Documents",
+    "secEmploymentDesc": "Appointment letter, relieving letter, and last 3 months pay slips from your previous employer.",
+    "titleAppointmentLetter": "Appointment Letter",
+    "descAppointmentLetter": "Appointment or offer letter issued by previous organization.",
+    "titleRelievingLetter": "Relieving Letter",
+    "descRelievingLetter": "Relieving or experience letter issued upon exit by previous employer.",
+    "secPaySlips": "Pay Slips (Last 3 Months)",
+    "descPaySlips": "Monthly salary slips from the last 3 months of previous employment.",
+    "titlePaySlip1": "Pay Slip — Month 1",
+    "titlePaySlip2": "Pay Slip — Month 2",
+    "titlePaySlip3": "Pay Slip — Month 3",
+    "secEducationPhotos": "Educational Certificates & Photographs",
+    "secEducationPhotosDesc": "Educational mark sheets and 3 passport-size photographs.",
+    "titleEducationCert": "Educational Certificates (Mark sheets)",
+    "descEducationCert": "Highest qualification degree certificate, diploma, or mark sheets.",
+    "secPassportPhotos": "Three Passport-size Photographs",
+    "descPassportPhotos": "Three recent front-facing passport-size photographs.",
+    "titlePassportPhoto1": "Photograph 1",
+    "titlePassportPhoto2": "Photograph 2",
+    "titlePassportPhoto3": "Photograph 3",
+    "badgeUploaded": "Uploaded",
+    "uploadedSuccess": "File uploaded successfully",
+    "btnReplaceFile": "Replace File",
+    "secReferences": "Professional References",
+    "secReferencesDesc": "Contact details of reporting managers from previous organizations.",
+    "secReferenceItem": "Reporting Manager",
+    "lblManagerName": "Reporting Manager Name",
+    "lblCompany": "Organization / Company",
+    "lblDesignation": "Manager's Designation",
+    "lblPhone": "Phone Number",
+    "lblEmail": "Email Address",
+    "lblRelationship": "Reporting Relationship",
+    "btnAddReference": "+ Add Reference",
+    "btnRemoveReference": "Remove",
+    "noReferencesYet": "No professional references added yet. Click '+ Add Reference' to add a reporting manager.",
+    "secResidenceAddress": "Residence Addresses",
+    "lblCurrentAddress": "Current Residential Address",
+    "lblPermanentAddress": "Permanent Residential Address",
+    "secPreviousEmployment": "Previous Employment Records",
+    "secEducationAndPhotos": "Education & Photographs",
+    "msgEnterAddress": "Please enter a valid residential address.",
+    "catIdentity": "Identity & Address",
+    "catEmployment": "Employment",
+    "catEducation": "Education & Photos",
+    "catReferences": "References",
+    "paneIdentityTitle": "Government Identity & Address Verification",
+    "paneIdentityDesc": "Upload your Aadhaar, PAN card, and Residence Proof. Our automated OCR extracts your details to save you time.",
+    "paneEmploymentTitle": "Previous Employment Records",
+    "paneEmploymentDesc": "Appointment letter, relieving letter, and last 3 months pay slips from your previous employer.",
+    "paneEducationTitle": "Education Certificates & Photographs",
+    "paneEducationDesc": "Educational mark sheets and 3 passport-size photographs for your employee file.",
+    "paneReferencesTitle": "Professional References",
+    "paneReferencesDesc": "Provide contact details of reporting managers from previous organizations for verification.",
+    "btnNextEmployment": "Next: Employment Documents",
+    "btnBackIdentity": "Back: Identity",
+    "btnNextEducation": "Next: Education & Photos",
+    "btnBackEmployment": "Back: Employment",
+    "btnNextReferences": "Next: References",
+    "btnBackEducation": "Back: Education & Photos",
+    "secPaySlipsDesc": "Monthly salary slips from the last 3 months of previous employment.",
+    "descPaySlip1": "Most recent monthly salary slip",
+    "descPaySlip2": "Second month salary slip",
+    "descPaySlip3": "Third month salary slip",
+    "btnUpload": "Upload",
+    "btnCamera": "Camera"
   },
   "mr": {
     "pageTitle": "कर्मचारी ऑनबोर्डिंग — शीतल ज्वेलरी",
@@ -462,7 +607,84 @@
     "referenceCopied": "कॉपी झाले!",
     "resendInSeconds": "{seconds} सेकंदात कोड पुन्हा पाठवा",
     "dragDropText": "फाइल येथे ड्रॅग आणि ड्रॉप करा, किंवा",
-    "dropToUpload": "अपलोड करण्यासाठी फाइल ड्रॉप करा"
+    "dropToUpload": "अपलोड करण्यासाठी फाइल ड्रॉप करा",
+    "secIdentityResidence": "ओळख आणि निवास पुरावा (स्वयंचलित OCR)",
+    "titleResidenceProofCurrent": "सध्याचा निवास पुरावा",
+    "descResidenceProofCurrent": "सध्याच्या पत्त्याचे वीज बिल, गॅस बिल, पाणी बिल किंवा बँक स्टेटमेंट.",
+    "chkSameAsCurrent": "कायमचा पत्ता सध्याच्या पत्त्यासारखाच आहे",
+    "titleResidenceProofPermanent": "कायमचा निवास पुरावा",
+    "descResidenceProofPermanent": "कायमचा पत्ता दर्शवणारा सरकारी कागदपत्र किंवा बिल.",
+    "resultsSubtextResidence": "कृपया पत्ता, शहर, राज्य आणि ६-अंकी पिन कोड तपासा.",
+    "fieldHolderName": "कागदपत्र धारकाचे नाव",
+    "fieldAddress": "पत्ता / परिसर",
+    "fieldCity": "शहर / जिल्हा",
+    "fieldState": "राज्य",
+    "fieldPinCode": "पिन कोड",
+    "secEmploymentDocs": "मागील नोकरीची कागदपत्रे",
+    "secEmploymentDesc": "मागील कंपनीचे नियुक्ती पत्र, रिलीव्हिंग पत्र आणि मागील ३ महिन्यांचे पे-स्लिप्स.",
+    "titleAppointmentLetter": "नियुक्ती पत्र (Appointment Letter)",
+    "descAppointmentLetter": "मागील कंपनीकडून मिळालेले नियुक्ती किंवा ऑफर पत्र.",
+    "titleRelievingLetter": "रिलीव्हिंग पत्र (Relieving Letter)",
+    "descRelievingLetter": "मागील कंपनी सोडताना मिळालेले अनुभव किंवा रिलीव्हिंग पत्र.",
+    "secPaySlips": "पगार स्लिप्स (मागील ३ महिने)",
+    "descPaySlips": "मागील नोकरीचे शेवटच्या ३ महिन्यांचे मासिक पगार स्लिप्स.",
+    "titlePaySlip1": "पगार स्लिप — महिना १",
+    "titlePaySlip2": "पगार स्लिप — महिना २",
+    "titlePaySlip3": "पगार स्लिप — महिना ३",
+    "secEducationPhotos": "शैक्षणिक प्रमाणपत्रे आणि छायाचित्रे",
+    "secEducationPhotosDesc": "शैक्षणिक गुणपत्रिका आणि ३ पासपोर्ट आकाराची छायाचित्रे.",
+    "titleEducationCert": "शैक्षणिक प्रमाणपत्रे (गुणपत्रिका)",
+    "descEducationCert": "उच्चतम पदवी प्रमाणपत्र, डिप्लोमा किंवा गुणपत्रिका.",
+    "secPassportPhotos": "३ पासपोर्ट आकाराची छायाचित्रे",
+    "descPassportPhotos": "अलीकडील ३ पासपोर्ट आकाराची छायाचित्रे.",
+    "titlePassportPhoto1": "छायाचित्र १",
+    "titlePassportPhoto2": "छायाचित्र २",
+    "titlePassportPhoto3": "छायाचित्र ३",
+    "badgeUploaded": "अपलोड झाले",
+    "uploadedSuccess": "फाइल यशस्वीरित्या अपलोड झाली",
+    "btnReplaceFile": "फाइल बदला",
+    "secReferences": "व्यावसायिक संदर्भ (Professional References)",
+    "secReferencesDesc": "मागील संस्थांमधील रिपोर्टिंग मॅनेजर्सचे संपर्क तपशील.",
+    "secReferenceItem": "रिपोर्टिंग मॅनेजर",
+    "lblManagerName": "मॅनेजरचे नाव",
+    "lblCompany": "संस्था / कंपनी",
+    "lblDesignation": "पद",
+    "lblPhone": "फोन नंबर",
+    "lblEmail": "ईमेल पत्ता",
+    "lblRelationship": "रिपोर्टिंग नाते (उदा. थेट मॅनेजर)",
+    "btnAddReference": "+ संदर्भ जोडा",
+    "btnRemoveReference": "हटवा",
+    "noReferencesYet": "अद्याप संदर्भ जोडलेले नाहीत. रिपोर्टिंग मॅनेजर जोडण्यासाठी '+ संदर्भ जोडा' वर क्लिक करा.",
+    "secResidenceAddress": "निवासाचा पत्ता",
+    "lblCurrentAddress": "सध्याचा पत्ता",
+    "lblPermanentAddress": "कायमचा पत्ता",
+    "secPreviousEmployment": "मागील नोकरीचे रेकॉर्ड",
+    "secEducationAndPhotos": "शिक्षण आणि छायाचित्रे",
+    "msgEnterAddress": "कृपया वैध निवासी पत्ता प्रविष्ट करा.",
+    "catIdentity": "ओळख व पत्ता",
+    "catEmployment": "मागील नोकरी",
+    "catEducation": "शिक्षण व छायाचित्रे",
+    "catReferences": "व्यावसायिक संदर्भ",
+    "paneIdentityTitle": "शासकीय ओळख आणि पत्ता पडताळणी",
+    "paneIdentityDesc": "तुमचे आधार, पॅन कार्ड आणि रहिवासी पुरावा अपलोड करा. आमची स्वयंचलित OCR प्रणाली तुमचे तपशील आपोआप भरून देईल.",
+    "paneEmploymentTitle": "मागील नोकरीचे रेकॉर्ड",
+    "paneEmploymentDesc": "मागील नियोक्त्याकडून नियुक्ती पत्र, कार्यमुक्त पत्र आणि मागील ३ महिन्यांच्या पगार स्लिप्स.",
+    "paneEducationTitle": "शैक्षणिक प्रमाणपत्रे व छायाचित्रे",
+    "paneEducationDesc": "कर्मचारी रेकॉर्डसाठी शैक्षणिक गुणपत्रिका आणि ३ पासपोर्ट आकाराची छायाचित्रे.",
+    "paneReferencesTitle": "व्यावसायिक संदर्भ",
+    "paneReferencesDesc": "पडताळणीसाठी मागील संस्थांमधील रिपोर्टिंग मॅनेजर्सचे संपर्क तपशील प्रदान करा.",
+    "btnNextEmployment": "पुढे: नोकरीची कागदपत्रे",
+    "btnBackIdentity": "मागे: ओळख व पत्ता",
+    "btnNextEducation": "पुढे: शिक्षण व छायाचित्रे",
+    "btnBackEmployment": "मागे: नोकरी",
+    "btnNextReferences": "पुढे: संदर्भ",
+    "btnBackEducation": "मागे: शिक्षण व छायाचित्रे",
+    "secPaySlipsDesc": "मागील रोजगाराच्या शेवटच्या ३ महिन्यांच्या मासिक पगार स्लिप्स.",
+    "descPaySlip1": "सर्वात अलीकडील महिन्याची पगार स्लिप",
+    "descPaySlip2": "दुसऱ्या महिन्याची पगार स्लिप",
+    "descPaySlip3": "तिसऱ्या महिन्याची पगार स्लिप",
+    "btnUpload": "अपलोड",
+    "btnCamera": "कॅमेरा"
   },
   "hi": {
     "pageTitle": "कर्मचारी ऑनबोर्डिंग — शीतल ज्वैलरी",
@@ -671,7 +893,84 @@
     "referenceCopied": "कॉपी हो गया!",
     "resendInSeconds": "{seconds} सेकंड में कोड पुनः भेजें",
     "dragDropText": "फ़ाइल यहाँ खींचें और छोड़ें, या",
-    "dropToUpload": "अपलोड करने के लिए फ़ाइल छोड़ें"
+    "dropToUpload": "अपलोड करने के लिए फ़ाइल छोड़ें",
+    "secIdentityResidence": "पहचान और निवास प्रमाण (स्वचालित OCR)",
+    "titleResidenceProofCurrent": "वर्तमान निवास प्रमाण",
+    "descResidenceProofCurrent": "वर्तमान पते का बिजली बिल, गैस बिल, पानी बिल या बैंक विवरण।",
+    "chkSameAsCurrent": "स्थायी पता वर्तमान पते के समान है",
+    "titleResidenceProofPermanent": "स्थायी निवास प्रमाण",
+    "descResidenceProofPermanent": "स्थायी पता दर्शाने वाला सरकारी दस्तावेज़ या उपयोगिता बिल।",
+    "resultsSubtextResidence": "कृपया पता, शहर, राज्य और 6-अंकीय पिन कोड सत्यापित करें।",
+    "fieldHolderName": "दस्तावेज़ धारक का नाम",
+    "fieldAddress": "सड़क / परिसर का पता",
+    "fieldCity": "शहर / ज़िला",
+    "fieldState": "राज्य",
+    "fieldPinCode": "पिन कोड",
+    "secEmploymentDocs": "पूर्व रोज़गार दस्तावेज़",
+    "secEmploymentDesc": "पूर्व नियोक्ता से नियुक्ति पत्र, रिलीविंग पत्र और पिछले 3 महीनों की वेतन पर्ची।",
+    "titleAppointmentLetter": "नियुक्ति पत्र (Appointment Letter)",
+    "descAppointmentLetter": "पूर्व संस्थान द्वारा जारी नियुक्ति या प्रस्ताव पत्र।",
+    "titleRelievingLetter": "रिलीविंग पत्र (Relieving Letter)",
+    "descRelievingLetter": "पूर्व नियोक्ता द्वारा जारी कार्यमुक्ति या अनुभव पत्र।",
+    "secPaySlips": "वेतन पर्चियां (पिछले 3 महीने)",
+    "descPaySlips": "पूर्व रोज़गार के पिछले 3 महीनों की वेतन पर्चियां।",
+    "titlePaySlip1": "वेतन पर्ची — माह 1",
+    "titlePaySlip2": "वेतन पर्ची — माह 2",
+    "titlePaySlip3": "वेतन पर्ची — माह 3",
+    "secEducationPhotos": "शैक्षणिक प्रमाण पत्र और तस्वीरें",
+    "secEducationPhotosDesc": "शैक्षणिक अंक पत्र और 3 पासपोर्ट आकार की तस्वीरें।",
+    "titleEducationCert": "शैक्षणिक प्रमाण पत्र (अंक पत्र)",
+    "descEducationCert": "उच्चतम योग्यता डिग्री, डिप्लोमा या अंक तालिका।",
+    "secPassportPhotos": "तीन पासपोर्ट आकार की तस्वीरें",
+    "descPassportPhotos": "हाल ही की तीन पासपोर्ट आकार की तस्वीरें।",
+    "titlePassportPhoto1": "तस्वीर 1",
+    "titlePassportPhoto2": "तस्वीर 2",
+    "titlePassportPhoto3": "तस्वीर 3",
+    "badgeUploaded": "अपलोड किया गया",
+    "uploadedSuccess": "फ़ाइल सफलतापूर्वक अपलोड हो गई",
+    "btnReplaceFile": "फ़ाइल बदलें",
+    "secReferences": "व्यावसायिक संदर्भ (Professional References)",
+    "secReferencesDesc": "पिछले संस्थानों के रिपोर्टिंग प्रबंधकों के संपर्क विवरण।",
+    "secReferenceItem": "रिपोर्टिंग प्रबंधक",
+    "lblManagerName": "प्रबंधक का नाम",
+    "lblCompany": "संस्थान / कंपनी",
+    "lblDesignation": "पद",
+    "lblPhone": "फ़ोन नंबर",
+    "lblEmail": "ईमेल पता",
+    "lblRelationship": "रिपोर्टिंग संबंध (जैसे प्रत्यक्ष प्रबंधक)",
+    "btnAddReference": "+ संदर्भ जोड़ें",
+    "btnRemoveReference": "हटाएं",
+    "noReferencesYet": "अभी तक कोई संदर्भ नहीं जोड़ा गया। रिपोर्टिंग प्रबंधक जोड़ने के लिए '+ संदर्भ जोड़ें' पर क्लिक करें।",
+    "secResidenceAddress": "निवास का पता",
+    "lblCurrentAddress": "वर्तमान पता",
+    "lblPermanentAddress": "स्थायी पता",
+    "secPreviousEmployment": "पूर्व रोज़गार रिकॉर्ड",
+    "secEducationAndPhotos": "शिक्षा और तस्वीरें",
+    "msgEnterAddress": "कृपया वैध निवास का पता दर्ज करें।",
+    "catIdentity": "पहचान व पता",
+    "catEmployment": "पिछली नौकरी",
+    "catEducation": "शिक्षा व तस्वीरें",
+    "catReferences": "व्यावसायिक संदर्भ",
+    "paneIdentityTitle": "सरकारी पहचान और पता सत्यापन",
+    "paneIdentityDesc": "अपना आधार, पैन कार्ड और निवास प्रमाण अपलोड करें। हमारा स्वचालित ओसीआर आपका समय बचाने के लिए विवरण निकाल लेगा।",
+    "paneEmploymentTitle": "पूर्व रोज़गार रिकॉर्ड",
+    "paneEmploymentDesc": "पिछले नियोक्ता से नियुक्ति पत्र, कार्यमुक्ति पत्र और पिछले 3 महीनों की वेतन पर्चियां।",
+    "paneEducationTitle": "शैक्षिक प्रमाण पत्र और तस्वीरें",
+    "paneEducationDesc": "कर्मचारी रिकॉर्ड के लिए शैक्षिक अंकतालिका और 3 पासपोर्ट आकार की तस्वीरें।",
+    "paneReferencesTitle": "व्यावसायिक संदर्भ",
+    "paneReferencesDesc": "सत्यापन के लिए पिछले संगठनों के रिपोर्टिंग प्रबंधकों के संपर्क विवरण प्रदान करें।",
+    "btnNextEmployment": "आगे: रोज़गार दस्तावेज़",
+    "btnBackIdentity": "पीछे: पहचान व पता",
+    "btnNextEducation": "आगे: शिक्षा व तस्वीरें",
+    "btnBackEmployment": "पीछे: रोज़गार",
+    "btnNextReferences": "आगे: संदर्भ",
+    "btnBackEducation": "पीछे: शिक्षा व तस्वीरें",
+    "secPaySlipsDesc": "पिछले रोज़गार के पिछले 3 महीनों की मासिक वेतन पर्चियां।",
+    "descPaySlip1": "हाल ही के महीने की वेतन पर्ची",
+    "descPaySlip2": "दूसरे महीने की वेतन पर्ची",
+    "descPaySlip3": "तीसरे महीने की वेतन पर्ची",
+    "btnUpload": "अपलोड",
+    "btnCamera": "कैमरा"
   },
   "gu": {
     "pageTitle": "કર્મચારી ઓનબોર્ડિંગ — શીતલ જ્વેલરી",
@@ -880,7 +1179,84 @@
     "referenceCopied": "કૉપિ થઈ ગયું!",
     "resendInSeconds": "{seconds} સેકન્ડમાં કોડ ફરી મોકલો",
     "dragDropText": "ફાઇલ અહીં ખેંચો અને મૂકો, અથવા",
-    "dropToUpload": "અપલોડ કરવા માટે ફાઇલ મૂકો"
+    "dropToUpload": "અપલોડ કરવા માટે ફાઇલ મૂકો",
+    "secIdentityResidence": "ઓળખ અને રહેઠાણ પુરાવો (ઓટોમેટેડ OCR)",
+    "titleResidenceProofCurrent": "હાલનો રહેઠાણ પુરાવો",
+    "descResidenceProofCurrent": "હાલના સરનામાનું વીજળી બિલ, ગેસ બિલ, પાણીનું બિલ અથવા બેંક સ્ટેટમેન્ટ.",
+    "chkSameAsCurrent": "કાયમી સરનામું હાલના સરનામા જેવું જ છે",
+    "titleResidenceProofPermanent": "કાયમી રહેઠાણ પુરાવો",
+    "descResidenceProofPermanent": "કાયમી સરનામું દર્શાવતો સરકારી દસ્તાવેજ અથવા બિલ.",
+    "resultsSubtextResidence": "કૃપા કરીને સરનામું, શહેર, રાજ્ય અને ૬-અંકનો પિન કોડ ચકાસો.",
+    "fieldHolderName": "દસ્તાવેજ ધારકનું નામ",
+    "fieldAddress": "સરનામું",
+    "fieldCity": "શહેર / જિલ્લો",
+    "fieldState": "રાજ્ય",
+    "fieldPinCode": "પિન કોડ",
+    "secEmploymentDocs": "અગાઉના રોજગાર દસ્તાવેજો",
+    "secEmploymentDesc": "અગાઉના એમ્પ્લોયર તરફથી નિમણૂક પત્ર, મુક્તિ પત્ર અને છેલ્લા ૩ મહિનાની પે-સ્લિપ.",
+    "titleAppointmentLetter": "નિમણૂક પત્ર (Appointment Letter)",
+    "descAppointmentLetter": "અગાઉની સંસ્થા તરફથી અપાયેલ નિમણૂક અથવા ઑફર લેટર.",
+    "titleRelievingLetter": "મુક્તિ પત્ર (Relieving Letter)",
+    "descRelievingLetter": "અગાઉના એમ્પ્લોયર તરફથી અપાયેલ અનુભવ અથવા મુક્તિ પત્ર.",
+    "secPaySlips": "પગાર સ્લિપ (છેલ્લા ૩ મહિના)",
+    "descPaySlips": "છેલ્લા ૩ મહિનાની માસિક પગાર સ્લિપ.",
+    "titlePaySlip1": "પગાર સ્લિપ — મહિનો ૧",
+    "titlePaySlip2": "પગાર સ્લિપ — મહિનો ૨",
+    "titlePaySlip3": "પગાર સ્લિપ — મહિનો ૩",
+    "secEducationPhotos": "શૈક્ષણિક પ્રમાણપત્રો અને ફોટોગ્રાફ્સ",
+    "secEducationPhotosDesc": "શૈક્ષણિક માર્કશીટ્સ અને ૩ પાસપોર્ટ સાઇઝના ફોટા.",
+    "titleEducationCert": "શૈક્ષણિક પ્રમાણપત્રો (માર્કશીટ)",
+    "descEducationCert": "સૌથી ઊંચી લાયકાતની ડિગ્રી અથવા માર્કશીટ.",
+    "secPassportPhotos": "ત્રણ પાસપોર્ટ સાઇઝના ફોટોગ્રાફ્સ",
+    "descPassportPhotos": "તાજેતરના ૩ પાસપોર્ટ સાઇઝના ફોટા.",
+    "titlePassportPhoto1": "ફોટો ૧",
+    "titlePassportPhoto2": "ફોટો ૨",
+    "titlePassportPhoto3": "ફોટો ૩",
+    "badgeUploaded": "અપલોડ થયું",
+    "uploadedSuccess": "ફાઇલ સફળતાપૂર્વક અપલોડ થઈ",
+    "btnReplaceFile": "ફાઇલ બદલો",
+    "secReferences": "વ્યવસાયિક સંદર્ભો (Professional References)",
+    "secReferencesDesc": "અગાઉની સંસ્થાઓના રિપોર્ટિંગ મેનેજરોના સંપર્ક વિગતો.",
+    "secReferenceItem": "રિપોર્ટિંગ મેનેજર",
+    "lblManagerName": "મેનેજરનું નામ",
+    "lblCompany": "સંસ્થા / કંપની",
+    "lblDesignation": "હોદ્દો",
+    "lblPhone": "ફોન નંબર",
+    "lblEmail": "ઇમેઇલ સરનામું",
+    "lblRelationship": "સંબંધ (દા.ત. ડાયરેક્ટ મેનેજર)",
+    "btnAddReference": "+ સંદર્ભ ઉમેરો",
+    "btnRemoveReference": "દૂર કરો",
+    "noReferencesYet": "હજી સુધી કોઈ સંદર્ભ ઉમેર્યો નથી. રિપોર્ટિંગ મેનેજર ઉમેરવા માટે '+ સંદર્ભ ઉમેરો' પર ક્લિક કરો.",
+    "secResidenceAddress": "રહેઠાણનું સરનામું",
+    "lblCurrentAddress": "હાલનું સરનામું",
+    "lblPermanentAddress": "કાયમી સરનામું",
+    "secPreviousEmployment": "અગાઉના રોજગાર રેકોર્ડ્સ",
+    "secEducationAndPhotos": "શિક્ષણ અને ફોટા",
+    "msgEnterAddress": "કૃપા કરીને માન્ય રહેઠાણ સરનામું દાખલ કરો.",
+    "catIdentity": "ઓળખ અને સરનામું",
+    "catEmployment": "અગાઉની નોકરી",
+    "catEducation": "શિક્ષણ અને ફોટા",
+    "catReferences": "વ્યવસાયિક સંદર્ભ",
+    "paneIdentityTitle": "સરકારી ઓળખ અને સરનામાં ચકાસણી",
+    "paneIdentityDesc": "તમારું આધાર, પાન કાર્ડ અને રહેઠાણનો પુરાવો અપલોડ કરો. ઓટોમેટેડ ઓસીઆર વિગતો આપોઆપ મેળવશે.",
+    "paneEmploymentTitle": "અગાઉના રોજગાર રેકોર્ડ્સ",
+    "paneEmploymentDesc": "અગાઉના એમ્પ્લોયર તરફથી નિમણૂક પત્ર, મુક્તિ પત્ર અને છેલ્લા 3 મહિનાની પગાર સ્લિપ.",
+    "paneEducationTitle": "શૈક્ષણિક પ્રમાણપત્રો અને ફોટા",
+    "paneEducationDesc": "કર્મચારી રેકોર્ડ માટે શૈક્ષણિક માર્કશીટ અને 3 પાસપોર્ટ સાઇઝના ફોટોગ્રાફ્સ.",
+    "paneReferencesTitle": "વ્યવસાયિક સંદર્ભ",
+    "paneReferencesDesc": "ચકાસણી માટે અગાઉના સંગઠનોના રિપોર્ટિંગ મેનેજરોના સંપર્ક વિગતો આપો.",
+    "btnNextEmployment": "આગળ: રોજગાર દસ્તાવેજો",
+    "btnBackIdentity": "પાછળ: ઓળખ",
+    "btnNextEducation": "આગળ: શિક્ષણ અને ફોટા",
+    "btnBackEmployment": "પાછળ: રોજગાર",
+    "btnNextReferences": "આગળ: સંદર્ભ",
+    "btnBackEducation": "પાછળ: શિક્ષણ અને ફોટા",
+    "secPaySlipsDesc": "અગાઉની નોકરીના છેલ્લા 3 મહિનાની માસિક પગાર સ્લિપ.",
+    "descPaySlip1": "સૌથી તાજેતરના મહિનાની પગાર સ્લિપ",
+    "descPaySlip2": "બીજા મહિનાની પગાર સ્લિપ",
+    "descPaySlip3": "ત્રીજા મહિનાની પગાર સ્લિપ",
+    "btnUpload": "અપલોડ",
+    "btnCamera": "કેમેરા"
   },
   "bn": {
     "pageTitle": "কর্মচারী অনবোর্ডিং — শীতল জুয়েলারি",
@@ -1089,7 +1465,84 @@
     "referenceCopied": "কপি হয়েছে!",
     "resendInSeconds": "{seconds} সেকেন্ডে কোড পুনরায় পাঠান",
     "dragDropText": "ফাইল এখানে টেনে আনুন এবং ড্রপ করুন, অথবা",
-    "dropToUpload": "আপলোড করতে ফাইল ড্রপ করুন"
+    "dropToUpload": "আপলোড করতে ফাইল ড্রপ করুন",
+    "secIdentityResidence": "পরিচয় ও বাসস্থানের প্রমাণ (স্বয়ংক্রিয় OCR)",
+    "titleResidenceProofCurrent": "বর্তমান বাসস্থানের প্রমাণ",
+    "descResidenceProofCurrent": "বর্তমান ঠিকানার বিদ্যুৎ বিল, গ্যাস বিল, পানির বিল বা ব্যাংক স্টেটমেন্ট।",
+    "chkSameAsCurrent": "স্থায়ী ঠিকানা বর্তমান ঠিকানার অনুরূপ",
+    "titleResidenceProofPermanent": "স্থায়ী বাসস্থানের প্রমাণ",
+    "descResidenceProofPermanent": "স্থায়ী ঠিকানা প্রদর্শনকারী সরকারি নথি বা ইউটিলিটি বিল।",
+    "resultsSubtextResidence": "দয়া করে ঠিকানা, শহর, রাজ্য এবং ৬-সংখ্যার পিন কোড যাচাই করুন।",
+    "fieldHolderName": "নথির ধারকের নাম",
+    "fieldAddress": "ঠিকানা",
+    "fieldCity": "শহর / জেলা",
+    "fieldState": "রাজ্য",
+    "fieldPinCode": "পিন কোড",
+    "secEmploymentDocs": "পূর্ববর্তী কর্মসংস্থানের নথি",
+    "secEmploymentDesc": "পূর্ববর্তী নিয়োগকর্তার কাছ থেকে নিয়োগপত্র, অব্যাহতির চিঠি এবং শেষ ৩ মাসের পে-স্লিপ।",
+    "titleAppointmentLetter": "নিয়োগপত্র (Appointment Letter)",
+    "descAppointmentLetter": "পূর্ববর্তী সংস্থা দ্বারা প্রদত্ত নিয়োগপত্র।",
+    "titleRelievingLetter": "অব্যাহতির চিঠি (Relieving Letter)",
+    "descRelievingLetter": "পূর্ববর্তী সংস্থা ছাড়ার সময় প্রদত্ত অভিজ্ঞতা বা অব্যাহতির চিঠি।",
+    "secPaySlips": "বেতনের স্লিপ (শেষ ৩ মাস)",
+    "descPaySlips": "পূর্ববর্তী চাকরির শেষ ৩ মাসের মাসিক পে-স্লিপ।",
+    "titlePaySlip1": "পে-স্লিপ — মাস ১",
+    "titlePaySlip2": "পে-স্লিপ — মাস ২",
+    "titlePaySlip3": "পে-স্লিপ — মাস ৩",
+    "secEducationPhotos": "শিক্ষাগত শংসাপত্র ও ছবি",
+    "secEducationPhotosDesc": "শিক্ষাগত মার্কশিট এবং ৩টি পাসপোর্ট সাইজের ছবি।",
+    "titleEducationCert": "শিক্ষাগত শংসাপত্র (মার্কশিট)",
+    "descEducationCert": "সর্বোচ্চ যোগ্যতার ডিগ্রি বা মার্কশিট।",
+    "secPassportPhotos": "তিনটি পাসপোর্ট সাইজের ছবি",
+    "descPassportPhotos": "সাম্প্রতিক ৩টি পাসপোর্ট আকারের ছবি।",
+    "titlePassportPhoto1": "ছবি ১",
+    "titlePassportPhoto2": "ছবি ২",
+    "titlePassportPhoto3": "ছবি ৩",
+    "badgeUploaded": "আপলোড হয়েছে",
+    "uploadedSuccess": "ফাইল সফলভাবে আপলোড হয়েছে",
+    "btnReplaceFile": "ফাইল পরিবর্তন করুন",
+    "secReferences": "পেশাদার রেফারেন্স (Professional References)",
+    "secReferencesDesc": "পূর্ববর্তী সংস্থার রিপোর্টিং ম্যানেজারদের যোগাযোগের বিবরণ।",
+    "secReferenceItem": "রিপোর্টিং ম্যানেজার",
+    "lblManagerName": "ম্যানেজারের নাম",
+    "lblCompany": "সংস্থা / কোম্পানি",
+    "lblDesignation": "পদবী",
+    "lblPhone": "ফোন নম্বর",
+    "lblEmail": "ইমেল ঠিকানা",
+    "lblRelationship": "রিপোর্টিং সম্পর্ক",
+    "btnAddReference": "+ রেফারেন্স যোগ করুন",
+    "btnRemoveReference": "মুছে ফেলুন",
+    "noReferencesYet": "এখনও কোনও রেফারেন্স যোগ করা হয়নি। রিপোর্টিং ম্যানেজার যোগ করতে '+ রেফারেন্স যোগ করুন'-এ ক্লিক করুন।",
+    "secResidenceAddress": "বাসস্থানের ঠিকানা",
+    "lblCurrentAddress": "বর্তমান ঠিকানা",
+    "lblPermanentAddress": "স্থায়ী ঠিকানা",
+    "secPreviousEmployment": "পূর্ববর্তী কর্মসংস্থানের রেকর্ড",
+    "secEducationAndPhotos": "শিক্ষা ও ছবি",
+    "msgEnterAddress": "দয়া করে একটি বৈধ আবাসিক ঠিকানা লিখুন।",
+    "catIdentity": "পরিচয় ও ঠিকানা",
+    "catEmployment": "পূর্ববর্তী চাকরি",
+    "catEducation": "শিক্ষা ও ছবি",
+    "catReferences": "পেশাদার রেফারেন্স",
+    "paneIdentityTitle": "সরকারি পরিচয় এবং ঠিকানা যাচাইকরণ",
+    "paneIdentityDesc": "আপনার আধার, প্যান কার্ড এবং বাসস্থানের প্রমাণ আপলোড করুন। আমাদের স্বয়ংক্রিয় OCR আপনার সময় বাঁচাতে বিবরণ গ্রহণ করবে।",
+    "paneEmploymentTitle": "পূর্ববর্তী কর্মসংস্থানের রেকর্ড",
+    "paneEmploymentDesc": "পূর্ববর্তী নিয়োগকর্তার কাছ থেকে নিয়োগপত্র, অবমুক্তি পত্র এবং শেষ ৩ মাসের বেতন স্লিপ।",
+    "paneEducationTitle": "শিক্ষাগত শংসাপত্র এবং ছবি",
+    "paneEducationDesc": "কর্মচারী রেকর্ডের জন্য শিক্ষাগত মার্কশিট এবং ৩টি পাসপোর্ট সাইজের ছবি।",
+    "paneReferencesTitle": "পেশাদার রেফারেন্স",
+    "paneReferencesDesc": "যাচাইকরণের জন্য পূর্ববর্তী সংস্থার রিপোর্টিং ম্যানেজারদের যোগাযোগের বিশদ প্রদান করুন।",
+    "btnNextEmployment": "পরবর্তী: কর্মসংস্থানের নথি",
+    "btnBackIdentity": "পেছনে: পরিচয়",
+    "btnNextEducation": "পরবর্তী: শিক্ষা ও ছবি",
+    "btnBackEmployment": "পেছনে: কর্মসংস্থান",
+    "btnNextReferences": "পরবর্তী: রেফারেন্স",
+    "btnBackEducation": "পেছনে: শিক্ষা ও ছবি",
+    "secPaySlipsDesc": "পূর্ববর্তী কর্মসংস্থানের শেষ ৩ মাসের মাসিক বেতন স্লিপ।",
+    "descPaySlip1": "সবচেয়ে সাম্প্রতিক মাসের বেতন স্লিপ",
+    "descPaySlip2": "দ্বিতীয় মাসের বেতন স্লিপ",
+    "descPaySlip3": "তৃতীয় মাসের বেতন স্লিপ",
+    "btnUpload": "আপলোড",
+    "btnCamera": "ক্যামেরা"
   }
 };
 
@@ -1373,7 +1826,11 @@
     document.querySelectorAll("[data-i18n]").forEach(el => {
       const key = el.getAttribute("data-i18n");
       if (key) {
-        el.textContent = t(key);
+        const trans = t(key);
+        // Safety guard: Never replace human-readable text with raw identifier if key is missing
+        if (trans && trans !== key) {
+          el.textContent = trans;
+        }
       }
     });
 
@@ -1436,11 +1893,16 @@
     }
 
     // 9. Update Document Intake cards
-    ["Aadhaar", "PAN"].forEach(docType => {
+    Object.keys(state.documents).forEach(docType => {
       const docState = state.documents[docType];
-      if (docState && docState.data && Object.keys(docState.data).length > 0) {
+      if (!docState) return;
+
+      if (docState.status === "Uploaded") {
+        renderUploadedFileBox(docType, docState.doc_id || "Uploaded File", docState.file_url);
+      } else if (docState.data && Object.keys(docState.data).length > 0) {
         renderExtractedResults(docType, docState.data);
       }
+
       const badgeEl = $("badge" + docType);
       if (badgeEl) {
         if (docState.status === "User Confirmed") {
@@ -1449,6 +1911,9 @@
         } else if (docState.status === "Extracted") {
           badgeEl.textContent = t("badgeExtracted");
           badgeEl.className = "status-badge badge-extracted";
+        } else if (docState.status === "Uploaded") {
+          badgeEl.textContent = t("badgeUploaded");
+          badgeEl.className = "status-badge badge-confirmed";
         } else if (docState.status === "Manually Entered") {
           badgeEl.textContent = t("badgeManuallyEntered");
           badgeEl.className = "status-badge badge-confirmed";
@@ -1460,6 +1925,7 @@
           badgeEl.className = "status-badge badge-pending";
         }
       }
+
       if (docState.status === "User Confirmed" || docState.status === "Manually Entered") {
         const confirmActions = $("confirmActions" + docType);
         if (confirmActions) {
@@ -1474,7 +1940,11 @@
       }
     });
 
+    // 9b. Professional References
+    renderReferences();
+
     checkDocumentCompletion();
+      initDragAndDrop();
     updateVoiceStatusNotice();
 
     // 10. Update active questionnaire elements if visible
@@ -1713,9 +2183,11 @@
         // Reset document card states for fresh intake
         resetDocumentCard("Aadhaar");
         resetDocumentCard("PAN");
-        state.documents.Aadhaar = { status: "pending", data: {}, failureReason: null, retryCount: 0 };
-        state.documents.PAN = { status: "pending", data: {}, failureReason: null, retryCount: 0 };
+        resetDocumentCard("ResidenceProofCurrent");
+        resetDocumentCard("ResidenceProofPermanent");
+        state.documents = getDefaultDocState();
         checkDocumentCompletion();
+      initDragAndDrop();
 
         updateStepper(3, "step3");
         showStage("stageDocuments");
@@ -1746,6 +2218,12 @@
 
   // ============================================================
   // STAGE 3: DOCUMENT INTAKE (AADHAAR & PAN)
+  window.previewDocumentFile = function (url) {
+    if (url) {
+      window.open(url, "_blank");
+    }
+  };
+
   // ============================================================
   window.triggerFileInput = function (docType) {
     const input = $("fileInput" + docType);
@@ -1804,28 +2282,61 @@
 
     const doUpload = async () => {
       try {
-        const res = await apiFetch("/api/method/employee_onboarding.api.ocr.upload_and_process_document", {
-          method: "POST",
-          headers: { "X-Onboarding-Token": state.sessionToken },
-          body: formData
-        });
-        const data = await res.json();
-        const msg = data.message;
+        let res;
+        try {
+          res = await apiFetch("/api/method/employee_onboarding.api.ocr.upload_and_process_document", {
+            method: "POST",
+            headers: { "X-Onboarding-Token": state.sessionToken },
+            body: formData
+          });
+        } catch (netErr) {
+          if (progressEl) progressEl.style.display = "none";
+          renderExtractionFailure(docType, t("msgNetError", { error: netErr.message || "Network request failed" }), {});
+          return;
+        }
+
+        let data;
+        try {
+          data = await res.json();
+        } catch (jsonErr) {
+          if (progressEl) progressEl.style.display = "none";
+          renderExtractionFailure(docType, "Server response could not be parsed as JSON.", {});
+          return;
+        }
+
+        const msg = data ? data.message : null;
 
         if (progressEl) progressEl.style.display = "none";
 
         if (msg && msg.success) {
+          ensureDocState(docType);
           state.documents[docType].status = msg.extraction_status;
           state.documents[docType].data = msg.extracted_data || {};
           state.documents[docType].doc_id = msg.doc_id;
           state.documents[docType].failureReason = msg.failure_reason;
           state.documents[docType].retryCount = msg.retry_count || 1;
+          if (msg.file_url) {
+            state.documents[docType].file_url = msg.file_url;
+          }
+          // Outdated data is replaced by new successful result
+          delete state.documents[docType]._backupData;
 
           if (msg.extraction_status === "Extracted") {
-            renderExtractedResults(docType, msg.extracted_data);
+            try {
+              renderExtractedResults(docType, msg.extracted_data);
+            } catch (renderErr) {
+              console.error("Rendering error for", docType, renderErr);
+            }
             if (badge) {
               badge.innerText = t("badgeExtracted");
               badge.className = "status-badge badge-extracted";
+            }
+          } else if (msg.extraction_status === "Uploaded") {
+            state.documents[docType].file_url = msg.file_url;
+            renderUploadedFileBox(docType, msg.doc_id || "Uploaded File", msg.file_url);
+            if (badge) {
+              badge.innerText = t("badgeUploaded");
+              badge.className = "status-badge badge-confirmed";
             }
           } else {
             renderExtractionFailure(docType, msg.failure_reason, msg.extracted_data);
@@ -1840,9 +2351,11 @@
         }
       } catch (err) {
         if (progressEl) progressEl.style.display = "none";
-        renderExtractionFailure(docType, t("msgNetError", { error: err.message }), {});
+        console.error("Document upload processing exception:", err);
+        renderExtractionFailure(docType, "Processing error: " + err.message, {});
       } finally {
         checkDocumentCompletion();
+        initDragAndDrop();
       }
     };
 
@@ -1850,27 +2363,142 @@
     return uploadQueuePromise;
   }
 
+  function renderUploadedFileBox(docType, filename, fileUrl) {
+    const resultsEl = $("results" + docType);
+    const actionsEl = $("actions" + docType);
+    if (actionsEl) actionsEl.style.display = "none";
+
+    // If it's a photo slot, update the photo studio preview
+    if (docType.startsWith("PassportPhoto")) {
+      const slotCard = $("card" + docType);
+      if (slotCard) slotCard.classList.add("is-uploaded");
+      const previewImg = $("previewImg" + docType);
+      const placeholder = $("placeholder" + docType);
+      if (previewImg && fileUrl) {
+        previewImg.src = fileUrl;
+        previewImg.style.display = "block";
+      }
+      if (placeholder) placeholder.style.display = "none";
+
+      if (resultsEl) {
+        resultsEl.innerHTML = `
+          <div style="text-align: center; margin-top: 6px;">
+            <button type="button" class="photo-btn-sm" onclick="retryDocument('${docType}')">🔄 Change / Replace</button>
+          </div>
+        `;
+        resultsEl.style.display = "block";
+      }
+      return;
+    }
+
+    if (!resultsEl) return;
+
+    resultsEl.innerHTML = `
+      <div class="uploaded-file-card">
+        <div class="uploaded-file-info">
+          <div class="uploaded-file-icon">📄</div>
+          <div>
+            <div class="uploaded-file-name">${escapeHtml(filename)}</div>
+            <div class="uploaded-file-status">✓ Uploaded &amp; Attached to Onboarding Application</div>
+          </div>
+        </div>
+        <div class="uploaded-file-actions">
+          ${fileUrl ? `<button type="button" class="btn-secondary btn-sm" onclick="previewDocumentFile('${fileUrl}')">👁️ View</button>` : ''}
+          <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('${docType}')">🔄 Replace File</button>
+        </div>
+      </div>
+    `;
+    resultsEl.style.display = "block";
+  }
+
   function renderExtractedResults(docType, data) {
     const resultsEl = $("results" + docType);
     const fieldsEl = $("fields" + docType);
+    const badgeEl = $("badge" + docType);
+    const alertEl = $("mismatchAlert" + docType);
     if (!resultsEl || !fieldsEl) return;
+
+    // Check for Information Mismatch against candidate profile
+    let hasMismatch = false;
+    let mismatchDetail = "";
+    const profile = state.candidateProfile || {};
+
+    let rawProfName = (profile.candidate_name || profile.full_name || "").trim();
+    const ignoreNames = ["applicant", "none", "null", "[not detected]", "not provided", "guest", ""];
+    if (ignoreNames.includes(rawProfName.toLowerCase())) {
+      rawProfName = "";
+    }
+
+    if ((docType === "PAN" || docType === "Aadhaar") && data.name && rawProfName) {
+      const docName = String(data.name).trim();
+      if (checkNameMismatch(rawProfName, docName)) {
+        hasMismatch = true;
+        const cardTitle = docType === "PAN" ? "PAN Card" : "Aadhaar Card";
+        mismatchDetail = `Candidate name on application ("${escapeHtml(rawProfName)}") differs from name on ${cardTitle} ("${escapeHtml(docName)}").`;
+      }
+    } else if (docType.startsWith("ResidenceProof") && data.zip_code && profile.zip_code) {
+      const docZip = String(data.zip_code).trim();
+      const profZip = String(profile.zip_code).trim();
+      if (profZip && profZip !== "100000" && docZip && docZip !== profZip) {
+        hasMismatch = true;
+        mismatchDetail = `PIN code extracted from document (${escapeHtml(docZip)}) differs from registered PIN code (${escapeHtml(profZip)}).`;
+      }
+    }
+
+    if (alertEl) {
+      if (hasMismatch) {
+        alertEl.innerHTML = `
+          <div class="mismatch-warning-box">
+            <div class="mismatch-warning-icon">⚠️</div>
+            <div class="mismatch-warning-body">
+              <strong>Information Mismatch Detected</strong>
+              <p>${mismatchDetail}</p>
+              <span class="mismatch-warning-sub">Please review carefully. You may edit these values manually or confirm if the document is accurate.</span>
+            </div>
+          </div>
+        `;
+        alertEl.style.display = "block";
+      } else {
+        alertEl.innerHTML = "";
+        alertEl.style.display = "none";
+      }
+    }
+
+    // Update status badge
+    if (badgeEl) {
+      if (hasMismatch) {
+        badgeEl.innerText = "Information Mismatch";
+        badgeEl.className = "status-badge badge-warning";
+      } else {
+        badgeEl.innerText = "Extracted — Review Details";
+        badgeEl.className = "status-badge badge-extracted";
+      }
+    }
 
     let html = "";
     const meta = data.fields_meta || {};
     if (docType === "Aadhaar") {
-      html += createFieldItem(t("fieldAadhaarNumber"), data.aadhaar_masked || "[Masked]", meta.aadhaar_masked);
-      html += createFieldItem(t("fieldName"), data.name || t("tagNotDetected"), meta.name);
-      html += createFieldItem(t("fieldDOB"), data.dob || t("tagNotDetected"), meta.dob);
+      html += createFieldItem("Aadhaar Number", data.aadhaar_masked || "[Masked]", meta.aadhaar_masked);
+      html += createFieldItem("Name on Card", data.name || t("tagNotDetected"), meta.name);
+      html += createFieldItem("Date of Birth", data.dob || t("tagNotDetected"), meta.dob);
       const genderRaw = (data.gender || "").toLowerCase();
-      const localizedGender = genderRaw === "male" ? t("optMale") : genderRaw === "female" ? t("optFemale") : genderRaw === "other" ? t("optOther") : (data.gender || t("tagNotDetected"));
-      html += createFieldItem(t("fieldGender"), localizedGender, meta.gender);
-    } else {
-      html += createFieldItem(t("fieldPANNumber"), data.pan_id || t("tagNotDetected"), meta.pan_id);
-      html += createFieldItem(t("fieldName"), data.name || t("tagNotDetected"), meta.name);
-      html += createFieldItem(t("fieldDOB"), data.dob || t("tagNotDetected"), meta.dob);
+      const localizedGender = genderRaw === "male" ? "Male" : genderRaw === "female" ? "Female" : genderRaw === "other" ? "Other" : (data.gender || t("tagNotDetected"));
+      html += createFieldItem("Gender", localizedGender, meta.gender);
+    } else if (docType === "PAN") {
+      html += createFieldItem("PAN Number", data.pan_id || t("tagNotDetected"), meta.pan_id);
+      html += createFieldItem("Name on Card", data.name || t("tagNotDetected"), meta.name);
+      html += createFieldItem("Date of Birth", data.dob || t("tagNotDetected"), meta.dob);
       if (data.father_name) {
-        html += createFieldItem(t("fieldFatherName"), data.father_name, meta.father_name);
+        html += createFieldItem("Father's Name", data.father_name, meta.father_name);
       }
+    } else if (docType.startsWith("ResidenceProof")) {
+      if (data.holder_name) {
+        html += createFieldItem("Document Holder Name", data.holder_name, meta.holder_name);
+      }
+      html += createFieldItem("Address Lines", data.address || t("tagNotDetected"), meta.address);
+      html += createFieldItem("City / District", data.city || t("tagNotDetected"), meta.city);
+      html += createFieldItem("State", data.state || t("tagNotDetected"), meta.state);
+      html += createFieldItem("PIN Code", data.zip_code || t("tagNotDetected"), meta.zip_code);
     }
 
     if (data.is_uncertain || (data.uncertain_fields && data.uncertain_fields.length > 0)) {
@@ -1886,7 +2514,20 @@
   }
 
   function createFieldItem(label, value, fieldMeta) {
-    const isMissing = !value || value === t("tagNotDetected") || value.includes("[Not Detected]") || value.includes("[मिळाले नाही]") || value.includes("[प्राप्त नहीं हुआ]") || value.includes("[મળ્યું નથી]") || value.includes("[পাওয়া যায়নি]");
+    const rawStr = (value !== null && value !== undefined) ? String(value).trim() : "";
+    const notDetectedTag = t("tagNotDetected") || "[Not Detected]";
+    const missingPatterns = [
+      notDetectedTag.toLowerCase(),
+      "[not detected]",
+      "[मिळाले नाही]",
+      "[प्राप्त नहीं हुआ]",
+      "[મળ્યું નથી]",
+      "[পাওয়া যায়নি]",
+      "[missing]",
+      "none",
+      "null"
+    ];
+    const isMissing = !rawStr || missingPatterns.some(p => rawStr.toLowerCase() === p || rawStr.toLowerCase().includes(p));
     const isUncertain = fieldMeta && (fieldMeta.status === "uncertain" || fieldMeta.status === "missing");
     let cssClass = "extracted-field-value";
     let statusBadge = "";
@@ -1901,12 +2542,14 @@
       statusBadge = `<span class="badge-tag badge-tag-read" style="font-size: 11px; padding: 2px 6px; background: #dcfce7; color: #166534; border-radius: 4px;">${t("tagOCRRead")}</span>`;
     }
 
+    const displayVal = isMissing ? notDetectedTag : rawStr;
+
     return `
-      <div class="extracted-field-row" style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f1f5f9;">
-        <span class="extracted-field-label" style="font-size: 13px; color: #64748b; font-weight: 500;">${escapeHtml(label)}</span>
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <span class="${cssClass}" style="font-weight: 600; font-size: 14px;">${escapeHtml(value)}</span>
-          ${statusBadge}
+      <div class="extracted-field-row">
+        <span class="extracted-field-label">${escapeHtml(label)}</span>
+        <div class="extracted-field-content">
+          <span class="extracted-field-val ${cssClass}">${escapeHtml(displayVal)}</span>
+          <span class="extracted-field-status">${statusBadge}</span>
         </div>
       </div>
     `;
@@ -1916,9 +2559,28 @@
     const errorEl = $("error" + docType);
     const errorMsg = $("errorMsg" + docType);
     const actions = $("actions" + docType);
+    const badge = $("badge" + docType);
+
+    if (badge) {
+      badge.innerText = "OCR Failed";
+      badge.className = "status-badge badge-danger";
+    }
+
+    const hasBackup = !!(state.documents[docType]?._backupData && Object.keys(state.documents[docType]._backupData).length > 0);
+    const restoreBtnHtml = hasBackup
+      ? `<button type="button" class="btn-secondary btn-sm" onclick="restorePreviousDocData('${docType}')">Keep Previous Details</button>`
+      : "";
 
     if (errorEl && errorMsg) {
       errorMsg.innerText = reason || t("msgDocBlurry");
+      const btnContainer = errorEl.querySelector("div[style*='display: flex']");
+      if (btnContainer) {
+        btnContainer.innerHTML = `
+          <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('${docType}')">Try Again</button>
+          <button type="button" class="btn-link-sm" onclick="openManualCorrection('${docType}')">Enter Manually</button>
+          ${restoreBtnHtml}
+        `;
+      }
       errorEl.style.display = "flex";
     }
     if (actions) actions.style.display = "flex";
@@ -1929,22 +2591,79 @@
     const errorEl = $("error" + docType);
     const actions = $("actions" + docType);
     const badge = $("badge" + docType);
+    const manualTrigger = $("manualTrigger" + docType);
 
-    if (resultsEl) resultsEl.style.display = "none";
     if (errorEl) errorEl.style.display = "none";
     if (actions) actions.style.display = "flex";
+    if (manualTrigger) manualTrigger.style.display = "block";
+
+    ensureDocState(docType);
+
+    // Keep previously extracted information backed up until replacement is successfully processed
+    if (state.documents[docType].data && Object.keys(state.documents[docType].data).length > 0) {
+      state.documents[docType]._backupData = Object.assign({}, state.documents[docType].data);
+      state.documents[docType]._backupStatus = state.documents[docType].status;
+      state.documents[docType]._backupDocId = state.documents[docType].doc_id;
+      state.documents[docType]._backupFileUrl = state.documents[docType].file_url;
+    }
+
     if (badge) {
       badge.innerText = t("badgeNotUploaded");
-      badge.className = "status-badge badge-pending";
+      badge.className = docType.startsWith("PassportPhoto")
+        ? "status-badge badge-pending photo-slot-status"
+        : "status-badge badge-pending";
+    }
+
+    if (docType.startsWith("PassportPhoto")) {
+      const slotCard = $("card" + docType);
+      if (slotCard) slotCard.classList.remove("is-uploaded");
+      const previewImg = $("previewImg" + docType);
+      const placeholder = $("placeholder" + docType);
+      if (previewImg) {
+        previewImg.src = "";
+        previewImg.style.display = "none";
+      }
+      if (placeholder) placeholder.style.display = "block";
+      if (resultsEl) resultsEl.style.display = "none";
+    } else {
+      if (resultsEl) resultsEl.style.display = "none";
     }
 
     state.documents[docType].status = "pending";
-    state.documents[docType].data = {};
     checkDocumentCompletion();
+    initDragAndDrop();
+  };
+
+  window.restorePreviousDocData = function (docType) {
+    ensureDocState(docType);
+    const backup = state.documents[docType]?._backupData;
+    if (backup && Object.keys(backup).length > 0) {
+      state.documents[docType].data = backup;
+      state.documents[docType].status = state.documents[docType]._backupStatus || "Extracted";
+      state.documents[docType].doc_id = state.documents[docType]._backupDocId;
+      state.documents[docType].file_url = state.documents[docType]._backupFileUrl;
+      delete state.documents[docType]._backupData;
+
+      const errorEl = $("error" + docType);
+      if (errorEl) errorEl.style.display = "none";
+      const actions = $("actions" + docType);
+      if (actions) actions.style.display = "none";
+
+      renderExtractedResults(docType, state.documents[docType].data);
+      const badge = $("badge" + docType);
+      if (badge) {
+        const isConf = state.documents[docType].status === "User Confirmed";
+        badge.innerText = isConf ? t("badgeConfirmed") : t("badgeExtracted");
+        badge.className = isConf ? "status-badge badge-confirmed" : "status-badge badge-extracted";
+      }
+      checkDocumentCompletion();
+      initDragAndDrop();
+    }
   };
 
   window.confirmDocument = async function (docType) {
     hideGlobalAlert();
+    ensureDocState(docType);
     const docData = state.documents[docType]?.data;
     if (!docData) {
       showGlobalAlert(t("msgNoDocData"), true);
@@ -1979,12 +2698,15 @@
       const data = await res.json();
 
       if (res.ok && data.message && data.message.success) {
+        ensureDocState(docType);
         state.documents[docType].status = "User Confirmed";
         const badge = $("badge" + docType);
         if (badge) {
-          badge.innerText = t("badgeConfirmed");
+          badge.innerText = "Verified";
           badge.className = "status-badge badge-confirmed";
         }
+        const alertEl = $("mismatchAlert" + docType);
+        if (alertEl) alertEl.style.display = "none";
 
         if (confirmActions) {
           confirmActions.innerHTML = `
@@ -1996,6 +2718,7 @@
           `;
         }
         checkDocumentCompletion();
+      initDragAndDrop();
       } else {
         const errorMsg = extractErrorMessage(data, "Could not confirm document fields.");
         showGlobalAlert(errorMsg, true);
@@ -2014,26 +2737,356 @@
   };
 
   function checkDocumentCompletion() {
-    const aadhaarStatus = state.documents.Aadhaar.status;
-    const panStatus = state.documents.PAN.status;
+    const aadhaarStatus = state.documents.Aadhaar?.status;
+    const panStatus = state.documents.PAN?.status;
+    const resCurrentStatus = state.documents.ResidenceProofCurrent?.status;
+    const resPermStatus = state.documents.ResidenceProofPermanent?.status;
 
     const aadhaarOk = ["User Confirmed", "Manually Entered"].includes(aadhaarStatus);
     const panOk = ["User Confirmed", "Manually Entered"].includes(panStatus);
+    const resCurrentOk = ["User Confirmed", "Manually Entered"].includes(resCurrentStatus);
+    const resPermOk = state.sameAsCurrentAddress || ["User Confirmed", "Manually Entered"].includes(resPermStatus);
+
+    const ready = aadhaarOk && panOk && resCurrentOk && resPermOk;
 
     const btn = $("btnContinueToQuestions");
     const hint = $("docCompletionHint");
 
-    if (btn) btn.disabled = !(aadhaarOk && panOk);
+    if (btn) btn.disabled = !ready;
     if (hint) {
-      if (aadhaarOk && panOk) {
-        hint.innerText = t("docCompletionReady");
-        hint.style.color = "var(--success-color)";
+      if (ready) {
+        hint.innerText = "✓ Mandatory identity documents confirmed. You can proceed to the questionnaire.";
+        hint.style.color = "var(--status-success)";
       } else {
-        hint.innerText = t("docCompletionHint");
-        hint.style.color = "var(--text-muted)";
+        hint.innerText = "Aadhaar, PAN, and Residence Proof must be confirmed before proceeding.";
+        hint.style.color = "var(--text-secondary)";
       }
     }
+
+    // 1. Identity Category (4 docs: PAN, Aadhaar, Current Residence, Permanent Residence if not same)
+    const idTotal = state.sameAsCurrentAddress ? 3 : 4;
+    const idDone = (panOk ? 1 : 0) + (aadhaarOk ? 1 : 0) + (resCurrentOk ? 1 : 0) + (!state.sameAsCurrentAddress && resPermOk ? 1 : 0);
+    const bIdentity = $("catBadgeIdentity");
+    if (bIdentity) {
+      bIdentity.innerText = `${idDone}/${idTotal}`;
+      if (idDone === idTotal) bIdentity.classList.add("badge-done");
+      else bIdentity.classList.remove("badge-done");
+    }
+
+    // 2. Employment Category (5 docs: Appointment, Relieving, 3 Payslips)
+    const empDocs = ["AppointmentLetter", "RelievingLetter", "PaySlip1", "PaySlip2", "PaySlip3"];
+    const empDone = empDocs.filter(d => state.documents[d]?.status === "Uploaded").length;
+    const bEmp = $("catBadgeEmployment");
+    if (bEmp) {
+      bEmp.innerText = `${empDone}/5`;
+      if (empDone === 5) bEmp.classList.add("badge-done");
+      else bEmp.classList.remove("badge-done");
+    }
+
+    // 3. Education Category (1+ certificates)
+    const extraCertsCount = (state.extraEducationCerts || []).length;
+    const baseEduDone = state.documents.EducationCert?.status === "Uploaded" ? 1 : 0;
+    const eduDone = baseEduDone + extraCertsCount;
+    const bEdu = $("catBadgeEducation");
+    if (bEdu) {
+      bEdu.innerText = `${eduDone}/1`;
+      if (eduDone >= 1) bEdu.classList.add("badge-done");
+      else bEdu.classList.remove("badge-done");
+    }
+
+    // 4. Additional Details Category (3 Photos + References)
+    const photoDocs = ["PassportPhoto1", "PassportPhoto2", "PassportPhoto3"];
+    const photoDone = photoDocs.filter(d => state.documents[d]?.status === "Uploaded").length;
+    const bAdd = $("catBadgeAdditional");
+    if (bAdd) {
+      bAdd.innerText = `${photoDone}/3 Photos`;
+      if (photoDone === 3) bAdd.classList.add("badge-done");
+      else bAdd.classList.remove("badge-done");
+    }
+    const bAllPhotos = $("badgeAllPhotos");
+    if (bAllPhotos) {
+      bAllPhotos.innerText = `${photoDone} of 3 Uploaded`;
+      bAllPhotos.className = photoDone === 3 ? "status-badge badge-confirmed" : "status-badge badge-pending";
+    }
+
+    // Overall Progress Calculation
+    const totalRequired = idTotal + 5 + 1 + 3;
+    const totalDone = idDone + empDone + (eduDone >= 1 ? 1 : 0) + photoDone;
+    const pct = Math.min(100, Math.round((totalDone / totalRequired) * 100));
+
+    const countText = $("overallDocsCountText");
+    if (countText) {
+      countText.innerText = `${totalDone} of ${totalRequired} documents uploaded`;
+    }
+
+    const fillBar = $("overallDocsProgressFill");
+    if (fillBar) {
+      fillBar.style.width = `${pct}%`;
+      if (pct === 100) fillBar.classList.add("fill-done");
+      else fillBar.classList.remove("fill-done");
+    }
+
+    const pillBadge = $("overallDocsBadge");
+    if (pillBadge) {
+      pillBadge.innerText = pct === 100 ? "All Documents Uploaded ✓" : `${pct}% Completed`;
+      if (pct === 100) pillBadge.classList.add("all-done");
+      else pillBadge.classList.remove("all-done");
+    }
   }
+
+  window.switchDocCategory = function (cat) {
+    if (cat === "references") cat = "additional";
+    const categories = ["identity", "employment", "education", "additional"];
+    if (!categories.includes(cat)) cat = "identity";
+
+    categories.forEach(c => {
+      const tabName = "tab" + c.charAt(0).toUpperCase() + c.slice(1);
+      const paneName = "pane" + c.charAt(0).toUpperCase() + c.slice(1);
+      const tab = $(tabName);
+      const pane = $(paneName);
+      if (tab) {
+        if (c === cat) {
+          tab.classList.add("active");
+          tab.setAttribute("aria-selected", "true");
+        } else {
+          tab.classList.remove("active");
+          tab.setAttribute("aria-selected", "false");
+        }
+      }
+      if (pane) {
+        if (c === cat) {
+          pane.classList.add("active");
+          pane.style.display = "block";
+        } else {
+          pane.classList.remove("active");
+          pane.style.display = "none";
+        }
+      }
+    });
+
+    const stage = $("stageDocuments");
+    if (stage) {
+      stage.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
+  // Additional Education Certificates handler
+  state.extraEducationCerts = [];
+  window.addAdditionalEducationCert = function () {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/jpeg,image/png,application/pdf";
+    input.style.display = "none";
+    document.body.appendChild(input);
+
+    input.onchange = async function () {
+      if (!input.files || !input.files[0]) return;
+      const file = input.files[0];
+      const certId = "EducationCert_Extra_" + Date.now();
+
+      const formData = new FormData();
+      formData.append("file", file, file.name);
+      formData.append("doc_type", certId);
+
+      try {
+        const res = await apiFetch("/api/method/employee_onboarding.api.ocr.upload_and_process_document", {
+          method: "POST",
+          headers: { "X-Onboarding-Token": state.sessionToken },
+          body: formData
+        });
+        const data = await res.json();
+        if (data.message && data.message.success) {
+          state.extraEducationCerts.push({
+            id: certId,
+            name: file.name,
+            file_url: data.message.file_url
+          });
+          renderExtraEducationCerts();
+          checkDocumentCompletion();
+      initDragAndDrop();
+        }
+      } catch (e) {
+        showGlobalAlert("Failed to upload certificate.", true);
+      } finally {
+        document.body.removeChild(input);
+      }
+    };
+    input.click();
+  };
+
+  function renderExtraEducationCerts() {
+    const container = $("extraEducationCertsContainer");
+    if (!container) return;
+    if (!state.extraEducationCerts || state.extraEducationCerts.length === 0) {
+      container.innerHTML = "";
+      return;
+    }
+    let html = "";
+    state.extraEducationCerts.forEach((cert, idx) => {
+      html += `
+        <div class="extra-cert-item">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="font-size: 1.2rem;">🎓</span>
+            <div>
+              <div style="font-weight: 700; font-size: 13px; color: #1E293B;">${escapeHtml(cert.name)}</div>
+              <div style="font-size: 11px; color: #16A34A; font-weight: 600;">✓ Additional Qualification Saved</div>
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            ${cert.file_url ? `<button type="button" class="btn-secondary btn-sm" onclick="previewDocumentFile('${cert.file_url}')">👁️ View</button>` : ''}
+            <button type="button" class="btn-link-sm" style="color: #DC2626;" onclick="removeExtraEducationCert(${idx})">Remove</button>
+          </div>
+        </div>
+      `;
+    });
+    container.innerHTML = html;
+  }
+
+  window.removeExtraEducationCert = function (idx) {
+    if (state.extraEducationCerts && state.extraEducationCerts[idx]) {
+      state.extraEducationCerts.splice(idx, 1);
+      renderExtraEducationCerts();
+      checkDocumentCompletion();
+      initDragAndDrop();
+    }
+  };
+
+  // Drag and Drop initialization for all document cards
+  function initDragAndDrop() {
+    const docCards = document.querySelectorAll(".doc-card");
+    docCards.forEach(card => {
+      if (card._dragInit) return;
+      card._dragInit = true;
+
+      const docType = card.id ? card.id.replace("card", "") : null;
+      if (!docType) return;
+
+      card.addEventListener("dragover", e => {
+        e.preventDefault();
+        e.stopPropagation();
+        card.classList.add("drag-over");
+      });
+
+      card.addEventListener("dragleave", e => {
+        e.preventDefault();
+        e.stopPropagation();
+        card.classList.remove("drag-over");
+      });
+
+      card.addEventListener("drop", e => {
+        e.preventDefault();
+        e.stopPropagation();
+        card.classList.remove("drag-over");
+
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          const file = e.dataTransfer.files[0];
+          if (file.size > 15 * 1024 * 1024) {
+            showGlobalAlert("File exceeds 15 MB limit.", true);
+            return;
+          }
+          processDocumentFile(docType, file);
+        }
+      });
+    });
+  }
+
+  window.toggleSameAsCurrentAddress = function (chk) {
+    state.sameAsCurrentAddress = chk.checked;
+    const permCard = $("cardResidenceProofPermanent");
+    if (permCard) {
+      permCard.style.display = state.sameAsCurrentAddress ? "none" : "block";
+    }
+    checkDocumentCompletion();
+      initDragAndDrop();
+  };
+
+  function renderReferences() {
+    const container = $("referencesListContainer");
+    if (!container) return;
+
+    if (!state.references || state.references.length === 0) {
+      container.innerHTML = `
+        <div style="text-align: center; padding: 24px 16px; background: var(--bg-subtle); border: 1px dashed var(--border-medium); border-radius: 8px; color: var(--text-muted);">
+          <p style="margin: 0; font-size: 0.9rem;">${t("noReferencesYet")}</p>
+          <button type="button" class="btn-secondary btn-sm" onclick="addReferenceRow()" style="margin-top: 10px;">${t("btnAddReference")}</button>
+        </div>
+      `;
+      checkDocumentCompletion();
+      initDragAndDrop();
+      return;
+    }
+
+    let html = "";
+    state.references.forEach((ref, idx) => {
+      html += `
+        <div class="reference-item-box">
+          <div class="reference-item-header">
+            <span class="reference-item-num">
+              <span>👤</span> #${idx + 1} ${t("secReferenceItem", null, "Reporting Manager")}
+            </span>
+            <button type="button" class="reference-btn-delete" onclick="removeReferenceRow(${idx})">
+              <span>🗑️</span> ${t("btnRemoveReference")}
+            </button>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+            <div>
+              <label class="form-label" style="font-size: 12px; margin-bottom: 4px;">${t("lblManagerName")}</label>
+              <input type="text" class="form-input form-input-sm" value="${escapeHtml(ref.reference_name || ref.name || '')}" onchange="updateReferenceField(${idx}, 'reference_name', this.value)" placeholder="e.g. Ramesh Sharma">
+            </div>
+            <div>
+              <label class="form-label" style="font-size: 12px; margin-bottom: 4px;">${t("lblCompany")}</label>
+              <input type="text" class="form-input form-input-sm" value="${escapeHtml(ref.company || '')}" onchange="updateReferenceField(${idx}, 'company', this.value)" placeholder="e.g. Tanishq Retail">
+            </div>
+            <div>
+              <label class="form-label" style="font-size: 12px; margin-bottom: 4px;">${t("lblDesignation")}</label>
+              <input type="text" class="form-input form-input-sm" value="${escapeHtml(ref.designation || '')}" onchange="updateReferenceField(${idx}, 'designation', this.value)" placeholder="e.g. Store Manager">
+            </div>
+            <div>
+              <label class="form-label" style="font-size: 12px; margin-bottom: 4px;">${t("lblPhone")}</label>
+              <input type="tel" class="form-input form-input-sm" value="${escapeHtml(ref.contact_number || ref.phone || '')}" onchange="updateReferenceField(${idx}, 'contact_number', this.value)" placeholder="e.g. 9820012345">
+            </div>
+            <div>
+              <label class="form-label" style="font-size: 12px; margin-bottom: 4px;">${t("lblEmail")}</label>
+              <input type="email" class="form-input form-input-sm" value="${escapeHtml(ref.email || '')}" onchange="updateReferenceField(${idx}, 'email', this.value)" placeholder="e.g. manager@example.com">
+            </div>
+            <div>
+              <label class="form-label" style="font-size: 12px; margin-bottom: 4px;">${t("lblRelationship")}</label>
+              <input type="text" class="form-input form-input-sm" value="${escapeHtml(ref.reporting_relationship || ref.relationship || '')}" onchange="updateReferenceField(${idx}, 'reporting_relationship', this.value)" placeholder="e.g. Direct Reporting Manager">
+            </div>
+          </div>
+        </div>
+      `;
+    });
+    container.innerHTML = html;
+    checkDocumentCompletion();
+      initDragAndDrop();
+  }
+
+  window.addReferenceRow = function () {
+    if (!state.references) state.references = [];
+    state.references.push({
+      reference_name: "",
+      company: "",
+      designation: "",
+      contact_number: "",
+      email: "",
+      reporting_relationship: "Direct Manager"
+    });
+    renderReferences();
+  };
+
+  window.removeReferenceRow = function (idx) {
+    if (state.references && state.references[idx] !== undefined) {
+      state.references.splice(idx, 1);
+      renderReferences();
+    }
+  };
+
+  window.updateReferenceField = function (idx, field, value) {
+    if (state.references && state.references[idx]) {
+      state.references[idx][field] = (value || "").trim();
+    }
+  };
 
   async function refreshDocumentState() {
     if (!state.sessionToken) return;
@@ -2045,6 +3098,9 @@
         return;
       }
       const data = await res.json();
+      if (data.message) {
+        state.candidateProfile = data.message;
+      }
       if (data.message && data.message.documents) {
         if (data.message.phone_no && !state.phone) {
           state.phone = data.message.phone_no;
@@ -2057,14 +3113,50 @@
           applyTranslations(state.language);
         }
 
+        if (data.message.same_as_current_address !== undefined) {
+          state.sameAsCurrentAddress = !!data.message.same_as_current_address;
+          const chk = $("chkSameAsCurrentAddress");
+          if (chk) chk.checked = state.sameAsCurrentAddress;
+          const permCard = $("cardResidenceProofPermanent");
+          if (permCard) permCard.style.display = state.sameAsCurrentAddress ? "none" : "block";
+        }
+
+        if (data.message.professional_references) {
+          state.references = data.message.professional_references;
+          renderReferences();
+        }
+
         data.message.documents.forEach(d => {
-          const type = (d.type || "").toUpperCase() === "AADHAAR" ? "Aadhaar" : "PAN";
+          let type = d.type || "";
+          const upper = type.toUpperCase().replace(/[\s_-]/g, "");
+          if (upper.includes("AADHAAR")) type = "Aadhaar";
+          else if (upper.includes("PAN")) type = "PAN";
+          else if (upper.includes("RESIDENCE") && upper.includes("PERM")) type = "ResidenceProofPermanent";
+          else if (upper.includes("RESIDENCE") || upper.includes("ADDRESS") || upper.includes("BILL") || upper.includes("STATEMENT")) type = "ResidenceProofCurrent";
+          else if (upper.includes("APPOINTMENT")) type = "AppointmentLetter";
+          else if (upper.includes("RELIEVING")) type = "RelievingLetter";
+          else if (upper.includes("PAYSLIP1") || upper === "PAYSLIP1") type = "PaySlip1";
+          else if (upper.includes("PAYSLIP2") || upper === "PAYSLIP2") type = "PaySlip2";
+          else if (upper.includes("PAYSLIP3") || upper === "PAYSLIP3") type = "PaySlip3";
+          else if (upper.includes("EDUCATION") || upper.includes("DEGREE") || upper.includes("CERT")) type = "EducationCert";
+          else if (upper.includes("PHOTO1") || upper === "PASSPORTPHOTO1") type = "PassportPhoto1";
+          else if (upper.includes("PHOTO2") || upper === "PASSPORTPHOTO2") type = "PassportPhoto2";
+          else if (upper.includes("PHOTO3") || upper === "PASSPORTPHOTO3") type = "PassportPhoto3";
+
+          ensureDocState(type);
           state.documents[type].status = d.extraction_status;
           state.documents[type].data = d.extracted_data || {};
           state.documents[type].doc_id = d.doc_id;
+          if (d.file_url) state.documents[type].file_url = d.file_url;
 
-          if (d.extraction_status === "User Confirmed" || d.extraction_status === "Manually Entered") {
-            const badge = $("badge" + type);
+          const badge = $("badge" + type);
+          if (d.extraction_status === "Uploaded") {
+            if (badge) {
+              badge.innerText = t("badgeUploaded");
+              badge.className = "status-badge badge-confirmed";
+            }
+            renderUploadedFileBox(type, d.doc_id || "Uploaded File", d.file_url);
+          } else if (d.extraction_status === "User Confirmed" || d.extraction_status === "Manually Entered") {
             if (badge) {
               badge.innerText = d.extraction_status === "User Confirmed" ? t("badgeConfirmed") : t("badgeManuallyEntered");
               badge.className = "status-badge badge-confirmed";
@@ -2082,7 +3174,6 @@
             }
           } else if (d.extraction_status === "Extracted") {
             renderExtractedResults(type, d.extracted_data || {});
-            const badge = $("badge" + type);
             if (badge) {
               badge.innerText = t("badgeExtracted");
               badge.className = "status-badge badge-extracted";
@@ -2090,6 +3181,7 @@
           }
         });
         checkDocumentCompletion();
+      initDragAndDrop();
         updateStepper(3, "step3");
         showStage("stageDocuments");
       }
@@ -2510,9 +3602,14 @@
     const modal = $("manualEditModal");
     const title = $("manualModalTitle");
     const container = $("manualFormFields");
-    const existing = state.documents[docType].data || {};
+    ensureDocState(docType);
+    const existing = state.documents[docType]?.data || {};
 
-    const localizedDocType = docType === "Aadhaar" ? t("titleAadhaar") : t("titlePAN");
+    let localizedDocType = t("titlePAN");
+    if (docType === "Aadhaar") localizedDocType = t("titleAadhaar");
+    else if (docType === "ResidenceProofCurrent") localizedDocType = t("titleResidenceProofCurrent");
+    else if (docType === "ResidenceProofPermanent") localizedDocType = t("titleResidenceProofPermanent");
+
     if (title) title.innerText = `${t("manualModalTitle")} (${localizedDocType})`;
 
     let html = "";
@@ -2540,7 +3637,7 @@
           </select>
         </div>
       `;
-    } else {
+    } else if (docType === "PAN") {
       html += `
         <div class="form-group">
           <label class="form-label" for="editPanNum">${t("lblPANNum")}</label>
@@ -2558,6 +3655,37 @@
         <div class="form-group">
           <label class="form-label" for="editPanFatherName">${t("lblFatherName")}</label>
           <input type="text" class="form-input" id="editPanFatherName" placeholder="${t("lblFatherName")}" value="${escapeHtml(existing.father_name || '')}">
+        </div>
+      `;
+    } else if (docType.startsWith("ResidenceProof")) {
+      const isPerm = docType.includes("Permanent");
+      const profile = state.candidateProfile || {};
+      const prefillHolder = existing.holder_name || existing.name || (profile.candidate_name || profile.full_name || "");
+      const prefillAddr = existing.address || (isPerm ? profile.permanent_address : profile.address) || "";
+      const prefillCity = existing.city || (isPerm ? profile.permanent_city : profile.city) || "";
+      const prefillState = existing.state || (isPerm ? profile.permanent_state : profile.state) || "";
+      const prefillZip = existing.zip_code || (isPerm ? profile.permanent_zip_code : profile.zip_code) || "";
+
+      html += `
+        <div class="form-group">
+          <label class="form-label" for="editResHolder">${t("fieldHolderName") || "Document Holder / Candidate Name"}</label>
+          <input type="text" class="form-input" id="editResHolder" placeholder="e.g. Rahul Sharma" value="${escapeHtml(prefillHolder)}">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="editResAddress">${t("fieldAddress") || "Street Address"} <span class="required-asterisk">*</span></label>
+          <input type="text" class="form-input" id="editResAddress" placeholder="Flat No., Building, Street Name" value="${escapeHtml(prefillAddr)}">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="editResCity">${t("fieldCity") || "City / District"} <span class="required-asterisk">*</span></label>
+          <input type="text" class="form-input" id="editResCity" placeholder="City / District" value="${escapeHtml(prefillCity)}">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="editResState">${t("fieldState") || "State"} <span class="required-asterisk">*</span></label>
+          <input type="text" class="form-input" id="editResState" placeholder="State" value="${escapeHtml(prefillState)}">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="editResZipCode">${t("fieldPinCode") || "PIN Code"} <span class="required-asterisk">*</span></label>
+          <input type="text" class="form-input" id="editResZipCode" placeholder="6-digit PIN code" maxlength="6" value="${escapeHtml(prefillZip)}">
         </div>
       `;
     }
@@ -2593,7 +3721,7 @@
         dob: dob,
         gender: gender
       };
-    } else {
+    } else if (docType === "PAN") {
       const pan = ($("editPanNum") ? $("editPanNum").value : "").trim().toUpperCase();
       const name = $("editPanName") ? $("editPanName").value.trim() : "";
       const dob = $("editPanDob") ? $("editPanDob").value.trim() : "";
@@ -2608,6 +3736,24 @@
         name: name,
         dob: dob,
         father_name: father
+      };
+    } else if (docType.startsWith("ResidenceProof")) {
+      const holder = ($("editResHolder") ? $("editResHolder").value : "").trim();
+      const addr = ($("editResAddress") ? $("editResAddress").value : "").trim();
+      const city = ($("editResCity") ? $("editResCity").value : "").trim();
+      const stateVal = ($("editResState") ? $("editResState").value : "").trim();
+      const pin = ($("editResZipCode") ? $("editResZipCode").value : "").trim();
+
+      if (!addr) {
+        showGlobalAlert(t("msgEnterAddress"), true);
+        return;
+      }
+      payload = {
+        holder_name: holder,
+        address: addr,
+        city: city,
+        state: stateVal,
+        zip_code: pin
       };
     }
 
@@ -2626,6 +3772,7 @@
       const data = await res.json();
 
       if (data.message && data.message.success) {
+        ensureDocState(docType);
         state.documents[docType].status = "Manually Entered";
         state.documents[docType].data = payload;
         window.closeManualModal();
@@ -2647,7 +3794,14 @@
             </div>
           `;
         }
+        const errorEl = $("error" + docType);
+        if (errorEl) errorEl.style.display = "none";
+        const actionsEl = $("actions" + docType);
+        if (actionsEl) actionsEl.style.display = "none";
+        const manualTrigger = $("manualTrigger" + docType);
+        if (manualTrigger) manualTrigger.style.display = "none";
         checkDocumentCompletion();
+        initDragAndDrop();
       } else {
         showGlobalAlert(data.exc_message || t("msgDocValidationFail"), true);
       }
@@ -3223,16 +4377,18 @@
 
       let html = "";
 
-      // Section 1: Identity Documents
+      // Section 1: Verified Identity & Residence Documents
       html += `
         <div class="review-section-card">
           <div class="review-section-header">
-            <h3>${t("secIdentityDocs")}</h3>
+            <h3>${t("secIdentityResidence")}</h3>
             <button type="button" class="btn-link-sm" onclick="showStage('stageDocuments')">${t("btnEdit")}</button>
           </div>
           <div class="review-grid">
-            <div class="review-row"><span class="review-lbl">${t("fieldAadhaarNumber")}:</span><strong>${escapeHtml(ctx.aadhaar_number || state.documents.Aadhaar.doc_id || t("tagConfirmed"))}</strong></div>
-            <div class="review-row"><span class="review-lbl">${t("fieldPANNumber")}:</span><strong>${escapeHtml(ctx.pan_number || state.documents.PAN.doc_id || t("tagConfirmed"))}</strong></div>
+            <div class="review-row"><span class="review-lbl">${t("fieldAadhaarNumber")}:</span><strong>${escapeHtml(ctx.aadhaar_number || state.documents.Aadhaar?.doc_id || t("tagConfirmed"))}</strong></div>
+            <div class="review-row"><span class="review-lbl">${t("fieldPANNumber")}:</span><strong>${escapeHtml(ctx.pan_number || state.documents.PAN?.doc_id || t("tagConfirmed"))}</strong></div>
+            <div class="review-row"><span class="review-lbl">${t("titleResidenceProofCurrent")}:</span><strong>${escapeHtml(state.documents.ResidenceProofCurrent?.status || t("tagConfirmed"))}</strong></div>
+            <div class="review-row"><span class="review-lbl">${t("titleResidenceProofPermanent")}:</span><strong>${escapeHtml(state.sameAsCurrentAddress ? t("chkSameAsCurrent") : (state.documents.ResidenceProofPermanent?.status || t("tagConfirmed")))}</strong></div>
           </div>
         </div>
       `;
@@ -3256,7 +4412,26 @@
         </div>
       `;
 
-      // Section 3: Contact & Questionnaire Answers
+      // Section 3: Residence Addresses
+      const currAddr = [ctx.address, ctx.city, ctx.state, ctx.zip_code].filter(Boolean).join(", ") || t("tagNotDetected");
+      const permAddr = state.sameAsCurrentAddress
+        ? `${currAddr} (${t("chkSameAsCurrent")})`
+        : ([ctx.permanent_address, ctx.permanent_city, ctx.permanent_state, ctx.permanent_zip_code].filter(Boolean).join(", ") || t("tagNotDetected"));
+
+      html += `
+        <div class="review-section-card">
+          <div class="review-section-header">
+            <h3>${t("secResidenceAddress")}</h3>
+            <button type="button" class="btn-link-sm" onclick="showStage('stageDocuments')">${t("btnEdit")}</button>
+          </div>
+          <div class="review-grid">
+            <div class="review-row"><span class="review-lbl">${t("lblCurrentAddress")}:</span><strong>${escapeHtml(currAddr)}</strong></div>
+            <div class="review-row"><span class="review-lbl">${t("lblPermanentAddress")}:</span><strong>${escapeHtml(permAddr)}</strong></div>
+          </div>
+        </div>
+      `;
+
+      // Section 4: Contact & Questionnaire Answers
       html += `
         <div class="review-section-card">
           <div class="review-section-header">
@@ -3267,12 +4442,60 @@
       `;
 
       for (const [k, v] of Object.entries(state.answers)) {
-        if (["full_name", "date_of_birth", "gender"].includes(k)) continue;
+        if (["full_name", "date_of_birth", "gender", "address", "city", "state", "zip_code", "permanent_address", "permanent_city", "permanent_state", "permanent_zip_code", "same_as_current_address", "professional_references"].includes(k)) continue;
         const localizedLabelKey = "field_" + k;
         const localizedLabel = t(localizedLabelKey, null, k.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()));
         const candHint = (state.answers && (state.answers.full_name || state.answers.name)) || (state.ocrContext && (state.ocrContext.candidate_name || state.ocrContext.name));
         const displayVal = (k === "email_id" || String(k).includes("email")) ? formatSpokenEmail(v, candHint) : v;
         html += `<div class="review-row"><span class="review-lbl">${escapeHtml(localizedLabel)}:</span><strong>${escapeHtml(displayVal)}</strong></div>`;
+      }
+      html += `
+          </div>
+        </div>
+      `;
+
+      // Section 5: Previous Employment & Educational Documents
+      html += `
+        <div class="review-section-card">
+          <div class="review-section-header">
+            <h3>${t("secPreviousEmployment")} &amp; ${t("secEducationAndPhotos")}</h3>
+            <button type="button" class="btn-link-sm" onclick="showStage('stageDocuments')">${t("btnEdit")}</button>
+          </div>
+          <div class="review-grid">
+            <div class="review-row"><span class="review-lbl">${t("titleAppointmentLetter")}:</span><strong>${escapeHtml(state.documents.AppointmentLetter?.status === "Uploaded" ? t("badgeUploaded") : t("badgeNotUploaded"))}</strong></div>
+            <div class="review-row"><span class="review-lbl">${t("titleRelievingLetter")}:</span><strong>${escapeHtml(state.documents.RelievingLetter?.status === "Uploaded" ? t("badgeUploaded") : t("badgeNotUploaded"))}</strong></div>
+            <div class="review-row"><span class="review-lbl">${t("secPaySlips")}:</span><strong>${[state.documents.PaySlip1?.status, state.documents.PaySlip2?.status, state.documents.PaySlip3?.status].filter(s => s === "Uploaded").length} / 3 ${t("badgeUploaded")}</strong></div>
+            <div class="review-row"><span class="review-lbl">${t("titleEducationCert")}:</span><strong>${escapeHtml(state.documents.EducationCert?.status === "Uploaded" ? t("badgeUploaded") : t("badgeNotUploaded"))}</strong></div>
+            <div class="review-row"><span class="review-lbl">${t("secPassportPhotos")}:</span><strong>${[state.documents.PassportPhoto1?.status, state.documents.PassportPhoto2?.status, state.documents.PassportPhoto3?.status].filter(s => s === "Uploaded").length} / 3 ${t("badgeUploaded")}</strong></div>
+          </div>
+        </div>
+      `;
+
+      // Section 6: Professional References
+      const refList = (state.references && state.references.length > 0) ? state.references : (ctx.professional_references || []);
+      html += `
+        <div class="review-section-card">
+          <div class="review-section-header">
+            <h3>${t("secReferences")}</h3>
+            <button type="button" class="btn-link-sm" onclick="showStage('stageDocuments')">${t("btnEdit")}</button>
+          </div>
+          <div class="review-grid">
+      `;
+      if (refList.length === 0) {
+        html += `<div class="review-row"><span class="review-lbl">${t("secReferences")}:</span><span style="color: #64748b;">${t("noReferencesYet")}</span></div>`;
+      } else {
+        refList.forEach((r, i) => {
+          const rName = r.reference_name || r.name || "Reference";
+          const rComp = r.company ? ` (${r.company})` : "";
+          const rRole = r.designation ? ` - ${r.designation}` : "";
+          const rContact = [r.contact_number || r.phone, r.email].filter(Boolean).join(" | ");
+          html += `
+            <div class="review-row" style="flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px 0; border-bottom: 1px dashed #e2e8f0;">
+              <div><strong>#${i + 1} ${escapeHtml(rName)}${escapeHtml(rComp)}${escapeHtml(rRole)}</strong></div>
+              <div style="font-size: 13px; color: #64748b;">${escapeHtml(rContact)}</div>
+            </div>
+          `;
+        });
       }
       html += `
           </div>
@@ -3299,7 +4522,9 @@
 
     const payload = Object.assign({}, cleanedAnswers, {
       selected_language: state.language,
-      discrepancies: state.discrepancies
+      discrepancies: state.discrepancies,
+      professional_references: state.references || [],
+      same_as_current_address: state.sameAsCurrentAddress ? 1 : 0
     });
 
     try {
@@ -3382,10 +4607,7 @@
     state.sessionToken = null;
     state.draftName = null;
     state.phone = "";
-    state.documents = {
-      Aadhaar: { status: "pending", data: {}, failureReason: null, retryCount: 0 },
-      PAN: { status: "pending", data: {}, failureReason: null, retryCount: 0 }
-    };
+    state.documents = getDefaultDocState();
     state.questions = [];
     state.currentQuestionIndex = 0;
     state.answers = {};
@@ -3410,6 +4632,7 @@
     if (otpPhoneGroup) otpPhoneGroup.style.display = "block";
 
     checkDocumentCompletion();
+      initDragAndDrop();
   }
 
   // Initialize on DOM ready

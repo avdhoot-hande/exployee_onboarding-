@@ -17,6 +17,7 @@ def execute():
 
 	if frappe.db.exists("Web Page", "onboarding"):
 		doc = frappe.get_doc("Web Page", "onboarding")
+		doc.route = "onboarding"
 		doc.main_section_html = html_content
 		doc.published = 1
 		doc.save(ignore_permissions=True)

@@ -3,6 +3,7 @@
 
 import hashlib
 import hmac
+import json
 import re
 import secrets
 import time
@@ -237,36 +238,53 @@ def verify_otp(phone: str | int, otp: str | int, language: str = None) -> dict:
 		# unsubmitted intake record for this phone number so the candidate starts with a clean slate
 		# without stale OCR data, prior documents, or cached profile fields.
 		# Never delete submitted applications!
-		existing_unsubmitted = frappe.db.sql(
+		# Check if an existing unsubmitted draft with an HR-registered candidate name already exists
+		existing_with_name = frappe.db.sql(
 			"""
 			SELECT name FROM `tabemployee_details`
 			WHERE phone_no = %s
 			  AND emp_detail_status = 'Pending'
-			  AND (candidate_name IS NULL OR TRIM(candidate_name) = '')
-			  AND (_user_tags IS NULL OR _user_tags NOT LIKE '%%submitted%%')
+			  AND (candidate_name IS NOT NULL AND TRIM(candidate_name) != '')
+			ORDER BY creation DESC
+			LIMIT 1
 			""",
 			(phone,),
 			as_dict=True,
 		)
-		for ed in existing_unsubmitted:
-			try:
-				frappe.delete_doc("employee_details", ed.name, force=True, ignore_permissions=True)
-			except Exception:
-				pass
 
-		draft_doc = frappe.get_doc({
-			"doctype": "employee_details",
-			"naming_series": "EMP-",
-			"phone_no": phone,
-			"first_name": "Applicant",
-			"last_name": "",
-			"address": "Pending Address",
-			"zip_code": 100000,
-			"selected_language": clean_lang,
-			"emp_detail_status": "Pending",
-		})
-		draft_doc.insert(ignore_permissions=True)
-		draft_name = draft_doc.name
+		if existing_with_name:
+			draft_name = existing_with_name[0].name
+		else:
+			existing_unsubmitted = frappe.db.sql(
+				"""
+				SELECT name FROM `tabemployee_details`
+				WHERE phone_no = %s
+				  AND emp_detail_status = 'Pending'
+				  AND (candidate_name IS NULL OR TRIM(candidate_name) = '')
+				  AND (_user_tags IS NULL OR _user_tags NOT LIKE '%%submitted%%')
+				""",
+				(phone,),
+				as_dict=True,
+			)
+			for ed in existing_unsubmitted:
+				try:
+					frappe.delete_doc("employee_details", ed.name, force=True, ignore_permissions=True)
+				except Exception:
+					pass
+
+			draft_doc = frappe.get_doc({
+				"doctype": "employee_details",
+				"naming_series": "EMP-",
+				"phone_no": phone,
+				"first_name": "Applicant",
+				"last_name": "",
+				"address": "Pending Address",
+				"zip_code": 100000,
+				"selected_language": clean_lang,
+				"emp_detail_status": "Pending",
+			})
+			draft_doc.insert(ignore_permissions=True)
+			draft_name = draft_doc.name
 
 		# Generate 256-bit cryptographically secure session token
 		session_token = secrets.token_urlsafe(32)
@@ -323,6 +341,11 @@ def get_authenticated_session(token: str = None) -> dict:
 
 	clean_token = str(token).strip().strip('"').strip("'")
 	session_data = frappe.cache.get_value(f"onb_session:{clean_token}")
+	if isinstance(session_data, str):
+		try:
+			session_data = json.loads(session_data)
+		except Exception:
+			pass
 	if not session_data or not isinstance(session_data, dict):
 		frappe.throw(_("Invalid or expired onboarding session. Please re-verify your phone."), frappe.PermissionError)
 

@@ -27,6 +27,15 @@
   "zip_code",
   "has_discrepancies",
   "discrepancies_json",
+  "section_break_perm_addr",
+  "same_as_current_address",
+  "permanent_address",
+  "permanent_city",
+  "permanent_state",
+  "permanent_zip_code",
+  "section_break_ref",
+  "professional_references",
+  "references_json",
   "section_break_cmou",
   "document"
  ],
@@ -157,6 +166,54 @@
    "fieldname": "discrepancies_json",
    "fieldtype": "Code",
    "label": "Discrepancy Details",
+   "options": "JSON"
+  },
+  {
+   "fieldname": "section_break_perm_addr",
+   "fieldtype": "Section Break",
+   "label": "Permanent Address"
+  },
+  {
+   "default": "0",
+   "fieldname": "same_as_current_address",
+   "fieldtype": "Check",
+   "label": "Same as Current Address"
+  },
+  {
+   "fieldname": "permanent_address",
+   "fieldtype": "Small Text",
+   "label": "Permanent Address"
+  },
+  {
+   "fieldname": "permanent_city",
+   "fieldtype": "Data",
+   "label": "Permanent City"
+  },
+  {
+   "fieldname": "permanent_state",
+   "fieldtype": "Data",
+   "label": "Permanent State"
+  },
+  {
+   "fieldname": "permanent_zip_code",
+   "fieldtype": "Int",
+   "label": "Permanent ZipCode"
+  },
+  {
+   "fieldname": "section_break_ref",
+   "fieldtype": "Section Break",
+   "label": "Professional References"
+  },
+  {
+   "fieldname": "professional_references",
+   "fieldtype": "Table",
+   "label": "Professional References",
+   "options": "professional_reference"
+  },
+  {
+   "fieldname": "references_json",
+   "fieldtype": "Code",
+   "label": "References JSON",
    "options": "JSON"
   },
   {

@@ -73,13 +73,40 @@ def get_onboarding_context() -> dict:
 	if aadhaar_display:
 		aadhaar_display = mask_aadhaar_number(aadhaar_display)
 
+	references = []
+	for r in draft.get("professional_references") or []:
+		references.append({
+			"reference_name": r.reference_name,
+			"company": r.company,
+			"designation": r.designation,
+			"contact_number": r.contact_number,
+			"email": r.email,
+			"reporting_relationship": r.reporting_relationship,
+		})
+	if not references and draft.references_json:
+		try:
+			references = json.loads(draft.references_json)
+		except Exception:
+			references = []
+
+	cand_name = (draft.candidate_name or "").strip()
+	first_name = (draft.first_name or "").strip()
+	last_name = (draft.last_name or "").strip()
+
+	if cand_name.lower() in ("applicant", "none", "null", "[not detected]", ""):
+		cand_name = None
+	if first_name.lower() in ("applicant", "none", "null", ""):
+		first_name = None
+
+	derived_full_name = cand_name or (f"{first_name or ''} {last_name or ''}".strip() if (first_name or last_name) else None)
+
 	return {
 		"success": True,
 		"draft_name": draft.name,
-		"candidate_name": draft.candidate_name,
-		"first_name": draft.first_name,
-		"last_name": draft.last_name,
-		"full_name": draft.full_name,
+		"candidate_name": cand_name,
+		"first_name": first_name,
+		"last_name": last_name,
+		"full_name": derived_full_name,
 		"phone_no": draft.phone_no,
 		"selected_language": draft.selected_language or "en",
 		"pan_number": draft.pan_number,
@@ -90,12 +117,19 @@ def get_onboarding_context() -> dict:
 		"city": draft.city,
 		"state": draft.state,
 		"zip_code": draft.zip_code,
+		"permanent_address": draft.permanent_address,
+		"permanent_city": draft.permanent_city,
+		"permanent_state": draft.permanent_state,
+		"permanent_zip_code": draft.permanent_zip_code,
+		"same_as_current_address": draft.same_as_current_address,
 		"email_id": draft.email_id,
 		"emergency_contact": draft.emergency_contact,
 		"emp_detail_status": draft.emp_detail_status,
 		"has_discrepancies": draft.has_discrepancies,
 		"discrepancies": json.loads(draft.discrepancies_json) if draft.discrepancies_json else [],
 		"documents": documents,
+		"professional_references": references,
+		"references_json": draft.references_json,
 	}
 
 
@@ -435,8 +469,46 @@ def submit_manual_document(doc_type: str, manual_fields: str | dict = None) -> d
 			draft.aadhaar_number = masked
 		else:
 			frappe.throw(_("Invalid Aadhaar number format. Must be a valid 12-digit number."), frappe.ValidationError)
+	elif "RESIDENCE" in doc_type.upper() or "ADDRESS" in doc_type.upper():
+		is_perm = "PERMANENT" in doc_type.upper()
+		doc_id = fields.get("zip_code") or fields.get("city") or "Residence Proof"
+		if fields.get("address"):
+			addr_str = str(fields["address"]).strip()
+			if is_perm:
+				draft.permanent_address = addr_str
+			else:
+				draft.address = addr_str
+				if draft.same_as_current_address:
+					draft.permanent_address = addr_str
+		if fields.get("city"):
+			city_str = str(fields["city"]).strip()
+			if is_perm:
+				draft.permanent_city = city_str
+			else:
+				draft.city = city_str
+				if draft.same_as_current_address:
+					draft.permanent_city = city_str
+		if fields.get("state"):
+			state_str = str(fields["state"]).strip()
+			if is_perm:
+				draft.permanent_state = state_str
+			else:
+				draft.state = state_str
+				if draft.same_as_current_address:
+					draft.permanent_state = state_str
+		if fields.get("zip_code"):
+			raw_pin = re.sub(r"\D", "", str(fields["zip_code"]))
+			if raw_pin and len(raw_pin) == 6:
+				pin_int = int(raw_pin)
+				if is_perm:
+					draft.permanent_zip_code = pin_int
+				else:
+					draft.zip_code = pin_int
+					if draft.same_as_current_address:
+						draft.permanent_zip_code = pin_int
+				doc_id = str(pin_int)
 	else:
-		doc_id = fields.get("doc_id")
+		doc_id = fields.get("doc_id") or filename if "filename" in locals() else doc_type
 
 	# Find or create child row
 	target_row = None
@@ -475,6 +547,9 @@ def submit_manual_document(doc_type: str, manual_fields: str | dict = None) -> d
 		"success": True,
 		"message": _("Document manual entry recorded successfully."),
 		"doc_id": mask_aadhaar_number(doc_id) if doc_type.upper() == "AADHAAR" else doc_id,
+		"doc_type": doc_type,
+		"extraction_status": "Manually Entered",
+		"extracted_data": fields,
 	}
 
 
@@ -517,9 +592,9 @@ def submit_application(payload: dict | str = None) -> dict:
 		active_docs.append(d)
 
 	for d in active_docs:
-		if d.extraction_status not in ("User Confirmed", "Manually Entered"):
+		if d.extraction_status not in ("User Confirmed", "Manually Entered", "Uploaded"):
 			frappe.throw(
-				_("Document '{0}' is currently in '{1}' state. All documents must be confirmed or manually entered before submission.").format(
+				_("Document '{0}' is currently in '{1}' state. All documents must be confirmed, manually entered, or uploaded before submission.").format(
 					d.type, d.extraction_status
 				),
 				frappe.ValidationError,
@@ -581,6 +656,55 @@ def submit_application(payload: dict | str = None) -> dict:
 			draft.zip_code = int(raw_zip)
 	elif not draft.zip_code:
 		draft.zip_code = 0
+
+	# 3b. Permanent Address
+	if data.get("same_as_current_address"):
+		draft.same_as_current_address = 1
+		draft.permanent_address = draft.address
+		draft.permanent_city = draft.city
+		draft.permanent_state = draft.state
+		draft.permanent_zip_code = draft.zip_code
+	else:
+		if data.get("permanent_address"):
+			draft.permanent_address = str(translate_field("address", data["permanent_address"])).strip()
+		if data.get("permanent_city"):
+			draft.permanent_city = str(translate_field("city", data["permanent_city"])).strip()
+		if data.get("permanent_state"):
+			draft.permanent_state = str(translate_field("state", data["permanent_state"])).strip()
+		if data.get("permanent_zip_code"):
+			raw_pzip = re.sub(r"\D", "", str(translate_field("zip_code", data["permanent_zip_code"])))
+			if raw_pzip:
+				draft.permanent_zip_code = int(raw_pzip)
+
+	# 3c. Professional References
+	references_input = data.get("professional_references") or data.get("references")
+	if references_input:
+		if isinstance(references_input, str):
+			try:
+				references_input = json.loads(references_input)
+			except Exception:
+				references_input = []
+		if isinstance(references_input, list):
+			draft.set("professional_references", [])
+			for ref in references_input:
+				if not isinstance(ref, dict):
+					continue
+				r_name = str(ref.get("reference_name") or ref.get("name") or "").strip()
+				r_comp = str(ref.get("company") or ref.get("organization") or "").strip()
+				r_desig = str(ref.get("designation") or ref.get("role") or "").strip()
+				r_phone = str(ref.get("contact_number") or ref.get("phone") or ref.get("phone_no") or "").strip()
+				r_email = str(ref.get("email") or "").strip()
+				r_rel = str(ref.get("reporting_relationship") or ref.get("relationship") or "").strip()
+				if r_name or r_comp or r_phone:
+					draft.append("professional_references", {
+						"reference_name": r_name,
+						"company": r_comp,
+						"designation": r_desig,
+						"contact_number": r_phone,
+						"email": r_email,
+						"reporting_relationship": r_rel,
+					})
+			draft.references_json = json.dumps(references_input)
 
 	if data.get("email_id"):
 		from employee_onboarding.utils.translator import translate_email

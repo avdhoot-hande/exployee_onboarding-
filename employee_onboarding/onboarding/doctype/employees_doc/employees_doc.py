@@ -19,7 +19,7 @@ class employees_doc(Document):
 		doc_val: DF.LongText | None
 		doc_verify: DF.Literal["verified", "not verified"]
 		extracted_data: DF.Code | None
-		extraction_status: DF.Literal["Pending", "Processing", "Needs Re-upload", "Extracted", "User Confirmed", "Manually Entered"]
+		extraction_status: DF.Literal["Pending", "Processing", "Needs Re-upload", "Extracted", "User Confirmed", "Manually Entered", "Uploaded"]
 		failure_reason: DF.SmallText | None
 		is_manually_entered: DF.Check
 		name: DF.Int | None

@@ -203,10 +203,14 @@ def process_pdf_pages(file_bytes: bytes) -> list[np.ndarray]:
 
 def clean_name(s: str) -> str:
 	"""
-	Removes punctuation artifacts and leading/trailing OCR delimiters.
+	Removes punctuation artifacts, leading label prefixes, and leading/trailing OCR delimiters.
 	"""
-	s = re.sub(r"^[|\[\]\-_~:=.\s0-9]+", "", str(s or "")).strip()
-	s = re.sub(r"[|\[\]\-_~:=.0-9]+$", "", s).strip()
+	s = str(s or "").strip()
+	s = re.sub(r"^[|\[\]\-_~:=.\s0-9/]+", "", s).strip()
+	s = re.sub(r"[|\[\]\-_~:=.0-9/]+$", "", s).strip()
+	s = re.sub(r"^(?:Name|नाव|नाम|Consumer\s*Name|Customer\s*Name|To)\s*[:\-]?\s*", "", s, flags=re.IGNORECASE).strip()
+	s = re.sub(r"^[|\[\]\-_~:=.\s0-9/]+", "", s).strip()
+	s = re.sub(r"[|\[\]\-_~:=.0-9/]+$", "", s).strip()
 	return s
 
 
@@ -429,20 +433,70 @@ def resize_for_ocr(img_np: np.ndarray) -> np.ndarray:
 	return cv2.resize(img_np, (new_w, new_h), interpolation=interpolation)
 
 
+def deskew_image(gray: np.ndarray) -> np.ndarray:
+	"""
+	Detects small skew angles (-20 to +20 degrees) in document scans
+	and corrects text tilt for improved OCR line recognition.
+	"""
+	try:
+		_, thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+		coords = np.column_stack(np.where(thresh > 0))
+		if len(coords) < 100:
+			return gray
+
+		rect = cv2.minAreaRect(coords)
+		angle = rect[-1]
+		if angle < -45:
+			angle = -(90 + angle)
+		else:
+			angle = -angle
+
+		if abs(angle) > 0.5 and abs(angle) <= 20:
+			(h, w) = gray.shape[:2]
+			center = (w // 2, h // 2)
+			M = cv2.getRotationMatrix2D(center, angle, 1.0)
+			deskewed = cv2.warpAffine(gray, M, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+			return deskewed
+	except Exception:
+		pass
+	return gray
+
+
+def gentle_unsharp_mask(img_gray: np.ndarray) -> np.ndarray:
+	"""
+	Applies subtle edge sharpening to enhance faint or slightly blurry characters.
+	"""
+	try:
+		gaussian = cv2.GaussianBlur(img_gray, (0, 0), 2.0)
+		sharpened = cv2.addWeighted(img_gray, 1.5, gaussian, -0.5, 0)
+		return sharpened
+	except Exception:
+		return img_gray
+
+
 def create_preprocessed_images(img_np: np.ndarray) -> list[np.ndarray]:
 	"""
-	Generate OCR-friendly image variants from the Voice App pipeline:
-	- Original RGB
-	- Grayscale with CLAHE (Contrast Limited Adaptive Histogram Equalization)
-	- Otsu's thresholding
-	- Adaptive Gaussian thresholding on grayscale
+	Generate OCR-friendly image variants:
+	0: Original RGB
+	1: Contrast-enhanced grayscale via CLAHE
+	2: Otsu's thresholding
+	3: Adaptive Gaussian thresholding on grayscale
+	4: Deskewed & sharpened grayscale
 	"""
 	gray = cv2.cvtColor(img_np, cv2.COLOR_RGB2GRAY) if len(img_np.shape) == 3 else img_np
+	deskewed_gray = deskew_image(gray)
+
 	clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
-	enhanced = clahe.apply(gray)
-	_, otsu = cv2.threshold(enhanced, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-	adaptive = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 11)
-	return [img_np, enhanced, otsu, adaptive]
+	enhanced = clahe.apply(deskewed_gray)
+
+	blur = cv2.GaussianBlur(enhanced, (3, 3), 0)
+	_, otsu = cv2.threshold(blur, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+
+	adaptive = cv2.adaptiveThreshold(deskewed_gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 11)
+
+	sharpened = gentle_unsharp_mask(enhanced)
+
+	return [img_np, enhanced, otsu, adaptive, sharpened]
 
 
 def get_rotations(img_np: np.ndarray) -> dict[int, np.ndarray]:
@@ -499,12 +553,21 @@ def text_quality_score(text: str, doc_type: str = "PAN") -> float:
 			score -= 15.0
 
 	# Domain anchors
-	if doc_type.upper() == "PAN":
+	upper_dt = (doc_type or "").upper()
+	if upper_dt == "PAN":
 		keywords = ["INCOME", "TAX", "DEPARTMENT", "PERMANENT", "ACCOUNT", "NUMBER", "CARD", "GOVT", "INDIA", "FATHER", "NAME", "DATE", "BIRTH"]
 		if re.search(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b", upper):
 			score += 150.0
+	elif any(upper_dt.startswith(k) for k in ("RESIDENCE", "ADDRESS")):
+		keywords = [
+			"ELECTRICITY", "BILL", "MSEDCL", "MAHAVITARAN", "BESCOM", "TATA", "ADANI", "GAS", "WATER",
+			"MUNICIPAL", "CORPORATION", "RENT", "AGREEMENT", "STATEMENT", "PASSBOOK", "BANK",
+			"CONSUMER", "CUSTOMER", "ADDRESS", "PREMISES", "PINCODE", "FLAT", "ROAD", "NAGAR"
+		]
+		if re.search(r"\b[1-9][0-9]{5}\b", stripped):
+			score += 100.0
 	else:
-		keywords = ["AADHAAR", "GOVERNMENT", "INDIA", "UIDAI", "UNIQUE", "IDENTIFICATION", "DOB", "YEAR", "BIRTH", "MALE", "FEMALE", "HELP"]
+		keywords = ["AADHAAR", "GOVERNMENT", "INDIA", "UIDAI", "UNIQUE", "IDENTIFICATION", "DOB", "YEAR", "BIRTH", "MALE", "FEMALE", "HELP", "भारत", "सरकार"]
 		if re.search(r"\b(?:\d{4}\s*\d{4}\s*\d{4}|[Xx*]{4}\s*[Xx*]{4}\s*\d{4})\b", stripped):
 			score += 100.0
 
@@ -623,15 +686,25 @@ def run_multi_rotation_ocr(img_np: np.ndarray, doc_type: str = "PAN", lang: str 
 	angle_scores[0] = sc0
 	angle_texts[0] = txt0
 
-	# Fast exit if upright angle already has readable text and domain signals (score >= 60)
-	if sc0 >= 60.0:
+	# Fast exit ONLY if upright angle already has strong readable text and verified domain signals
+	up0 = txt0.upper()
+	upper_dt = (doc_type or "").upper()
+	has_anchor0 = False
+	if upper_dt == "PAN":
+		has_anchor0 = bool(re.search(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b", up0)) or any(k in up0 for k in ("INCOME TAX", "PERMANENT ACCOUNT"))
+	elif any(upper_dt.startswith(k) for k in ("RESIDENCE", "ADDRESS")):
+		has_anchor0 = bool(re.search(r"\b[1-9][0-9]{5}\b", txt0)) or any(k in up0 for k in ("ELECTRICITY", "CONSUMER", "BILL", "ADDRESS", "ACCOUNT", "STATEMENT"))
+	else:
+		has_anchor0 = bool(re.search(r"\b(?:\d{4}\s*\d{4}\s*\d{4}|[Xx*]{4}\s*[Xx*]{4}\s*\d{4})\b", txt0)) or any(k in up0 for k in ("AADHAAR", "UIDAI", "GOVERNMENT OF INDIA", "DOB"))
+
+	if sc0 >= 70.0 and has_anchor0:
 		best_angle = 0
 	else:
 		for angle in (90, 180, 270):
 			rot = rotations[angle]
 			gray = cv2.cvtColor(rot, cv2.COLOR_RGB2GRAY) if len(rot.shape) == 3 else rot
 			clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(gray)
-			txt = pytesseract.image_to_string(clahe, config="--psm 11", lang=lang).strip()
+			txt = pytesseract.image_to_string(clahe, config="--psm 6", lang=lang).strip()
 			sc = text_quality_score(txt, doc_type=doc_type)
 			angle_scores[angle] = sc
 			angle_texts[angle] = txt
@@ -642,7 +715,7 @@ def run_multi_rotation_ocr(img_np: np.ndarray, doc_type: str = "PAN", lang: str 
 
 	# 2. Targeted multi-variant read on winning orientation
 	images = create_preprocessed_images(best_rot)
-	# images: [0: original, 1: clahe, 2: otsu, 3: adaptive on gray]
+	# images: [0: original, 1: clahe, 2: otsu, 3: adaptive on gray, 4: sharpened]
 	results = []
 	if angle_texts.get(best_angle):
 		results.append(angle_texts[best_angle])
@@ -651,13 +724,16 @@ def run_multi_rotation_ocr(img_np: np.ndarray, doc_type: str = "PAN", lang: str 
 		if not text_content:
 			return False
 		up = text_content.upper()
-		if doc_type.upper() == "PAN":
+		upper_doc = (doc_type or "").upper()
+		if upper_doc == "PAN":
 			cands = re.findall(r"\b([A-Z0-9]{10})\b", up)
 			for c in cands:
 				corr, _ = candidate_pan_correction(c)
 				if corr:
 					return True
 			return False
+		elif any(upper_doc.startswith(k) for k in ("RESIDENCE", "ADDRESS")):
+			return bool(re.search(r"\b[1-9][0-9]{5}\b", text_content)) or any(k in up for k in ("BILLING ADDRESS", "CONSUMER ADDRESS", "ELECTRICITY BILL", "ACCOUNT STATEMENT", "RENT AGREEMENT"))
 		else:
 			return bool(re.search(r"\b(?:\d{4}\s*\d{4}\s*\d{4}|[Xx*]{4}\s*[Xx*]{4}\s*\d{4})\b", text_content))
 
@@ -677,6 +753,7 @@ def run_multi_rotation_ocr(img_np: np.ndarray, doc_type: str = "PAN", lang: str 
 	if not already_has_id:
 		pass_configs = [
 			(images[1], 6),   # CLAHE uniform block text
+			(images[4], 6),   # Deskewed & sharpened
 			(images[0], 6),   # Original image
 			(images[3], 6),   # Adaptive threshold uniform block
 		]
@@ -1008,18 +1085,167 @@ def evaluate_pan_extraction(raw_text: str) -> tuple[bool, dict, str]:
 	return True, extracted, ""
 
 
+def extract_aadhaar_english_name(raw_text: str) -> tuple[str | None, str]:
+	"""
+	Extracts and isolates the English name from an Aadhaar card.
+	Aadhaar cards contain both regional-language (mother tongue) and English names:
+	- First line: Name written in regional language (or sometimes English first).
+	- Second line: Name written in English (or vice versa, or same line).
+	Prioritizes the pure English name, never combines regional and English names,
+	handles variations in layout/positioning, and returns (name, status) where status
+	is 'extracted', 'uncertain', or 'missing'. Low-confidence names are flagged as
+	'uncertain' for manual verification rather than inserting false values.
+	"""
+	if not raw_text or not raw_text.strip():
+		return None, "missing"
+
+	cleaned_text = redact_aadhaar_sequences(raw_text)
+	lines = [l.strip() for l in cleaned_text.splitlines() if l.strip()]
+	if not lines:
+		return None, "missing"
+
+	bottom_markers = re.compile(
+		r"(?:DOB|Date\s*of\s*Birth|Year\s*of\s*Birth|जन्म|तारीख|वर्ष|\b(?:MALE|FEMALE|TRANSGENDER|पुरुष|महिला|लिंग|Gender)\b|\b(?:\d{4}[\s-]?\d{4}[\s-]?\d{4})\b|\[AADHAAR\s*REDACTED\]|\b(?:S/O|D/O|W/O|C/O)\b)",
+		re.IGNORECASE
+	)
+
+	first_bottom_idx = len(lines)
+	for idx, line in enumerate(lines):
+		if bottom_markers.search(line) or re.search(r"\b\d{1,2}[/-]\d{1,2}[/-]\d{4}\b", line):
+			first_bottom_idx = idx
+			break
+
+	candidate_regions = []
+	if first_bottom_idx > 0:
+		start_idx = max(0, first_bottom_idx - 6)
+		for idx in range(start_idx, first_bottom_idx):
+			candidate_regions.append((lines[idx], first_bottom_idx - idx))
+	else:
+		for idx, line in enumerate(lines[:8]):
+			candidate_regions.append((line, 8 - idx))
+
+	for idx, line in enumerate(lines):
+		if re.search(r"\b(?:To|Name|नाव|नाम)\b", line, re.IGNORECASE) and idx + 1 < len(lines):
+			candidate_regions.append((lines[idx + 1], 2))
+
+	blacklist = {
+		"GOVERNMENT", "GOVT", "INDIA", "UIDAI", "UNIQUE", "IDENTIFICATION", "AUTHORITY",
+		"AADHAAR", "ENROLMENT", "HELP", "WWW", "MALE", "FEMALE", "INCOME", "TAX",
+		"DEPARTMENT", "PERMANENT", "ACCOUNT", "NUMBER", "CARD", "SIGNATURE",
+		"FATHER", "NAME", "DATE", "BIRTH", "DOB", "YEAR", "CITIZENSHIP", "PROOF",
+		"TRANSGENDER", "OTHER", "DIGITAL", "LOCKER", "ADDRESS", "REDACTED", "BHARAT",
+		"SARKAR", "ELECTRONICS", "INFORMATION", "TECHNOLOGY"
+	}
+
+	garbled_tokens = {"ATIOUSFND", "THOUSAND", "PRE", "EAL", "FND", "IBAT", "CROSS", "PEHCHAN", "MERAAADHAAR"}
+
+	scored_candidates = []
+
+	for raw_line, distance_weight in candidate_regions:
+		line_str = raw_line.strip()
+		if not line_str:
+			continue
+
+		has_indic = bool(re.search(r"[\u0900-\u0D7F]", line_str))
+		english_subparts = []
+
+		if has_indic:
+			clean_latin_part = re.sub(r"[\u0900-\u0D7F]+", " ", line_str)
+			clean_latin_part = re.sub(r"^[|\[\]\-_~:=.\s0-9/]+", "", clean_latin_part).strip()
+			clean_latin_part = re.sub(r"[|\[\]\-_~:=.0-9/]+$", "", clean_latin_part).strip()
+			if clean_latin_part:
+				english_subparts.append(clean_latin_part)
+		else:
+			english_subparts.append(line_str)
+
+		for sub in english_subparts:
+			sub_clean = re.sub(r"^(?:Name|नाव|नाम|To|C/O|S/O|D/O|W/O)\s*[:/\-]?\s*", "", sub, flags=re.IGNORECASE).strip()
+			sub_clean = clean_name(sub_clean)
+
+			if not sub_clean or len(sub_clean) < 3:
+				continue
+
+			if not re.match(r"^[A-Za-z\s.\-]+$", sub_clean):
+				continue
+
+			words = [w.strip(".-") for w in sub_clean.split() if w.strip(".-")]
+			if not words or len(words) > 5:
+				continue
+
+			if any(w.upper() in blacklist for w in words):
+				continue
+
+			score = 50.0
+
+			if len(words) in (2, 3):
+				score += 25.0
+			elif len(words) == 1:
+				score -= 10.0
+			elif len(words) == 4:
+				score += 10.0
+
+			if distance_weight == 1:
+				score += 20.0
+			elif distance_weight == 2:
+				score += 15.0
+			elif distance_weight <= 4:
+				score += 5.0
+
+			all_have_vowels = True
+			for w in words:
+				if len(w) >= 3 and not re.search(r"[aeiouyAEIOUY]", w):
+					all_have_vowels = False
+					score -= 30.0
+					break
+			if all_have_vowels:
+				score += 15.0
+
+			is_title = all(w.istitle() for w in words)
+			is_upper = all(w.isupper() for w in words)
+			if is_title or is_upper:
+				score += 15.0
+			else:
+				score -= 15.0
+
+			has_garble = any(w.upper() in garbled_tokens for w in words)
+			if has_garble:
+				score -= 40.0
+
+			cand_name = " ".join(words)
+			if has_garble or not all_have_vowels:
+				status = "uncertain"
+			elif score >= 75.0:
+				status = "extracted"
+			elif score >= 40.0:
+				status = "uncertain"
+			else:
+				status = "rejected"
+
+			if status != "rejected":
+				scored_candidates.append((score, cand_name, status))
+
+	if not scored_candidates:
+		return None, "missing"
+
+	scored_candidates.sort(key=lambda x: x[0], reverse=True)
+	best_score, best_name, best_status = scored_candidates[0]
+	return best_name, best_status
+
+
 def evaluate_aadhaar_extraction(raw_text: str) -> tuple[bool, dict, str]:
 	"""
 	Classifies and extracts Aadhaar Card fields.
-	Extracts masked Aadhaar number, Name (from region above DOB), Gender, and DOB.
-	Flags uncertain or incomplete fields without guessing.
+	Extracts masked Aadhaar number, English Name, Gender, and DOB.
+	Prioritizes English name over regional language, handles varied layouts,
+	and flags uncertain fields without guessing.
 	"""
 	upper_text = raw_text.upper()
 
 	# 1. Classification Signals
 	keywords = [
 		"GOVERNMENT OF INDIA", "GOVT OF INDIA", "UIDAI", "UNIQUE IDENTIFICATION",
-		"AADHAAR", "MERA AADHAAR", "PROOF OF IDENTITY", "ENROLMENT", "AUTHORITY OF INDIA"
+		"AADHAAR", "MERA AADHAAR", "PROOF OF IDENTITY", "ENROLMENT", "AUTHORITY OF INDIA",
+		"भारत सरकार", "भारतीय विशिष्ट पहचान प्राधिकरण"
 	]
 	has_anchor = any(kw in upper_text for kw in keywords)
 
@@ -1035,35 +1261,12 @@ def evaluate_aadhaar_extraction(raw_text: str) -> tuple[bool, dict, str]:
 	gender_val = parse_gender(raw_text)
 	gender_status = "extracted" if gender_val else "missing"
 
-	# Name extraction from region preceding DOB anchor
-	lines = [clean_name(l) for l in raw_text.splitlines() if l.strip()]
-	extracted_name = None
-	name_status = "missing"
-
-	for i, l in enumerate(lines):
-		if "DOB" in l.upper() or "YEAR OF BIRTH" in l.upper() or "जन्म" in l:
-			if i > 0 and lines[i - 1]:
-				cand = lines[i - 1]
-				ok, st = is_valid_name_candidate(cand)
-				if ok:
-					extracted_name = cand
-					name_status = st
-					break
-
-	if not extracted_name:
-		for i, l in enumerate(lines):
-			if "MALE" in l.upper() or "FEMALE" in l.upper() or "पुरुष" in l or "महिला" in l:
-				if i >= 2 and lines[i - 2]:
-					cand = lines[i - 2]
-					ok, st = is_valid_name_candidate(cand)
-					if ok:
-						extracted_name = cand
-						name_status = "uncertain"
-						break
+	# English Name extraction
+	extracted_name, name_status = extract_aadhaar_english_name(raw_text)
 
 	field_meta = {
 		"aadhaar_masked": {"status": num_status, "confidence": 0.95 if num_status == "extracted" else 0.0},
-		"name": {"status": name_status, "confidence": 0.90 if name_status == "extracted" else (0.6 if name_status == "uncertain" else 0.0)},
+		"name": {"status": name_status, "confidence": 0.90 if name_status == "extracted" else (0.5 if name_status == "uncertain" else 0.0)},
 		"dob": {"status": dob_status, "confidence": 0.90 if dob_status == "extracted" else 0.0},
 		"gender": {"status": gender_status, "confidence": 0.90 if gender_status == "extracted" else 0.0},
 	}
@@ -1096,6 +1299,458 @@ def evaluate_aadhaar_extraction(raw_text: str) -> tuple[bool, dict, str]:
 
 
 # ============================================================
+# RESIDENCE PROOF OCR & EXTRACTION
+# ============================================================
+
+INDIAN_STATES = [
+	"Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
+	"Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka",
+	"Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram",
+	"Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu",
+	"Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
+	"Delhi", "New Delhi", "Chandigarh", "Puducherry", "Jammu and Kashmir", "Ladakh"
+]
+
+INDIAN_CITIES = [
+	"Mumbai", "Pune", "Nagpur", "Thane", "Nashik", "Aurangabad", "Chhatrapati Sambhajinagar",
+	"Navi Mumbai", "Kolhapur", "Solapur", "Kalyan", "Dombivli", "Amravati", "Nanded", "Sangli",
+	"Jalgaon", "Akola", "Latur", "Dhule", "Ahmednagar", "Chandrapur", "Parbhani", "Panvel",
+	"Delhi", "New Delhi", "Bengaluru", "Bangalore", "Hyderabad", "Secunderabad", "Ahmedabad",
+	"Surat", "Vadodara", "Rajkot", "Bhavnagar", "Jamnagar", "Gandhinagar", "Anand",
+	"Chennai", "Coimbatore", "Madurai", "Tiruchirappalli", "Salem", "Tirunelveli",
+	"Kolkata", "Howrah", "Durgapur", "Asansol", "Siliguri",
+	"Jaipur", "Jodhpur", "Kota", "Bikaner", "Ajmer", "Udaipur",
+	"Lucknow", "Kanpur", "Varanasi", "Agra", "Prayagraj", "Allahabad", "Noida", "Greater Noida", "Ghaziabad", "Meerut",
+	"Indore", "Bhopal", "Gwalior", "Jabalpur", "Ujjain",
+	"Patna", "Gaya", "Bhagalpur", "Muzaffarpur",
+	"Chandigarh", "Mohali", "Panchkula", "Ludhiana", "Amritsar", "Jalandhar",
+	"Gurugram", "Gurgaon", "Faridabad", "Panipat", "Ambala", "Karnal", "Rohtak",
+	"Kochi", "Cochin", "Thiruvananthapuram", "Trivandrum", "Kozhikode", "Calicut", "Thrissur",
+	"Visakhapatnam", "Vizag", "Vijayawada", "Guntur", "Nellore", "Kurnool",
+	"Bhubaneswar", "Cuttack", "Rourkela", "Puri",
+	"Ranchi", "Jamshedpur", "Dhanbad", "Bokaro",
+	"Raipur", "Bilaspur", "Bhilai", "Durg",
+	"Guwahati", "Silchar", "Dibrugarh",
+	"Dehradun", "Haridwar", "Roorkee", "Haldwani",
+	"Shimla", "Dharamshala", "Solan",
+	"Srinagar", "Jammu", "Anantnag",
+	"Panaji", "Margao", "Vasco da Gama", "Mapusa"
+]
+
+RESIDENCE_ANCHORS = [
+	"ELECTRICITY", "BILL", "MSEDCL", "MAHAVITARAN", "BESCOM", "TATA POWER",
+	"ADANI", "BSES", "UPPCL", "DHBVN", "UHBVN", "WBSEDCL", "TANGEDCO", "CESC",
+	"GAS", "MAHANAGAR GAS", "INDRAPRASTHA GAS", "MGL", "IGL", "GUJARAT GAS", "ADANI GAS", "PETRONET", "BHARAT GAS", "INDANE", "HP GAS",
+	"WATER", "MUNICIPAL", "NAGAR NIGAM", "CORPORATION", "BMC", "PMC", "BBMP", "MCGM",
+	"RENT AGREEMENT", "TENANCY AGREEMENT", "LEASE AGREEMENT", "LEAVE AND LICENSE",
+	"BANK", "PASSBOOK", "STATEMENT", "ACCOUNT STATEMENT", "BRANCH", "IFSC",
+	"ELECTION COMMISSION", "VOTER", "IDENTITY CARD", "EPIC",
+	"DRIVING LICENCE", "DRIVING LICENSE", "TRANSPORT DEPARTMENT",
+	"PASSPORT", "REPUBLIC OF INDIA", "ADDRESS", "RESIDENCE", "PERMANENT ADDRESS",
+	"PRESENT ADDRESS", "PINCODE", "PIN CODE", "POST OFFICE", "DISTRICT", "TALUKA",
+	"AADHAAR", "UIDAI", "UNIQUE IDENTIFICATION"
+]
+
+
+def is_ocr_document(doc_type: str) -> bool:
+	"""
+	Determines whether a document requires OCR processing.
+	Only identity/residence documents (PAN, Aadhaar, Residence Proof) undergo OCR.
+	All other documents (employment, education, photos) are saved directly.
+	"""
+	dt = (doc_type or "").strip().upper()
+	if any(dt.startswith(k) for k in ("PAN", "AADHAAR", "RESIDENCE")):
+		return True
+	if "ADDRESS" in dt or "RESIDENCE PROOF" in dt:
+		return True
+	return False
+
+
+PIN_STATE_PREFIX_MAP = {
+	"11": "Delhi",
+	"12": "Haryana", "13": "Haryana",
+	"14": "Punjab", "15": "Punjab",
+	"16": "Chandigarh",
+	"17": "Himachal Pradesh",
+	"18": "Jammu and Kashmir", "19": "Jammu and Kashmir",
+	"20": "Uttar Pradesh", "21": "Uttar Pradesh", "22": "Uttar Pradesh", "23": "Uttar Pradesh",
+	"24": "Uttarakhand", "25": "Uttar Pradesh", "26": "Uttar Pradesh", "27": "Uttar Pradesh", "28": "Uttar Pradesh",
+	"30": "Rajasthan", "31": "Rajasthan", "32": "Rajasthan", "33": "Rajasthan", "34": "Rajasthan",
+	"36": "Gujarat", "37": "Gujarat", "38": "Gujarat", "39": "Gujarat",
+	"40": "Maharashtra", "41": "Maharashtra", "42": "Maharashtra", "43": "Maharashtra", "44": "Maharashtra",
+	"45": "Madhya Pradesh", "46": "Madhya Pradesh", "47": "Madhya Pradesh", "48": "Madhya Pradesh", "49": "Chhattisgarh",
+	"50": "Telangana", "51": "Andhra Pradesh", "52": "Andhra Pradesh", "53": "Andhra Pradesh",
+	"56": "Karnataka", "57": "Karnataka", "58": "Karnataka", "59": "Karnataka",
+	"60": "Tamil Nadu", "61": "Tamil Nadu", "62": "Tamil Nadu", "63": "Tamil Nadu", "64": "Tamil Nadu",
+	"67": "Kerala", "68": "Kerala", "69": "Kerala",
+	"70": "West Bengal", "71": "West Bengal", "72": "West Bengal", "73": "West Bengal", "74": "West Bengal",
+	"75": "Odisha", "76": "Odisha", "77": "Odisha",
+	"78": "Assam",
+	"79": "Tripura",
+	"80": "Bihar", "81": "Bihar", "82": "Bihar", "83": "Jharkhand", "84": "Bihar", "85": "Bihar",
+}
+
+CITY_BLACKLIST = {
+	"NAME", "CODE", "NUMBER", "OFFICE", "BILL", "LTD", "LIMITED", "COMPANY",
+	"DIVISION", "ZONE", "AREA", "CIRCLE", "ELECTRICITY", "BANK", "BOARD",
+	"AUTHORITY", "TOTAL", "RATE", "TARIFF", "DATE", "CONSUMER", "CUSTOMER",
+	"BRANCH", "STATEMENT", "STREET", "ROAD", "HOUSE", "FLOOR", "ACCOUNT",
+	"METER", "UNITS", "CHARGES", "PAYMENT", "AMOUNT", "DUE", "SUBDIVISION",
+	"RECEIPT", "INVOICE", "GOVERNMENT", "MAHARASHTRA", "INDIA", "DISTRIBUTION"
+}
+
+CORPORATE_HEADER_KEYWORDS = [
+	"REGISTERED OFFICE", "REGD. OFFICE", "REGD. OFF", "CORPORATE OFFICE", "HEAD OFFICE",
+	"CIN:", "GSTIN:", "TAX INVOICE", "DISTRIBUTION CO. LTD", "DISTRIBUTION COMPANY",
+	"ELECTRICITY DISTRIBUTION", "TATA POWER COMPANY", "ADANI ELECTRICITY", "MAHAVITARAN",
+	"MAHARASHTRA STATE ELECTRICITY", "BANK BRANCH", "IFSC:", "WEBSITE:", "WWW.", "EMAIL:",
+	"CUSTOMER CARE", "TOLL FREE"
+]
+
+BILLING_TABLE_KEYWORDS = [
+	"BILL AMOUNT", "UNITS CONSUMED", "DUE DATE", "PAYMENT DUE", "TARIFF", "METER READING",
+	"CURRENT READING", "PREVIOUS READING", "BILLING UNIT", "SUB-DIVISION", "NET AMOUNT",
+	"CURRENT CHARGES", "PROMPT PAYMENT", "TOTAL PAYABLE", "SECURITY DEPOSIT", "ENERGY CHARGES",
+	"DISCONNECTED", "SANCTIONED LOAD", "CONNECTED LOAD", "PHASE", "CYCLE", "BILL NUMBER"
+]
+
+
+def extract_pincode(raw_text: str) -> str | None:
+	"""
+	Extracts a valid 6-digit Indian postal PIN code from text.
+	Prioritizes PIN codes with 'PIN' or 'PINCODE' labels or following State/City names;
+	filters out years, dates, phone numbers, consumer numbers, meter numbers, or bill numbers.
+	Returns PIN code as a 6-digit string or None.
+	"""
+	if not raw_text:
+		return None
+
+	# 1. Look for labeled PIN code: PIN: 411016, PINCODE - 400001, etc.
+	labeled = re.findall(
+		r"(?:PIN|PINCODE|PIN\s*CODE|P\.I\.N\.|POSTAL\s*CODE|POST\s*OFFICE|P\.O\.)\s*[:\-]?\s*([1-9][0-9]{5})\b",
+		raw_text,
+		re.IGNORECASE
+	)
+	for pin in labeled:
+		val = int(pin)
+		if 110001 <= val <= 855117 and not (1920 <= val <= 2035):
+			return str(pin)
+
+	# 2. Look for PIN code adjacent to known state or city name
+	state_city_adj = re.findall(
+		r"(?:[A-Za-z]+)\s*[\-,]\s*([1-9][0-9]{5})\b",
+		raw_text
+	)
+	for pin in state_city_adj:
+		val = int(pin)
+		if 110001 <= val <= 855117 and not (1920 <= val <= 2035):
+			return str(pin)
+
+	# 3. Fallback: Find 6-digit numbers in non-billing, non-phone lines
+	lines = raw_text.splitlines()
+	for line in lines:
+		if re.search(r"\b(?:Consumer|Account|Bill|Meter|Invoice|Phone|Mob|Tel|CA\s*No|Date)\b", line, re.IGNORECASE):
+			continue
+		pins = re.findall(r"\b([1-9][0-9]{5})\b", line)
+		for p in pins:
+			val = int(p)
+			if 110001 <= val <= 855117 and not (1920 <= val <= 2035):
+				return str(p)
+
+	return None
+
+
+def extract_state(raw_text: str, detected_pincode: str = None) -> str | None:
+	"""
+	Identifies an Indian state or union territory from text,
+	cross-validated with postal circle from PIN code if available.
+	"""
+	upper = (raw_text or "").upper()
+	for state in sorted(INDIAN_STATES, key=len, reverse=True):
+		if re.search(r"\b" + re.escape(state.upper()) + r"\b", upper):
+			return state
+
+	if detected_pincode and str(detected_pincode).startswith("403"):
+		return "Goa"
+
+	if detected_pincode and len(str(detected_pincode)) == 6:
+		prefix = str(detected_pincode)[:2]
+		if prefix in PIN_STATE_PREFIX_MAP:
+			return PIN_STATE_PREFIX_MAP[prefix]
+
+	return None
+
+
+def extract_city(raw_text: str, detected_state: str = None, detected_pincode: str = None) -> str | None:
+	"""
+	Identifies an Indian city, district, or municipality from text.
+	Excludes utility corporate keywords, department labels, and tariff noise.
+	"""
+	if not raw_text:
+		return None
+
+	upper = raw_text.upper()
+
+	# 1. Match from known Indian cities list
+	for city in sorted(INDIAN_CITIES, key=len, reverse=True):
+		if re.search(r"\b" + re.escape(city.upper()) + r"\b", upper):
+			return city
+
+	# 2. Check labeled City / District patterns: "City: Pune", "District: Thane", "Town: Kalyan"
+	m = re.search(r"(?:City|District|Dist|Town|Taluka|Tal)\s*[:\-]?\s*([A-Za-z]+)", raw_text, re.IGNORECASE)
+	if m:
+		cand = m.group(1).strip()
+		if len(cand) > 2 and cand.upper() not in CITY_BLACKLIST:
+			return cand.title()
+
+	# 3. Check "<City>, <State>" pattern
+	if detected_state:
+		pat = re.compile(r"([A-Za-z]+)\s*,\s*" + re.escape(detected_state), re.IGNORECASE)
+		m2 = pat.search(raw_text)
+		if m2:
+			cand = m2.group(1).strip()
+			if len(cand) > 2 and cand.upper() not in CITY_BLACKLIST:
+				return cand.title()
+
+	# 4. Check "<City> - <PIN>" pattern
+	if detected_pincode:
+		pat_pin = re.compile(r"([A-Za-z]+)\s*[\-,]?\s*" + re.escape(str(detected_pincode)), re.IGNORECASE)
+		m3 = pat_pin.search(raw_text)
+		if m3:
+			cand = m3.group(1).strip()
+			if len(cand) > 2 and cand.upper() not in CITY_BLACKLIST:
+				return cand.title()
+
+	return None
+
+
+def extract_address_lines(raw_text: str, detected_city: str = None, detected_state: str = None, detected_pincode: str = None) -> tuple[str | None, dict]:
+	"""
+	Extracts residential street address lines and individual address components:
+	- House / Flat / Building Number
+	- Building / Society Name
+	- Street / Road
+	- Area / Locality
+	- Landmark
+	- City / District / State / PIN
+	Filters out corporate utility company headquarters and billing calculation tables.
+	Returns (clean_address_string, address_components_dict).
+	"""
+	if not raw_text:
+		return None, {}
+
+	lines = [l.strip() for l in raw_text.splitlines() if l.strip()]
+
+	addr_marker_regex = re.compile(
+		r"\b(Flat|Fl|Room|Rm|Block|Blk|Sector|Sec|House|H\.No|HNo|Plot|Plt|Floor|Flr|Wing|Bldg|Building|Apartment|Apartments|Apt|Apts|Tower|Road|Rd|Street|St|Marg|Galli|Lane|Path|Nagar|Colony|Society|Soc|Enclave|Vihar|Park|Heights|Residency|Villa|Complex|Chawl|Village|Gram|Taluka|Tal|Tehsil|District|Dist|Post|PO|Near|Opp|Opposite|Behind|Beside|B/H|Kothrud|Bandra|Andheri|Goregaon|Borivali|Dadar|Kalyan|Vashi|Hinjewadi|Wakad|Hadapsar|Kondhwa|Shivajinagar|Camp|Aundh|Baner)\b",
+		re.IGNORECASE
+	)
+
+	address_lines = []
+	capture_mode = False
+
+	for line in lines:
+		upper_line = line.upper()
+
+		# Ignore corporate office headquarters lines
+		if any(kw in upper_line for kw in CORPORATE_HEADER_KEYWORDS):
+			continue
+
+		# If explicit Address anchor is encountered:
+		if re.search(r"\b(?:Address|Billing Address|Consumer Address|Premises Address|Supply Address|Service Address|Installation Address|Residing at|Resident of|पत्ता)\s*[:\-]", line, re.IGNORECASE):
+			capture_mode = True
+			cleaned_line = re.sub(r"^(?:Address|Billing Address|Consumer Address|Premises Address|Supply Address|Service Address|Installation Address|Residing at|Resident of|पत्ता)\s*[:\-]?\s*", "", line, flags=re.IGNORECASE).strip()
+			if cleaned_line:
+				address_lines.append(cleaned_line)
+			continue
+
+		if capture_mode:
+			# Stop address block when billing calculation table or document footer begins
+			if any(kw in upper_line for kw in BILLING_TABLE_KEYWORDS) or len(address_lines) >= 4:
+				break
+
+			# Don't append line if it's only City/State or PIN code
+			if detected_city and detected_state and (upper_line == f"{detected_city.upper()}, {detected_state.upper()}" or upper_line == f"{detected_city.upper()} {detected_state.upper()}"):
+				continue
+			if re.match(r"^(?:PIN|PINCODE)?\s*[:\-]?\s*[1-9][0-9]{5}$", line.strip(), re.I):
+				continue
+
+			address_lines.append(line)
+			continue
+
+		# If not in explicit capture mode, collect lines with strong residential address markers
+		if addr_marker_regex.search(line):
+			if not any(kw in upper_line for kw in BILLING_TABLE_KEYWORDS):
+				address_lines.append(line)
+				if len(address_lines) >= 3:
+					break
+
+	cleaned_parts = []
+	for l in address_lines:
+		cleaned_l = clean_name(l)
+		cleaned_l = re.sub(r"\b[1-9][0-9]{5}\b$", "", cleaned_l).strip(" ,-")
+		if cleaned_l and len(cleaned_l) > 3 and cleaned_l not in cleaned_parts:
+			cleaned_parts.append(cleaned_l)
+
+	full_addr_str = None
+	if cleaned_parts:
+		full_addr_str = ", ".join(cleaned_parts)
+		full_addr_str = re.sub(r"\s*,\s*", ", ", full_addr_str).strip(" ,")[:300]
+
+	combined_text = full_addr_str or " ".join(lines)
+	components = {
+		"house_flat_no": None,
+		"building_society": None,
+		"street_road": None,
+		"area_locality": None,
+		"landmark": None,
+		"city": detected_city,
+		"district": detected_city,
+		"state": detected_state,
+		"pincode": detected_pincode,
+	}
+
+	m_flat = re.search(r"\b((?:Flat|Room|Plot|House|H\.No|HNo|Shop|Block|Unit)\s*(?:No\.?|#)?\s*[0-9A-Za-z\-/]+|[A-Za-z]-[0-9]{2,4})\b", combined_text, re.I)
+	if m_flat:
+		components["house_flat_no"] = m_flat.group(1).strip()
+
+	m_bldg = re.search(r"\b([A-Za-z0-9\s]{3,30}(?:Apartment|Apartments|Apts|Society|Soc|Heights|Residency|Enclave|Vihar|Tower|Towers|Complex|Villa|Chawl|Niwas|Bhavan))\b", combined_text, re.I)
+	if m_bldg:
+		cand_bldg = clean_name(m_bldg.group(1))
+		if cand_bldg and len(cand_bldg.split()) <= 4:
+			components["building_society"] = cand_bldg
+
+	m_street = re.search(r"\b([A-Za-z0-9\s]{3,30}(?:Road|Rd|Street|St|Marg|Lane|Galli|Path|Highway))\b", combined_text, re.I)
+	if m_street:
+		cand_st = clean_name(m_street.group(1))
+		if cand_st and len(cand_st.split()) <= 4:
+			components["street_road"] = cand_st
+
+	m_area = re.search(
+		r"\b([A-Za-z\s]{3,25}(?:Nagar|Colony|Sector\s*\d+|Sec\s*\d+|Phase\s*\d+|Vihar|Park|Layout|Extension|Extn|Ward|Camp|Mohalla|Pura|Bagh|Wadi|East|West|North|South|Kothrud|Bandra|Andheri|Malad|Goregaon|Borivali|Dadar|Shivajinagar|Hadapsar|Wakad|Hinjewadi|Baner|Aundh|Vashi|Thane))\b",
+		combined_text,
+		re.I,
+	)
+	if m_area:
+		cand_area = clean_name(m_area.group(1))
+		# Strip any preceding street/road tokens if caught in greedy match
+		cand_area = re.sub(r"^(?:Road|Rd|Street|St|Marg|Lane|Path)\s+", "", cand_area, flags=re.I).strip()
+		if cand_area and len(cand_area.split()) <= 3:
+			components["area_locality"] = cand_area
+
+	m_land = re.search(r"\b((?:Near|Opp|Opposite|Behind|Beside|Adj|Adjacent\s*to)\s+[A-Za-z0-9\s]{3,25})\b", combined_text, re.I)
+	if m_land:
+		components["landmark"] = clean_name(m_land.group(1))
+
+	return full_addr_str, components
+
+
+def extract_residence_holder_name(raw_text: str) -> str | None:
+	"""
+	Extracts consumer / customer / account holder / applicant name from residence document.
+	Excludes bank, utility company, and organizational entity names.
+	"""
+	if not raw_text:
+		return None
+
+	blacklist_entities = {
+		"BANK", "ELECTRICITY", "DISTRIBUTION", "MAHAVITARAN", "MSEDCL", "TATA", "ADANI",
+		"COMPANY", "LIMITED", "LTD", "CORP", "CORPORATION", "BOARD", "AUTHORITY", "GOVERNMENT",
+		"OFFICE", "BRANCH", "DIVISION", "CIRCLE", "CUSTOMER", "CONSUMER", "ACCOUNT", "BILL"
+	}
+
+	patterns = [
+		r"(?:Consumer\s*Name|Customer\s*Name|Account\s*Holder|Name\s*of\s*Consumer|Name\s*of\s*Customer|Name\s*of\s*Account\s*Holder|Name\s*of\s*Tenant|Tenant\s*Name)\s*[:\-]?\s*([A-Za-z\s.\-]+)",
+		r"(?:Received\s*from|Bill\s*To)\s*[:\-]?\s*([A-Za-z\s.\-]+)",
+		r"(?:C/o|S/o|D/o|W/o)\s*[:\-]?\s*([A-Za-z\s.\-]+)",
+		r"(?:^|\n)\s*Name\s*[:\-]?\s*([A-Za-z\s.\-]+)",
+	]
+
+	for pat in patterns:
+		matches = re.findall(pat, raw_text, re.IGNORECASE)
+		for cand_raw in matches:
+			cand = clean_name(cand_raw).split("\n")[0].strip()
+			if not cand or len(cand) < 3:
+				continue
+			words = [w.strip(".-") for w in cand.split() if w.strip(".-")]
+			if not words or len(words) > 4:
+				continue
+			if any(w.upper() in blacklist_entities for w in words):
+				continue
+			ok, _ = is_valid_name_candidate(cand)
+			if ok:
+				return cand
+
+	return None
+
+
+def evaluate_residence_proof_extraction(raw_text: str) -> tuple[bool, dict, str]:
+	"""
+	Classifies and extracts Address, City, State, and PIN code from residence proof document.
+	Supports electricity bills, gas/water bills, rent agreements, bank passbooks/statements,
+	and address proofs.
+	"""
+	upper_text = (raw_text or "").upper()
+
+	has_anchor = any(kw in upper_text for kw in RESIDENCE_ANCHORS)
+	pincode = extract_pincode(raw_text)
+	state_val = extract_state(raw_text, detected_pincode=pincode)
+	city_val = extract_city(raw_text, detected_state=state_val, detected_pincode=pincode)
+	addr_val, addr_components = extract_address_lines(raw_text, detected_city=city_val, detected_state=state_val, detected_pincode=pincode)
+	holder_name = extract_residence_holder_name(raw_text)
+
+	if not has_anchor and not pincode and not addr_val:
+		return False, {}, _("Image does not appear to be a valid residence proof document (electricity bill, water bill, gas bill, rent agreement, bank statement, or address document).")
+
+	if not addr_val and (city_val or state_val or pincode):
+		parts = [p for p in (city_val, state_val, pincode) if p]
+		addr_val = ", ".join(parts)
+
+	addr_status = "extracted" if addr_val and len(addr_val) > 8 else ("uncertain" if addr_val else "missing")
+	city_status = "extracted" if city_val else "missing"
+	state_status = "extracted" if state_val else "missing"
+	pin_status = "extracted" if pincode else "missing"
+	name_status = "extracted" if holder_name else "missing"
+
+	field_meta = {
+		"address": {"status": addr_status, "confidence": 0.90 if addr_status == "extracted" else (0.6 if addr_status == "uncertain" else 0.0)},
+		"city": {"status": city_status, "confidence": 0.90 if city_status == "extracted" else 0.0},
+		"state": {"status": state_status, "confidence": 0.90 if state_status == "extracted" else 0.0},
+		"zip_code": {"status": pin_status, "confidence": 0.95 if pin_status == "extracted" else 0.0},
+		"name": {"status": name_status, "confidence": 0.85 if name_status == "extracted" else 0.0},
+	}
+	uncertain_fields = [k for k, v in field_meta.items() if v["status"] in ("uncertain", "missing")]
+
+	pin_int = int(pincode) if pincode and pincode.isdigit() else None
+
+	extracted = {
+		"address": addr_val,
+		"city": city_val,
+		"state": state_val,
+		"zip_code": pin_int,
+		"name": holder_name,
+		"holder_name": holder_name,
+		"address_components": addr_components,
+		"fields_meta": field_meta,
+		"uncertain_fields": uncertain_fields,
+		"is_uncertain": len(uncertain_fields) > 0,
+		"raw_extracted": {
+			"address": addr_val,
+			"city": city_val,
+			"state": state_val,
+			"zip_code": pin_int,
+			"name": holder_name,
+			"holder_name": holder_name,
+		}
+	}
+
+	if not pincode and not addr_val:
+		return False, extracted, _("Residence proof detected, but address and PIN code could not be read clearly. Please retake photo or enter details manually.")
+
+	return True, extracted, ""
+
+
+# ============================================================
 # WHITELISTED ENDPOINTS
 # ============================================================
 
@@ -1120,6 +1775,69 @@ def upload_and_process_document() -> dict:
 	filename = getattr(uploaded_file, "filename", "document.jpg")
 	file_bytes = uploaded_file.read()
 
+	# 1. Non-OCR Documents (Appointment Letter, Relieving Letter, Payslips, Educational Certificates, Photographs):
+	# Save file directly without running CPU-heavy OCR extraction.
+	if not is_ocr_document(doc_type):
+		if not file_bytes:
+			frappe.throw(_("Uploaded file is empty."), frappe.ValidationError)
+		if len(file_bytes) > 15 * 1024 * 1024:
+			frappe.throw(_("File exceeds 15 MB limit."), frappe.ValidationError)
+
+		file_doc = frappe.get_doc({
+			"doctype": "File",
+			"file_name": filename,
+			"content": file_bytes,
+			"is_private": 1,
+			"attached_to_doctype": "employee_details",
+			"attached_to_name": draft_name,
+			"attached_to_field": "document",
+		})
+		file_doc.insert(ignore_permissions=True)
+
+		import time
+		target_retry = 1
+		for attempt in range(5):
+			try:
+				parent_doc = frappe.get_doc("employee_details", draft_name, for_update=True)
+				target_row = None
+				for row in parent_doc.document:
+					if (row.type or "").strip().lower() == doc_type.lower():
+						target_row = row
+						break
+
+				if not target_row:
+					target_row = parent_doc.append("document", {"type": doc_type})
+
+				target_row.doc = file_doc.file_url
+				target_row.doc_val = f"File uploaded: {filename}"
+				target_row.confidence = 100.0
+				target_row.extraction_status = "Uploaded"
+				target_row.doc_id = filename
+				target_row.extracted_data = json.dumps({"filename": filename, "file_url": file_doc.file_url, "doc_type": doc_type})
+				target_row.failure_reason = ""
+				target_row.retry_count = (target_row.retry_count or 0) + 1
+				target_retry = target_row.retry_count
+
+				parent_doc.save(ignore_permissions=True)
+				frappe.db.commit()
+				break
+			except (frappe.TimestampMismatchError, frappe.QueryDeadlockError):
+				frappe.db.rollback()
+				if attempt == 4:
+					raise
+				time.sleep(0.2 * (attempt + 1))
+
+		return {
+			"success": True,
+			"extraction_status": "Uploaded",
+			"doc_id": filename,
+			"file_url": file_doc.file_url,
+			"doc_type": doc_type,
+			"retry_count": target_retry,
+			"message": _("{0} uploaded successfully.").format(doc_type),
+		}
+
+	# 2. OCR Documents (PAN, Aadhaar, Residence Proof):
 	# Decode and validate dimensions / PDF
 	img_pages = validate_and_decode_upload(file_bytes, filename)
 
@@ -1128,7 +1846,7 @@ def upload_and_process_document() -> dict:
 	raw_ocr, confidence = run_multi_rotation_ocr(img_pages[0], doc_type=doc_type, lang=tess_lang)
 
 	# For Aadhaar, combine with bottom slice only if number wasn't caught in full pass
-	if doc_type.upper() == "AADHAAR":
+	if doc_type.upper().startswith("AADHAAR"):
 		has_aadhaar_number = bool(re.search(r"\b(?:\d{4}\s*\d{4}\s*\d{4}|[Xx*]{4}\s*[Xx*]{4}\s*\d{4})\b", raw_ocr))
 		if not has_aadhaar_number:
 			h, w = img_pages[0].shape[:2]
@@ -1143,15 +1861,21 @@ def upload_and_process_document() -> dict:
 	redacted_ocr = redact_aadhaar_sequences(raw_ocr)
 
 	# Multi-field completeness evaluation
-	if doc_type.upper() == "PAN":
+	upper_dt = doc_type.upper()
+	if upper_dt.startswith("PAN"):
 		success, extracted, reason = evaluate_pan_extraction(raw_ocr)
 		extraction_status = "Extracted" if success else "Needs Re-upload"
 		doc_id = extracted.get("pan_id")
 		failure_reason = "" if success else reason
-	else:
+	elif upper_dt.startswith("AADHAAR"):
 		success, extracted, reason = evaluate_aadhaar_extraction(raw_ocr)
 		extraction_status = "Extracted" if success else "Needs Re-upload"
 		doc_id = extracted.get("aadhaar_full") or extracted.get("aadhaar_id") or extracted.get("aadhaar_masked")
+		failure_reason = "" if success else reason
+	else:
+		success, extracted, reason = evaluate_residence_proof_extraction(raw_ocr)
+		extraction_status = "Extracted" if success else "Needs Re-upload"
+		doc_id = str(extracted.get("zip_code") or extracted.get("city") or "Residence Proof")
 		failure_reason = "" if success else reason
 
 	extracted_json = json.dumps(extracted) if extracted else None
@@ -1200,10 +1924,17 @@ def upload_and_process_document() -> dict:
 			target_row.retry_count = (target_row.retry_count or 0) + 1
 
 			# Set parent_doc.aadhaar_number if complete 12 digits exist
-			if doc_type.upper() == "AADHAAR" and doc_id:
-				digits = re.sub(r"\D", "", str(doc_id))
-				if len(digits) == 12 and validate_verhoeff(digits):
-					parent_doc.aadhaar_number = digits
+			if doc_type.upper() == "AADHAAR":
+				if doc_id:
+					digits = re.sub(r"\D", "", str(doc_id))
+					if len(digits) == 12 and validate_verhoeff(digits):
+						parent_doc.aadhaar_number = digits
+				aadhaar_name = extracted.get("name")
+				name_meta = extracted.get("fields_meta", {}).get("name", {})
+				if aadhaar_name and name_meta.get("status") == "extracted":
+					from employee_onboarding.api.onboarding import populate_name_fields
+					if not parent_doc.candidate_name or parent_doc.first_name == "Applicant":
+						populate_name_fields(parent_doc, aadhaar_name)
 
 			saved_status = target_row.extraction_status
 			saved_doc_id = target_row.doc_id
@@ -1236,6 +1967,8 @@ def upload_and_process_document() -> dict:
 		"extracted_data": client_extracted,
 		"failure_reason": saved_reason,
 		"retry_count": saved_retry,
+		"file_url": file_doc.file_url,
+		"doc_type": doc_type,
 	}
 
 
@@ -1252,10 +1985,14 @@ def confirm_document_fields(doc_type: str, confirmed_data: str | dict = None) ->
 	session = get_authenticated_session()
 	draft_name = session["draft_name"]
 
-	if not doc_type or doc_type.strip().upper() not in ("PAN", "AADHAAR"):
-		frappe.throw(_("Invalid document type. Supported documents are PAN and Aadhaar."), frappe.ValidationError)
+	if not doc_type:
+		frappe.throw(_("Invalid document type."), frappe.ValidationError)
 
-	doc_type_clean = "PAN" if doc_type.strip().upper() == "PAN" else "Aadhaar"
+	doc_type_clean = doc_type.strip()
+	upper_dt = doc_type_clean.upper()
+
+	if not is_ocr_document(doc_type_clean):
+		frappe.throw(_("Confirmation is only applicable to OCR-extracted documents: {0}.").format(doc_type_clean), frappe.ValidationError)
 
 	if isinstance(confirmed_data, str):
 		try:
@@ -1382,6 +2119,60 @@ def confirm_document_fields(doc_type: str, confirmed_data: str | dict = None) ->
 					parent_doc.gender = norm_g
 				else:
 					frappe.throw(_("Invalid gender: {0}. Must be Male, Female, or Other.").format(data["gender"]), frappe.ValidationError)
+
+	elif "RESIDENCE" in upper_dt or "ADDRESS" in upper_dt:
+		is_perm = "PERMANENT" in upper_dt
+		if data.get("address"):
+			addr_clean = str(data["address"]).strip()
+			if addr_clean.lower() not in ("[not detected]", "none", "null", ""):
+				from employee_onboarding.utils.translator import translate_field
+				trans_addr = translate_field("address", addr_clean)
+				if is_perm:
+					parent_doc.permanent_address = trans_addr
+				else:
+					parent_doc.address = trans_addr
+					if parent_doc.same_as_current_address:
+						parent_doc.permanent_address = trans_addr
+				data["address"] = trans_addr
+
+		if data.get("city"):
+			city_clean = str(data["city"]).strip()
+			if city_clean.lower() not in ("[not detected]", "none", "null", ""):
+				from employee_onboarding.utils.translator import translate_field
+				trans_city = translate_field("city", city_clean)
+				if is_perm:
+					parent_doc.permanent_city = trans_city
+				else:
+					parent_doc.city = trans_city
+					if parent_doc.same_as_current_address:
+						parent_doc.permanent_city = trans_city
+				data["city"] = trans_city
+
+		if data.get("state"):
+			state_clean = str(data["state"]).strip()
+			if state_clean.lower() not in ("[not detected]", "none", "null", ""):
+				from employee_onboarding.utils.translator import translate_field
+				trans_state = translate_field("state", state_clean)
+				if is_perm:
+					parent_doc.permanent_state = trans_state
+				else:
+					parent_doc.state = trans_state
+					if parent_doc.same_as_current_address:
+						parent_doc.permanent_state = trans_state
+				data["state"] = trans_state
+
+		if data.get("zip_code"):
+			raw_pin = re.sub(r"\D", "", str(data["zip_code"]))
+			if raw_pin and len(raw_pin) == 6:
+				pin_int = int(raw_pin)
+				if is_perm:
+					parent_doc.permanent_zip_code = pin_int
+				else:
+					parent_doc.zip_code = pin_int
+					if parent_doc.same_as_current_address:
+						parent_doc.permanent_zip_code = pin_int
+				data["zip_code"] = pin_int
+				target_row.doc_id = str(pin_int)
 
 	target_row.extraction_status = "User Confirmed"
 

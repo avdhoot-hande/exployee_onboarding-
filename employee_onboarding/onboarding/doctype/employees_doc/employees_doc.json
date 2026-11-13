@@ -40,7 +40,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Extraction Status",
-   "options": "Pending\nProcessing\nNeeds Re-upload\nExtracted\nUser Confirmed\nManually Entered",
+   "options": "Pending\nProcessing\nNeeds Re-upload\nExtracted\nUser Confirmed\nManually Entered\nUploaded",
    "reqd": 1
   },
   {

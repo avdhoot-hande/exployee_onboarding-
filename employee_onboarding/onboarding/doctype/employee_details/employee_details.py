@@ -16,6 +16,7 @@ class employee_details(Document):
 
 	if TYPE_CHECKING:
 		from employee_onboarding.onboarding.doctype.employees_doc.employees_doc import employees_doc
+		from employee_onboarding.onboarding.doctype.professional_reference.professional_reference import professional_reference
 		from frappe.types import DF
 
 		aadhaar_number: DF.Data | None
@@ -34,7 +35,14 @@ class employee_details(Document):
 		last_name: DF.Data | None
 		naming_series: DF.Literal["EMP-"]
 		pan_number: DF.Data | None
+		permanent_address: DF.SmallText | None
+		permanent_city: DF.Data | None
+		permanent_state: DF.Data | None
+		permanent_zip_code: DF.Int
 		phone_no: DF.Data
+		professional_references: DF.Table[professional_reference]
+		references_json: DF.Code | None
+		same_as_current_address: DF.Check
 		selected_language: DF.Literal["mr", "hi", "en", "gu", "bn"]
 		state: DF.Data | None
 		zip_code: DF.Int
@@ -45,11 +53,17 @@ class employee_details(Document):
 		"""
 		Returns candidate confirmed full name if available;
 		otherwise falls back to first_name and last_name for legacy compatibility.
+		Filters out placeholder values like 'Applicant'.
 		"""
 		cand_name = getattr(self, "candidate_name", None)
-		if cand_name and str(cand_name).strip():
+		if cand_name and str(cand_name).strip() and str(cand_name).strip().lower() not in ("applicant", "none", "null"):
 			return str(cand_name).strip()
-		return f"{self.first_name or ''} {self.last_name or ''}".strip()
+		first = self.first_name or ""
+		if str(first).strip().lower() in ("applicant", "none", "null"):
+			first = ""
+		last = self.last_name or ""
+		combined = f"{first} {last}".strip()
+		return combined
 
 	def validate(self):
 		self.translate_fields_to_english()

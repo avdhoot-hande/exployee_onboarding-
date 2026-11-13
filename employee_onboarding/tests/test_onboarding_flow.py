@@ -22,6 +22,14 @@ from employee_onboarding.api.ocr import (
 	confirm_document_fields,
 	evaluate_aadhaar_extraction,
 	evaluate_pan_extraction,
+	evaluate_residence_proof_extraction,
+	extract_aadhaar_english_name,
+	extract_address_lines,
+	extract_city,
+	extract_pincode,
+	extract_residence_holder_name,
+	extract_state,
+	is_ocr_document,
 	is_valid_name_candidate,
 	mask_aadhaar_number,
 	parse_and_validate_dob,
@@ -1792,6 +1800,650 @@ class TestOnboardingFlow(IntegrationTestCase):
 		self.assertEqual(hr_verified.first_name, "Avdhoot (Verified)")
 
 		frappe.delete_doc("employee_details", draft_name, ignore_permissions=True, force=True)
+
+	# ============================================================
+	# 10. NEW WORKFLOW TESTS: RESIDENCE PROOF, DIRECT UPLOAD & REFERENCES
+	# ============================================================
+	def test_residence_proof_ocr_extraction(self):
+		bill_text = """
+		MAHARASHTRA STATE ELECTRICITY DISTRIBUTION CO. LTD.
+		ELECTRICITY BILL FOR THE MONTH OF OCTOBER 2026
+		Consumer Name: AVDHOOT HANDE
+		Address: FLAT NO 402 SHREE KRUPA APARTMENTS, SENAPATI BAPAT ROAD, SHIVAJINAGAR
+		PUNE, MAHARASHTRA
+		PIN: 411016
+		Bill Amount: 2,450.00
+		"""
+		is_success, extracted, err = evaluate_residence_proof_extraction(bill_text)
+		self.assertTrue(is_success)
+		self.assertEqual(int(extracted.get("zip_code")), 411016)
+		self.assertEqual(extracted.get("state"), "Maharashtra")
+		self.assertEqual(extracted.get("city"), "Pune")
+		self.assertIn("SHREE KRUPA", extracted.get("address"))
+
+	def test_direct_upload_non_ocr_documents_bypass_ocr_and_save_uploaded_status(self):
+		# Document type classifier checks
+		self.assertFalse(is_ocr_document("AppointmentLetter"))
+		self.assertFalse(is_ocr_document("RelievingLetter"))
+		self.assertFalse(is_ocr_document("PaySlip1"))
+		self.assertFalse(is_ocr_document("PaySlip2"))
+		self.assertFalse(is_ocr_document("PaySlip3"))
+		self.assertFalse(is_ocr_document("EducationCert"))
+		self.assertFalse(is_ocr_document("PassportPhoto1"))
+		self.assertFalse(is_ocr_document("PassportPhoto2"))
+		self.assertFalse(is_ocr_document("PassportPhoto3"))
+		self.assertTrue(is_ocr_document("PAN"))
+		self.assertTrue(is_ocr_document("Aadhaar"))
+		self.assertTrue(is_ocr_document("ResidenceProofCurrent"))
+		self.assertTrue(is_ocr_document("ResidenceProofPermanent"))
+
+		# Setup authenticated draft session
+		phone = "9822334455"
+		send_otp(phone)
+		verify_res = verify_otp(phone, "123456")
+		session_token = verify_res["session_token"]
+		draft_name = verify_res["draft_name"]
+
+		import cv2
+		import numpy as np
+		img_arr = np.full((400, 400, 3), 255, dtype=np.uint8)
+		_, enc = cv2.imencode(".jpg", img_arr)
+		fake_bytes = enc.tobytes()
+
+		class MockUploadFile:
+			def __init__(self, filename, content):
+				self.filename = filename
+				self.content = content
+			def read(self):
+				return self.content
+
+		class MockReq:
+			headers = {"X-Onboarding-Token": session_token}
+			files = {"file": MockUploadFile("appointment_letter.jpg", fake_bytes)}
+			host = "localhost:8001"
+
+		frappe.local.request = MockReq()
+		frappe.local.form_dict = frappe._dict({"doc_type": "AppointmentLetter"})
+
+		res = upload_and_process_document()
+		self.assertTrue(res.get("success"))
+		self.assertEqual(res.get("extraction_status"), "Uploaded")
+		self.assertEqual(res.get("doc_id"), "appointment_letter.jpg")
+		self.assertTrue(res.get("file_url"))
+
+		# Verify parent draft document row
+		draft = frappe.get_doc("employee_details", draft_name)
+		apt_rows = [r for r in draft.document if r.type == "AppointmentLetter"]
+		self.assertEqual(len(apt_rows), 1)
+		self.assertEqual(apt_rows[0].extraction_status, "Uploaded")
+		self.assertEqual(apt_rows[0].confidence, 100.0)
+
+		# Upload Passport Photograph
+		frappe.local.request.files = {"file": MockUploadFile("passport_photo_1.jpg", fake_bytes)}
+		frappe.local.form_dict = frappe._dict({"doc_type": "PassportPhoto1"})
+
+		res_photo = upload_and_process_document()
+		self.assertTrue(res_photo.get("success"))
+		self.assertEqual(res_photo.get("extraction_status"), "Uploaded")
+
+		draft.reload()
+		photo_rows = [r for r in draft.document if r.type == "PassportPhoto1"]
+		self.assertEqual(len(photo_rows), 1)
+		self.assertEqual(photo_rows[0].extraction_status, "Uploaded")
+
+		frappe.delete_doc("employee_details", draft_name, ignore_permissions=True, force=True)
+
+	def test_confirm_residence_proof_syncs_to_parent_draft(self):
+		phone = "9833445566"
+		send_otp(phone)
+		verify_res = verify_otp(phone, "123456")
+		session_token = verify_res["session_token"]
+		draft_name = verify_res["draft_name"]
+
+		class MockReq:
+			headers = {"X-Onboarding-Token": session_token}
+			host = "localhost:8001"
+		frappe.local.request = MockReq()
+
+		draft = frappe.get_doc("employee_details", draft_name)
+		draft.append("document", {
+			"type": "ResidenceProofCurrent",
+			"extraction_status": "Extracted",
+			"extracted_data": json.dumps({"address": "123 Main Road", "city": "Pune", "state": "Maharashtra", "zip_code": 411001})
+		})
+		draft.append("document", {
+			"type": "ResidenceProofPermanent",
+			"extraction_status": "Extracted",
+			"extracted_data": json.dumps({"address": "456 Shivaji Nagar", "city": "Nagpur", "state": "Maharashtra", "zip_code": 440001})
+		})
+		draft.save(ignore_permissions=True)
+
+		# Confirm Current Residence Proof
+		confirm_document_fields("ResidenceProofCurrent", {
+			"address": "123 Main Road, Baner",
+			"city": "Pune",
+			"state": "Maharashtra",
+			"zip_code": 411045
+		})
+
+		draft.reload()
+		self.assertEqual(draft.address, "123 Main Road, Baner")
+		self.assertEqual(draft.city, "Pune")
+		self.assertEqual(draft.state, "Maharashtra")
+		self.assertEqual(draft.zip_code, 411045)
+		current_doc = next(r for r in draft.document if r.type == "ResidenceProofCurrent")
+		self.assertEqual(current_doc.extraction_status, "User Confirmed")
+
+		# Confirm Permanent Residence Proof
+		confirm_document_fields("ResidenceProofPermanent", {
+			"address": "456 Shivaji Nagar",
+			"city": "Nagpur",
+			"state": "Maharashtra",
+			"zip_code": 440001
+		})
+
+		draft.reload()
+		self.assertEqual(draft.permanent_address, "456 Shivaji Nagar")
+		self.assertEqual(draft.permanent_city, "Nagpur")
+		self.assertEqual(draft.permanent_state, "Maharashtra")
+		self.assertEqual(draft.permanent_zip_code, 440001)
+		perm_doc = next(r for r in draft.document if r.type == "ResidenceProofPermanent")
+		self.assertEqual(perm_doc.extraction_status, "User Confirmed")
+
+		frappe.delete_doc("employee_details", draft_name, ignore_permissions=True, force=True)
+
+	def test_submit_application_with_uploaded_docs_permanent_address_and_references(self):
+		phone = "9844556677"
+		send_otp(phone)
+		verify_res = verify_otp(phone, "123456")
+		session_token = verify_res["session_token"]
+		draft_name = verify_res["draft_name"]
+
+		class MockReq:
+			headers = {"X-Onboarding-Token": session_token}
+			host = "localhost:8001"
+		frappe.local.request = MockReq()
+
+		draft = frappe.get_doc("employee_details", draft_name)
+		# Add confirmed identity documents
+		draft.append("document", {
+			"type": "Aadhaar",
+			"extraction_status": "User Confirmed",
+			"doc_id": "685696364168",
+			"extracted_data": json.dumps({"name": "Avdhoot Hande", "aadhaar_full": "685696364168"})
+		})
+		draft.append("document", {
+			"type": "PAN",
+			"extraction_status": "User Confirmed",
+			"doc_id": "ABCDE1234F",
+			"extracted_data": json.dumps({"name": "Avdhoot Hande", "pan_id": "ABCDE1234F"})
+		})
+		draft.append("document", {
+			"type": "ResidenceProofCurrent",
+			"extraction_status": "User Confirmed",
+			"doc_id": "411038",
+			"extracted_data": json.dumps({"address": "42 MG Road", "city": "Pune", "state": "Maharashtra", "zip_code": 411038})
+		})
+		# Add non-OCR uploaded documents
+		draft.append("document", {
+			"type": "AppointmentLetter",
+			"extraction_status": "Uploaded",
+			"doc": "/private/files/appointment.pdf",
+			"doc_id": "appointment.pdf"
+		})
+		draft.append("document", {
+			"type": "RelievingLetter",
+			"extraction_status": "Uploaded",
+			"doc": "/private/files/relieving.pdf",
+			"doc_id": "relieving.pdf"
+		})
+		draft.append("document", {
+			"type": "PaySlip1",
+			"extraction_status": "Uploaded",
+			"doc": "/private/files/payslip1.pdf",
+			"doc_id": "payslip1.pdf"
+		})
+		draft.append("document", {
+			"type": "EducationCert",
+			"extraction_status": "Uploaded",
+			"doc": "/private/files/degree.pdf",
+			"doc_id": "degree.pdf"
+		})
+		draft.append("document", {
+			"type": "PassportPhoto1",
+			"extraction_status": "Uploaded",
+			"doc": "/private/files/photo1.jpg",
+			"doc_id": "photo1.jpg"
+		})
+		draft.save(ignore_permissions=True)
+
+		payload = {
+			"full_name": "Avdhoot Hande",
+			"address": "42 MG Road, Kothrud",
+			"city": "Pune",
+			"state": "Maharashtra",
+			"zip_code": "411038",
+			"same_as_current_address": 1,
+			"professional_references": [
+				{
+					"reference_name": "Rajesh Sharma",
+					"company": "Tata Consultancy",
+					"designation": "Engineering Manager",
+					"contact_number": "9811122233",
+					"email": "rajesh@tata.com",
+					"reporting_relationship": "Direct Manager"
+				},
+				{
+					"reference_name": "Pooja Mehta",
+					"company": "Infosys",
+					"designation": "Team Lead",
+					"contact_number": "9844455566",
+					"email": "pooja@infosys.com",
+					"reporting_relationship": "Lead"
+				}
+			]
+		}
+
+		res = submit_application(payload)
+		self.assertTrue(res.get("success"))
+
+		# Reload saved document from database
+		saved = frappe.get_doc("employee_details", draft_name)
+		self.assertEqual(saved.emp_detail_status, "Pending")
+		self.assertEqual(saved.same_as_current_address, 1)
+		self.assertEqual(saved.address, "42 MG Road, Kothrud")
+		self.assertEqual(saved.permanent_address, "42 MG Road, Kothrud")
+		self.assertEqual(saved.permanent_city, "Pune")
+		self.assertEqual(saved.permanent_state, "Maharashtra")
+		self.assertEqual(saved.permanent_zip_code, 411038)
+
+		# Verify professional references child table
+		self.assertEqual(len(saved.professional_references), 2)
+		ref1 = saved.professional_references[0]
+		self.assertEqual(ref1.reference_name, "Rajesh Sharma")
+		self.assertEqual(ref1.company, "Tata Consultancy")
+		self.assertEqual(ref1.designation, "Engineering Manager")
+		self.assertEqual(ref1.contact_number, "9811122233")
+		self.assertEqual(ref1.email, "rajesh@tata.com")
+		self.assertEqual(ref1.reporting_relationship, "Direct Manager")
+
+		ref2 = saved.professional_references[1]
+		self.assertEqual(ref2.reference_name, "Pooja Mehta")
+		self.assertEqual(ref2.company, "Infosys")
+		self.assertEqual(ref2.designation, "Team Lead")
+		self.assertEqual(ref2.contact_number, "9844455566")
+
+		# Verify JSON persistence
+		self.assertTrue(saved.references_json)
+		refs_json = json.loads(saved.references_json)
+		self.assertEqual(len(refs_json), 2)
+		self.assertEqual(refs_json[0]["reference_name"], "Rajesh Sharma")
+
+		frappe.delete_doc("employee_details", draft_name, ignore_permissions=True, force=True)
+
+	def test_residence_proof_manual_entry_flow(self):
+		phone = "9822334455"
+		send_otp(phone)
+		verify_res = verify_otp(phone, "123456")
+		session_token = verify_res["session_token"]
+		draft_name = verify_res["draft_name"]
+
+		class MockReq:
+			headers = {"X-Onboarding-Token": session_token}
+			host = "localhost:8001"
+		frappe.local.request = MockReq()
+
+		# 1. Manual entry for Current Residence Proof
+		cur_payload = {
+			"holder_name": "Avdhoot Hande",
+			"address": "Flat 402, Sunshine Towers, Senapati Bapat Road",
+			"city": "Pune",
+			"state": "Maharashtra",
+			"zip_code": "411016"
+		}
+		from employee_onboarding.api.onboarding import submit_manual_document
+		res_cur = submit_manual_document("ResidenceProofCurrent", cur_payload)
+		self.assertTrue(res_cur.get("success"))
+		self.assertEqual(res_cur.get("doc_type"), "ResidenceProofCurrent")
+		self.assertEqual(res_cur.get("extraction_status"), "Manually Entered")
+
+		draft = frappe.get_doc("employee_details", draft_name)
+		self.assertEqual(draft.address, "Flat 402, Sunshine Towers, Senapati Bapat Road")
+		self.assertEqual(draft.city, "Pune")
+		self.assertEqual(draft.state, "Maharashtra")
+		self.assertEqual(draft.zip_code, 411016)
+
+		# 2. Check child row was created and marked Manually Entered
+		row = next((r for r in draft.document if r.type == "ResidenceProofCurrent"), None)
+		self.assertIsNotNone(row)
+		self.assertEqual(row.extraction_status, "Manually Entered")
+		self.assertEqual(row.is_manually_entered, 1)
+
+		# 3. Manual entry for Permanent Residence Proof
+		perm_payload = {
+			"holder_name": "Avdhoot Hande",
+			"address": "12 Heritage Bungalow, Camp",
+			"city": "Belgaum",
+			"state": "Karnataka",
+			"zip_code": "590001"
+		}
+		res_perm = submit_manual_document("ResidenceProofPermanent", perm_payload)
+		self.assertTrue(res_perm.get("success"))
+
+		draft.reload()
+		self.assertEqual(draft.permanent_address, "12 Heritage Bungalow, Camp")
+		self.assertEqual(draft.permanent_city, "Belgaum")
+		self.assertEqual(draft.permanent_state, "Karnataka")
+		self.assertEqual(draft.permanent_zip_code, 590001)
+
+		frappe.delete_doc("employee_details", draft_name, ignore_permissions=True, force=True)
+
+	def test_name_mismatch_and_applicant_filter(self):
+		phone = "9877889900"
+		send_otp(phone)
+		verify_res = verify_otp(phone, "123456")
+		session_token = verify_res["session_token"]
+		draft_name = verify_res["draft_name"]
+
+		class MockReq:
+			headers = {"X-Onboarding-Token": session_token}
+			host = "localhost:8001"
+		frappe.local.request = MockReq()
+
+		# Verify get_onboarding_context does NOT return "Applicant" as full_name or candidate_name
+		from employee_onboarding.api.onboarding import get_onboarding_context
+		ctx = get_onboarding_context()
+		self.assertIsNone(ctx.get("candidate_name"))
+		self.assertIsNone(ctx.get("full_name"))
+
+		# Verify doc.full_name property returns empty when first_name is Applicant
+		draft = frappe.get_doc("employee_details", draft_name)
+		self.assertEqual(draft.full_name, "")
+
+		# Verify confirm_document_fields properly updates candidate_name
+		draft.append("document", {
+			"type": "PAN",
+			"extraction_status": "Extracted",
+			"doc_id": "ABCDE1234F",
+			"extracted_data": json.dumps({"name": "Avdhoot Hande", "pan_id": "ABCDE1234F", "dob": "15/08/1995"})
+		})
+		draft.save(ignore_permissions=True)
+
+		from employee_onboarding.api.ocr import confirm_document_fields
+		c_res = confirm_document_fields("PAN", {"name": "Avdhoot Hande", "pan_id": "ABCDE1234F", "dob": "15/08/1995"})
+		self.assertTrue(c_res.get("success"))
+
+		draft.reload()
+		self.assertEqual(draft.candidate_name, "Avdhoot Hande")
+		self.assertEqual(draft.full_name, "Avdhoot Hande")
+
+		# Now get_onboarding_context returns the confirmed candidate name
+		ctx_after = get_onboarding_context()
+		self.assertEqual(ctx_after.get("candidate_name"), "Avdhoot Hande")
+		self.assertEqual(ctx_after.get("full_name"), "Avdhoot Hande")
+
+		frappe.delete_doc("employee_details", draft_name, ignore_permissions=True, force=True)
+
+	def test_doj_labels_and_badges_completely_removed(self):
+		import os
+		bench_dir = frappe.get_app_path("employee_onboarding")
+		html_path = os.path.join(bench_dir, "www", "onboarding.html")
+		with open(html_path, "r", encoding="utf-8") as f:
+			html_text = f.read()
+
+		self.assertNotIn("Required on DOJ", html_text)
+		self.assertNotIn("Mandatory for DOJ", html_text)
+		self.assertNotIn("pill-doj", html_text)
+
+		css_path = os.path.join(bench_dir, "public", "css", "onboarding_portal.css")
+		with open(css_path, "r", encoding="utf-8") as f:
+			css_text = f.read()
+
+		self.assertNotIn("pill-doj", css_text)
+		self.assertNotIn("Required on DOJ", css_text)
+
+	# ============================================================
+	# 20. AADHAAR OCR ENGLISH NAME EXTRACTION TESTS
+	# ============================================================
+	def test_aadhaar_english_name_prioritization_and_isolation(self):
+		# Case A: Regional language line first, English name second
+		text_regional_first = (
+			"भारत सरकार\n"
+			"GOVERNMENT OF INDIA\n"
+			"अमित शर्मा\n"
+			"Amit Sharma\n"
+			"जन्म तारीख / DOB: 12/05/1990\n"
+			"पुरुष / MALE\n"
+			"2098 4576 1238"
+		)
+		ok, ext, reason = evaluate_aadhaar_extraction(text_regional_first)
+		self.assertTrue(ok)
+		self.assertEqual(ext["name"], "Amit Sharma")
+		self.assertEqual(ext["fields_meta"]["name"]["status"], "extracted")
+		self.assertNotIn("अमित", ext["name"])
+
+		# Case B: English name first, regional language line second
+		text_english_first = (
+			"GOVERNMENT OF INDIA\n"
+			"Rajesh Kumar\n"
+			"राजेश कुमार\n"
+			"DOB: 15/08/1988\n"
+			"MALE\n"
+			"5432 1098 7652"
+		)
+		ok2, ext2, _ = evaluate_aadhaar_extraction(text_english_first)
+		self.assertTrue(ok2)
+		self.assertEqual(ext2["name"], "Rajesh Kumar")
+		self.assertEqual(ext2["fields_meta"]["name"]["status"], "extracted")
+
+		# Case C: Regional and English name combined on same line (never combine them!)
+		text_combined_line = (
+			"GOVERNMENT OF INDIA\n"
+			"सुनील कुमार / Sunil Kumar\n"
+			"DOB: 01/01/1992\n"
+			"MALE\n"
+			"9999 9999 0019"
+		)
+		ok3, ext3, _ = evaluate_aadhaar_extraction(text_combined_line)
+		self.assertTrue(ok3)
+		self.assertEqual(ext3["name"], "Sunil Kumar")
+		self.assertEqual(ext3["fields_meta"]["name"]["status"], "extracted")
+		self.assertNotIn("सुनील", ext3["name"])
+
+		# Case D: Labeled name line
+		text_labeled = (
+			"UNIQUE IDENTIFICATION AUTHORITY OF INDIA\n"
+			"Name: Priya Suresh Patil\n"
+			"DOB: 20/11/1994\n"
+			"FEMALE\n"
+			"1234 5678 9010"
+		)
+		ok4, ext4, _ = evaluate_aadhaar_extraction(text_labeled)
+		self.assertTrue(ok4)
+		self.assertEqual(ext4["name"], "Priya Suresh Patil")
+		self.assertEqual(ext4["fields_meta"]["name"]["status"], "extracted")
+
+	def test_aadhaar_low_confidence_name_flagged_as_uncertain(self):
+		# Case: Garbled OCR noise in name position
+		text_garbled = (
+			"GOVERNMENT OF INDIA\n"
+			"pre ATIOUSFND eal\n"
+			"DOB: 01/01/1995\n"
+			"MALE\n"
+			"XXXX-XXXX-4168"
+		)
+		ok, ext, _ = evaluate_aadhaar_extraction(text_garbled)
+		self.assertTrue(ok)
+		self.assertEqual(ext["fields_meta"]["name"]["status"], "uncertain")
+		self.assertIn("name", ext["uncertain_fields"])
+		self.assertTrue(ext["is_uncertain"])
+
+	def test_aadhaar_multi_orientation_ocr(self):
+		import io
+		from PIL import Image, ImageDraw
+
+		img = Image.new("RGB", (900, 600), color="white")
+		draw = ImageDraw.Draw(img)
+		draw.text((50, 50), "GOVERNMENT OF INDIA", fill="black")
+		draw.text((50, 90), "अमित कुमार", fill="black")
+		draw.text((50, 130), "Amit Kumar", fill="black")
+		draw.text((50, 180), "DOB: 15/08/1991", fill="black")
+		draw.text((50, 230), "MALE", fill="black")
+		draw.text((50, 290), "2098 4576 1238", fill="black")
+
+		# Test 180 degree rotation
+		rot180 = img.rotate(180, expand=True)
+		arr180 = np.array(rot180)
+		ocr_text180, conf180 = run_multi_rotation_ocr(arr180, doc_type="Aadhaar")
+		self.assertTrue(any(kw in ocr_text180.upper() for kw in ("GOVERNMENT", "AMIT", "INDIA", "1238", "MALE")))
+
+	# ============================================================
+	# 21. RESIDENCE PROOF STRUCTURED EXTRACTION & ACCURACY TESTS
+	# ============================================================
+	def test_residence_proof_accuracy_with_corporate_header_and_billing_table(self):
+		bill_text = """
+		MAHARASHTRA STATE ELECTRICITY DISTRIBUTION CO. LTD.
+		Registered Office: Prakashgad, Bandra (East), Mumbai - 400051
+		CIN: U40109MH2005SGC153645
+		Consumer No: 0123456789   Billing Unit: 4125
+		Consumer Name: RAHUL RAMESH SHARMA
+		Billing Address: Flat No 402, B Wing, Sunshine Heights, Near Inorbit Mall, New Link Road, Malad West
+		Mumbai, Maharashtra
+		PIN: 400064
+		Bill Amount: Rs. 3,450.00   Due Date: 15/11/2026
+		Current Reading: 45210   Units Consumed: 245
+		"""
+		is_success, ext, err = evaluate_residence_proof_extraction(bill_text)
+		self.assertTrue(is_success)
+		self.assertEqual(int(ext["zip_code"]), 400064)
+		self.assertEqual(ext["state"], "Maharashtra")
+		self.assertEqual(ext["city"], "Mumbai")
+		self.assertEqual(ext["name"], "RAHUL RAMESH SHARMA")
+		self.assertIn("Sunshine Heights", ext["address"])
+		# Ensure corporate utility headquarters is not extracted as consumer address
+		self.assertNotIn("Prakashgad", ext["address"])
+		# Ensure meter reading / units consumed is not confused with PIN code
+		self.assertNotEqual(ext["zip_code"], 45210)
+		self.assertNotEqual(ext["zip_code"], 4125)
+		# Verify address components
+		comps = ext["address_components"]
+		self.assertIsNotNone(comps["house_flat_no"])
+		self.assertIn("402", comps["house_flat_no"])
+		self.assertIn("Sunshine Heights", comps["building_society"])
+		self.assertIn("New Link Road", comps["street_road"])
+		self.assertIn("Malad West", comps["area_locality"])
+		self.assertIn("Near Inorbit Mall", comps["landmark"])
+
+	def test_residence_proof_bank_statement_extraction(self):
+		bank_text = """
+		STATE BANK OF INDIA
+		Branch: Kothrud Branch, Pune - 411038   IFSC: SBIN0001234
+		Account Statement for Period 01/04/2026 to 30/09/2026
+		Account Number: 123456789012
+		Account Holder: SNEHA KULKARNI
+		Address: Plot No 15, Shree Ganesh Society, Paud Road, Kothrud
+		Pune, Maharashtra - 411038
+		"""
+		is_success, ext, err = evaluate_residence_proof_extraction(bank_text)
+		self.assertTrue(is_success)
+		self.assertEqual(int(ext["zip_code"]), 411038)
+		self.assertEqual(ext["city"], "Pune")
+		self.assertEqual(ext["state"], "Maharashtra")
+		self.assertEqual(ext["name"], "SNEHA KULKARNI")
+		self.assertIn("Shree Ganesh Society", ext["address"])
+		self.assertNotIn("123456789012", ext["address"])
+
+	def test_residence_proof_partial_missing_info_graceful_handling(self):
+		# Document with address and city but missing PIN code
+		partial_text = """
+		MAHAVITARAN ELECTRICITY BILL
+		Consumer Name: VIKRAM DESHMUKH
+		Address: House No 24, Shivaji Road, Shivajinagar
+		Pune, Maharashtra
+		"""
+		is_success, ext, err = evaluate_residence_proof_extraction(partial_text)
+		self.assertTrue(is_success)
+		self.assertIsNone(ext["zip_code"])
+		self.assertEqual(ext["city"], "Pune")
+		self.assertEqual(ext["state"], "Maharashtra")
+		self.assertEqual(ext["fields_meta"]["zip_code"]["status"], "missing")
+		self.assertIn("zip_code", ext["uncertain_fields"])
+		self.assertTrue(ext["is_uncertain"])
+
+	# ============================================================
+	# 22. MOBILE UPLOAD SEPARATION & CHANGE REUPLOAD FLOW
+	# ============================================================
+	def test_mobile_file_input_accept_attributes(self):
+		import os
+		bench_dir = frappe.get_app_path("employee_onboarding")
+		html_path = os.path.join(bench_dir, "www", "onboarding.html")
+		with open(html_path, "r", encoding="utf-8") as f:
+			html_text = f.read()
+
+		# Ensure document file inputs specify file extensions and not broad image MIME types that trigger camera
+		self.assertIn('id="fileInputPAN" style="display: none;" accept=".pdf,.jpg,.jpeg,.png"', html_text)
+		self.assertIn('id="fileInputAadhaar" style="display: none;" accept=".pdf,.jpg,.jpeg,.png"', html_text)
+		self.assertIn('id="fileInputResidenceProofCurrent" style="display: none;" accept=".pdf,.jpg,.jpeg,.png"', html_text)
+		self.assertIn('id="fileInputPassportPhoto1" style="display: none;" accept=".jpg,.jpeg,.png"', html_text)
+
+		# Ensure no file input has the HTML capture attribute which intentionally triggers the camera on mobile
+		self.assertNotIn('capture="camera"', html_text)
+		self.assertNotIn('capture="environment"', html_text)
+		self.assertNotIn('capture="user"', html_text)
+
+	def test_current_address_reupload_and_replacement_workflow(self):
+		import secrets
+		session_token = secrets.token_hex(32)
+		draft = frappe.get_doc({
+			"doctype": "employee_details",
+			"naming_series": "EMP-",
+			"phone_no": "9822001122",
+			"first_name": "Applicant",
+			"address": "Initial Address 1",
+			"city": "Pune",
+			"state": "Maharashtra",
+			"zip_code": 411001,
+			"selected_language": "en",
+			"emp_detail_status": "Pending",
+		})
+		draft.append("document", {
+			"type": "ResidenceProofCurrent",
+			"extraction_status": "User Confirmed",
+			"doc_id": "411001",
+			"extracted_data": json.dumps({"address": "Initial Address 1", "city": "Pune", "state": "Maharashtra", "zip_code": 411001})
+		})
+		draft.insert(ignore_permissions=True)
+		draft_name = draft.name
+
+		frappe.cache.set_value(f"onb_session:{session_token}", json.dumps({
+			"phone": "9822001122",
+			"draft_name": draft_name,
+			"authenticated_at": frappe.utils.now_datetime().isoformat(),
+			"expires_at": (frappe.utils.now_datetime() + frappe.utils.datetime.timedelta(hours=2)).isoformat(),
+		}))
+
+		# User changes/re-uploads a new document for Current Address
+		new_confirmed_payload = {
+			"address": "Flat 501, Horizon Towers, Senapati Bapat Road",
+			"city": "Pune",
+			"state": "Maharashtra",
+			"zip_code": 411016
+		}
+
+		class FakeRequest:
+			headers = {"X-Onboarding-Token": session_token}
+
+		frappe.local.request = FakeRequest()
+		res = confirm_document_fields("ResidenceProofCurrent", new_confirmed_payload)
+		self.assertTrue(res.get("success"))
+
+		draft.reload()
+		# Outdated OCR details must NOT be retained
+		self.assertEqual(draft.address, "Flat 501, Horizon Towers, Senapati Bapat Road")
+		self.assertEqual(draft.zip_code, 411016)
+
+		draft.delete(ignore_permissions=True)
+		frappe.cache.delete_value(f"onb_session:{session_token}")
 
 
 

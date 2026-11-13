@@ -615,7 +615,7 @@ def translate_name(name: str) -> str:
 	if not name:
 		return ""
 	if not has_indic_characters(name):
-		return " ".join(part.capitalize() for part in str(name).strip().split())
+		return " ".join(part if (part.startswith("(") or part.isupper()) else part.capitalize() for part in str(name).strip().split())
 	return transliterate_indic_text(name)
 
 
