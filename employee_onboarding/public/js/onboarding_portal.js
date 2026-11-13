@@ -53,10 +53,10 @@
     hideGlobalAlert();
     if (!isIdentityConfirmed()) {
       const missing = [];
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.PAN?.status)) missing.push("PAN Card");
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.Aadhaar?.status)) missing.push("Aadhaar Card");
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofCurrent?.status)) missing.push("Current Residence Proof");
-      if (!state.sameAsCurrentAddress && !["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofPermanent?.status)) missing.push("Permanent Residence Proof");
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.PAN?.status)) missing.push(t("titlePAN"));
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.Aadhaar?.status)) missing.push(t("titleAadhaar"));
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofCurrent?.status)) missing.push(t("titleResidenceProofCurrent"));
+      if (!state.sameAsCurrentAddress && !["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofPermanent?.status)) missing.push(t("titleResidenceProofPermanent"));
       showGlobalAlert(t("msgConfirmIdentityDocsFirstWithMissing", { missing: missing.join(", ") }), true);
       switchDocCategory("identity");
       return;
@@ -65,22 +65,22 @@
   };
 
   function getDocumentTitle(docType) {
-    if (!docType) return t("cameraModalTitle") || "Document";
+    if (!docType) return t("cameraModalTitle");
     const clean = String(docType).trim();
     if (clean === "Aadhaar") return t("titleAadhaar");
     if (clean === "PAN") return t("titlePAN");
     if (clean === "ResidenceProofCurrent") return t("titleResidenceProofCurrent");
     if (clean === "ResidenceProofPermanent") return t("titleResidenceProofPermanent");
     if (clean.includes("Residence") || clean.includes("Address") || clean.includes("Voter") || clean.includes("EPIC")) {
-      return "Residence Proof";
+      return t("titleResidenceProofCurrent");
     }
-    if (clean === "AppointmentLetter") return t("titleAppointmentLetter") || "Appointment Letter";
-    if (clean === "RelievingLetter") return t("titleRelievingLetter") || "Relieving Letter";
-    if (clean === "PaySlip1") return "Pay Slip 1";
-    if (clean === "PaySlip2") return "Pay Slip 2";
-    if (clean === "PaySlip3") return "Pay Slip 3";
-    if (clean === "EducationCert") return t("titleEducationCert") || "Education Certificate";
-    if (clean === "PassportPhoto1" || clean.startsWith("PassportPhoto")) return t("titlePassportPhoto1", null, "Employee Photograph");
+    if (clean === "AppointmentLetter") return t("titleAppointmentLetter");
+    if (clean === "RelievingLetter") return t("titleRelievingLetter");
+    if (clean === "PaySlip1") return t("titlePaySlip1");
+    if (clean === "PaySlip2") return t("titlePaySlip2");
+    if (clean === "PaySlip3") return t("titlePaySlip3");
+    if (clean === "EducationCert") return t("titleEducationCert");
+    if (clean === "PassportPhoto1" || clean.startsWith("PassportPhoto")) return t("titlePassportPhoto1");
     return clean.replace(/([A-Z])/g, " $1").trim();
   }
 
@@ -398,7 +398,7 @@
     "titlePaySlip3": "Pay Slip — Month 3",
     "secEducationPhotos": "Educational Certificates & Photographs",
     "secEducationPhotosDesc": "Educational mark sheets and 3 passport-size photographs.",
-    "titleEducationCert": "Educational Certificates (Mark sheets)",
+    "titleEducationCert": "Educational Certificates & Mark Sheets",
     "descEducationCert": "Highest qualification degree certificate, diploma, or mark sheets.",
     "secPassportPhotos": "Passport-size Photograph",
     "descPassportPhotos": "One recent front-facing passport-size photograph with light background.",
@@ -432,9 +432,9 @@
     "catReferences": "References",
     "paneIdentityTitle": "Government Identity & Address Verification",
     "paneIdentityDesc": "Upload your Aadhaar, PAN card, and Residence Proof. Our automated OCR extracts your details to save you time.",
-    "paneEmploymentTitle": "Previous Employment Records",
+    "paneEmploymentTitle": "Previous Employment Records (Optional)",
     "paneEmploymentDesc": "Appointment letter, relieving letter, and last 3 months pay slips from your previous employer.",
-    "paneEducationTitle": "Education Certificates & Photographs",
+    "paneEducationTitle": "Education & Qualifications (Optional)",
     "paneEducationDesc": "Educational mark sheets and 3 passport-size photographs for your employee file.",
     "paneReferencesTitle": "Professional References",
     "paneReferencesDesc": "Provide contact details of reporting managers from previous organizations for verification.",
@@ -523,7 +523,30 @@
     "badgePhotoCount": "{done}/1 Photo",
     "badgeAllPhotosStatus": "{done} of 1 Uploaded",
     "msgIdAndPhotoDone": "✓ Required identity documents and photograph completed. You can proceed to the questionnaire.",
-    "msgIdRequiredBeforeProceed": "Identity documents must be uploaded and confirmed before proceeding."
+    "msgIdRequiredBeforeProceed": "Identity documents must be uploaded and confirmed before proceeding.",
+    "btnBackDocs": "Back: Documents",
+    "placeholderAnswer": "Type or speak your answer...",
+    "certAdditionalSaved": "✓ Additional Qualification Saved",
+    "btnRemove": "Remove",
+    "mismatchNameDetail": "Candidate name on application (\"{profName}\") differs from name on {cardTitle} (\"{docName}\").",
+    "mismatchPinDetail": "PIN code extracted from document ({docZip}) differs from registered PIN code ({profZip}).",
+    "placeholderHolderName": "e.g. Rahul Sharma",
+    "placeholderAddress": "Flat No., Building, Street Name",
+    "placeholderCity": "City / District",
+    "placeholderState": "State",
+    "placeholderPinCode": "6-digit PIN code",
+    "uploadedFileDefault": "Uploaded File",
+    "badgeAllPhotosInitial": "0 of 1 Uploaded",
+    "errNotPanCard": "Image does not appear to be an Income Tax PAN Card.",
+    "errPanUnreadable": "PAN card detected, but the PAN number could not be read clearly. Please retake photo or enter details manually.",
+    "errNotAadhaarCard": "Image does not appear to be a Government of India Aadhaar Card.",
+    "errAadhaarUnreadable": "Aadhaar card detected, but Aadhaar number could not be read. Please retake photo or enter details manually.",
+    "errNotResidenceProof": "Image does not appear to be a valid residence proof document (electricity bill, water bill, gas bill, rent agreement, bank statement, or address document).",
+    "errResidenceUnreadable": "Residence proof detected, but address and PIN code could not be read clearly. Please retake photo or enter details manually.",
+    "errConfirmDocFields": "Could not confirm document fields.",
+    "cameraStreamFail": "Unable to obtain camera stream.",
+    "msgNetRequestFailed": "Network request failed. Please check your internet connection.",
+    "tagMasked": "[Masked]"
   },
   "mr": {
     "pageTitle": "कर्मचारी ऑनबोर्डिंग — शीतल ज्वेलरी",
@@ -747,9 +770,9 @@
     "fieldPinCode": "पिन कोड",
     "secEmploymentDocs": "मागील नोकरीची कागदपत्रे",
     "secEmploymentDesc": "मागील कंपनीचे नियुक्ती पत्र, रिलीव्हिंग पत्र आणि मागील ३ महिन्यांचे पे-स्लिप्स.",
-    "titleAppointmentLetter": "नियुक्ती पत्र (Appointment Letter)",
+    "titleAppointmentLetter": "नियुक्ती पत्र",
     "descAppointmentLetter": "मागील कंपनीकडून मिळालेले नियुक्ती किंवा ऑफर पत्र.",
-    "titleRelievingLetter": "रिलीव्हिंग पत्र (Relieving Letter)",
+    "titleRelievingLetter": "कार्यमुक्ती पत्र",
     "descRelievingLetter": "मागील कंपनी सोडताना मिळालेले अनुभव किंवा रिलीव्हिंग पत्र.",
     "secPaySlips": "पगार स्लिप्स (मागील ३ महिने)",
     "descPaySlips": "मागील नोकरीचे शेवटच्या ३ महिन्यांचे मासिक पगार स्लिप्स.",
@@ -758,7 +781,7 @@
     "titlePaySlip3": "पगार स्लिप — महिना ३",
     "secEducationPhotos": "शैक्षणिक प्रमाणपत्रे आणि छायाचित्रे",
     "secEducationPhotosDesc": "शैक्षणिक गुणपत्रिका आणि ३ पासपोर्ट आकाराची छायाचित्रे.",
-    "titleEducationCert": "शैक्षणिक प्रमाणपत्रे (गुणपत्रिका)",
+    "titleEducationCert": "शैक्षणिक प्रमाणपत्रे व गुणपत्रिका",
     "descEducationCert": "उच्चतम पदवी प्रमाणपत्र, डिप्लोमा किंवा गुणपत्रिका.",
     "secPassportPhotos": "पासपोर्ट आकाराचे छायाचित्र",
     "descPassportPhotos": "अलीकडील १ पासपोर्ट आकाराचे छायाचित्र.",
@@ -768,7 +791,7 @@
     "badgeUploaded": "अपलोड झाले",
     "uploadedSuccess": "फाइल यशस्वीरित्या अपलोड झाली",
     "btnReplaceFile": "फाइल बदला",
-    "secReferences": "व्यावसायिक संदर्भ (Professional References)",
+    "secReferences": "व्यावसायिक संदर्भ",
     "secReferencesDesc": "मागील संस्थांमधील रिपोर्टिंग मॅनेजर्सचे संपर्क तपशील.",
     "secReferenceItem": "रिपोर्टिंग मॅनेजर",
     "lblManagerName": "मॅनेजरचे नाव",
@@ -792,9 +815,9 @@
     "catReferences": "व्यावसायिक संदर्भ",
     "paneIdentityTitle": "शासकीय ओळख आणि पत्ता पडताळणी",
     "paneIdentityDesc": "तुमचे आधार, पॅन कार्ड आणि रहिवासी पुरावा अपलोड करा. आमची स्वयंचलित OCR प्रणाली तुमचे तपशील आपोआप भरून देईल.",
-    "paneEmploymentTitle": "मागील नोकरीचे रेकॉर्ड",
+    "paneEmploymentTitle": "मागील नोकरीचे रेकॉर्ड (पर्यायी)",
     "paneEmploymentDesc": "मागील नियोक्त्याकडून नियुक्ती पत्र, कार्यमुक्त पत्र आणि मागील ३ महिन्यांच्या पगार स्लिप्स.",
-    "paneEducationTitle": "शैक्षणिक प्रमाणपत्रे व छायाचित्रे",
+    "paneEducationTitle": "शिक्षण आणि पात्रता (पर्यायी)",
     "paneEducationDesc": "कर्मचारी रेकॉर्डसाठी शैक्षणिक गुणपत्रिका आणि ३ पासपोर्ट आकाराची छायाचित्रे.",
     "paneReferencesTitle": "व्यावसायिक संदर्भ",
     "paneReferencesDesc": "पडताळणीसाठी मागील संस्थांमधील रिपोर्टिंग मॅनेजर्सचे संपर्क तपशील प्रदान करा.",
@@ -810,7 +833,7 @@
     "descPaySlip3": "तिसऱ्या महिन्याची पगार स्लिप",
     "btnUpload": "अपलोड",
     "btnCamera": "कॅमेरा",
-    "tagAutomatedOCR": "स्वयंचलित ओसीआर (OCR)",
+    "tagAutomatedOCR": "स्वयंचलित ओसीआर",
     "tagDirectUpload": "थेट फाइल अपलोड",
     "tagDirectPhoto": "थेट फोटो अपलोड",
     "guideAcceptedDocs": "स्वीकार्य: <strong>JPG, PNG, PDF</strong>",
@@ -883,7 +906,30 @@
     "badgePhotoCount": "{done}/१ फोटो",
     "badgeAllPhotosStatus": "१ पैकी {done} अपलोड केले",
     "msgIdAndPhotoDone": "✓ आवश्यक ओळख दस्तऐवज आणि छायाचित्र पूर्ण झाले आहेत. आपण प्रश्नावलीकडे जाऊ शकता.",
-    "msgIdRequiredBeforeProceed": "पुढे जाण्यापूर्वी ओळख दस्तऐवज अपलोड आणि पुष्टी करणे आवश्यक आहे."
+    "msgIdRequiredBeforeProceed": "पुढे जाण्यापूर्वी ओळख दस्तऐवज अपलोड आणि पुष्टी करणे आवश्यक आहे.",
+    "btnBackDocs": "मागे: कागदपत्रे",
+    "placeholderAnswer": "तुमचे उत्तर टाइप करा किंवा बोला...",
+    "certAdditionalSaved": "✓ अतिरिक्त पात्रता जतन केली",
+    "btnRemove": "काढून टाका",
+    "mismatchNameDetail": "अर्जावरील उमेदवाराचे नाव (\"{profName}\") {cardTitle} वरील नावापेक्षा (\"{docName}\") वेगळे आहे.",
+    "mismatchPinDetail": "दस्तऐवजातून काढलेला पिन कोड ({docZip}) नोंदणीकृत पिन कोडपेक्षा ({profZip}) वेगळा आहे.",
+    "placeholderHolderName": "उदा. राहुल शर्मा",
+    "placeholderAddress": "फ्लॅट क्र., इमारत, रस्त्याचे नाव",
+    "placeholderCity": "शहर / जिल्हा",
+    "placeholderState": "राज्य",
+    "placeholderPinCode": "६-अंकी पिन कोड",
+    "uploadedFileDefault": "अपलोड केलेली फाईल",
+    "badgeAllPhotosInitial": "१ पैकी ० अपलोड केले",
+    "errNotPanCard": "प्रतिमा आयकर पॅन कार्ड दिसत नाही.",
+    "errPanUnreadable": "पॅन कार्ड आढळले, परंतु पॅन क्रमांक स्पष्ट वाचता आला नाही. कृपया पुन्हा फोटो काढा किंवा माहिती स्वतः भरा.",
+    "errNotAadhaarCard": "प्रतिमा भारत सरकारचे आधार कार्ड दिसत नाही.",
+    "errAadhaarUnreadable": "आधार कार्ड आढळले, परंतु आधार क्रमांक वाचता आला नाही. कृपया पुन्हा फोटो काढा किंवा माहिती स्वतः भरा.",
+    "errNotResidenceProof": "प्रतिमा वैध रहिवासी पुरावा दिसत नाही (वीज बिल, पाणी बिल, गॅस बिल, भाडे करार, बँक स्टेटमेंट, किंवा पत्ता दस्तऐवज).",
+    "errResidenceUnreadable": "रहिवासी पुरावा आढळला, परंतु पत्ता आणि पिन कोड स्पष्ट वाचता आला नाही. कृपया पुन्हा फोटो काढा किंवा माहिती स्वतः भरा.",
+    "errConfirmDocFields": "दस्तऐवज माहितीची पुष्टी होऊ शकली नाही.",
+    "cameraStreamFail": "कॅमेरा सुरू करता आला नाही.",
+    "msgNetRequestFailed": "नेटवर्क विनंती अयशस्वी. कृपया तुमचे इंटरनेट कनेक्शन तपासा.",
+    "tagMasked": "[लपवलेला]"
   },
   "hi": {
     "pageTitle": "कर्मचारी ऑनबोर्डिंग — शीतल ज्वैलरी",
@@ -964,7 +1010,7 @@
     "errorTitleExtraction": "विवरण अधूरा रहा",
     "btnTryAgain": "पुनः प्रयास करें",
     "btnEnterManually": "मैन्युअल दर्ज करें",
-    "btnContinueToQuestions": "प्रश्नोत्तरी जारी रखें →",
+    "btnContinueToQuestions": "प्रश्नावली पर आगे बढ़ें →",
     "docCompletionHint": "आगे बढ़ने से पहले आधार और पैन दोनों दस्तावेज़ों की पुष्टि करना अनिवार्य है।",
     "docCompletionReady": "✓ दोनों दस्तावेज़ पुष्टीकृत हैं! आगे बढ़ने के लिए तैयार।",
     "badgeNotUploaded": "अपलोड नहीं हुआ",
@@ -1093,7 +1139,7 @@
     "resendInSeconds": "{seconds} सेकंड में कोड पुनः भेजें",
     "dragDropText": "फ़ाइल यहाँ खींचें और छोड़ें, या",
     "dropToUpload": "अपलोड करने के लिए फ़ाइल छोड़ें",
-    "secIdentityResidence": "पहचान और निवास प्रमाण (स्वचालित OCR)",
+    "secIdentityResidence": "पहचान और निवास प्रमाण (स्वचालित ओसीआर)",
     "titleResidenceProofCurrent": "वर्तमान निवास प्रमाण",
     "descResidenceProofCurrent": "बिजली बिल, गैस बिल, पानी का बिल, बैंक विवरण या मतदाता पहचान पत्र जिसमें आपका वर्तमान आवासीय पता हो।",
     "chkSameAsCurrent": "स्थायी पता वर्तमान पते के समान है",
@@ -1107,9 +1153,9 @@
     "fieldPinCode": "पिन कोड",
     "secEmploymentDocs": "पूर्व रोज़गार दस्तावेज़",
     "secEmploymentDesc": "पूर्व नियोक्ता से नियुक्ति पत्र, रिलीविंग पत्र और पिछले 3 महीनों की वेतन पर्ची।",
-    "titleAppointmentLetter": "नियुक्ति पत्र (Appointment Letter)",
+    "titleAppointmentLetter": "नियुक्ति पत्र",
     "descAppointmentLetter": "पूर्व संस्थान द्वारा जारी नियुक्ति या प्रस्ताव पत्र।",
-    "titleRelievingLetter": "रिलीविंग पत्र (Relieving Letter)",
+    "titleRelievingLetter": "कार्यमुक्ति पत्र",
     "descRelievingLetter": "पूर्व नियोक्ता द्वारा जारी कार्यमुक्ति या अनुभव पत्र।",
     "secPaySlips": "वेतन पर्चियां (पिछले 3 महीने)",
     "descPaySlips": "पूर्व रोज़गार के पिछले 3 महीनों की वेतन पर्चियां।",
@@ -1118,17 +1164,17 @@
     "titlePaySlip3": "वेतन पर्ची — माह 3",
     "secEducationPhotos": "शैक्षणिक प्रमाण पत्र और तस्वीरें",
     "secEducationPhotosDesc": "शैक्षणिक अंक पत्र और 3 पासपोर्ट आकार की तस्वीरें।",
-    "titleEducationCert": "शैक्षणिक प्रमाण पत्र (अंक पत्र)",
+    "titleEducationCert": "शैक्षणिक प्रमाण पत्र और अंकतालिकाएं",
     "descEducationCert": "उच्चतम योग्यता डिग्री, डिप्लोमा या अंक तालिका।",
     "secPassportPhotos": "पासपोर्ट आकार की तस्वीर",
     "descPassportPhotos": "हाल ही की एक पासपोर्ट आकार की तस्वीर।",
-    "titlePassportPhoto1": "कर्मचारी की तस्वीर",
+    "titlePassportPhoto1": "कर्मचारी का फोटो",
     "titlePassportPhoto2": "तस्वीर 2",
     "titlePassportPhoto3": "तस्वीर 3",
     "badgeUploaded": "अपलोड किया गया",
     "uploadedSuccess": "फ़ाइल सफलतापूर्वक अपलोड हो गई",
     "btnReplaceFile": "फ़ाइल बदलें",
-    "secReferences": "व्यावसायिक संदर्भ (Professional References)",
+    "secReferences": "व्यावसायिक संदर्भ",
     "secReferencesDesc": "पिछले संस्थानों के रिपोर्टिंग प्रबंधकों के संपर्क विवरण।",
     "secReferenceItem": "रिपोर्टिंग प्रबंधक",
     "lblManagerName": "प्रबंधक का नाम",
@@ -1152,9 +1198,9 @@
     "catReferences": "व्यावसायिक संदर्भ",
     "paneIdentityTitle": "सरकारी पहचान और पता सत्यापन",
     "paneIdentityDesc": "अपना आधार, पैन कार्ड और निवास प्रमाण अपलोड करें। हमारा स्वचालित ओसीआर आपका समय बचाने के लिए विवरण निकाल लेगा।",
-    "paneEmploymentTitle": "पूर्व रोज़गार रिकॉर्ड",
+    "paneEmploymentTitle": "पूर्व रोज़गार रिकॉर्ड (वैकल्पिक)",
     "paneEmploymentDesc": "पिछले नियोक्ता से नियुक्ति पत्र, कार्यमुक्ति पत्र और पिछले 3 महीनों की वेतन पर्चियां।",
-    "paneEducationTitle": "शैक्षिक प्रमाण पत्र और तस्वीरें",
+    "paneEducationTitle": "शिक्षा और योग्यताएं (वैकल्पिक)",
     "paneEducationDesc": "कर्मचारी रिकॉर्ड के लिए शैक्षिक अंकतालिका और 3 पासपोर्ट आकार की तस्वीरें।",
     "paneReferencesTitle": "व्यावसायिक संदर्भ",
     "paneReferencesDesc": "सत्यापन के लिए पिछले संगठनों के रिपोर्टिंग प्रबंधकों के संपर्क विवरण प्रदान करें।",
@@ -1170,7 +1216,7 @@
     "descPaySlip3": "तीसरे महीने की वेतन पर्ची",
     "btnUpload": "अपलोड",
     "btnCamera": "कैमरा",
-    "tagAutomatedOCR": "स्वचालित ओसीआर (OCR)",
+    "tagAutomatedOCR": "स्वचालित ओसीआर",
     "tagDirectUpload": "सीधा फ़ाइल अपलोड",
     "tagDirectPhoto": "सीधा फोटो अपलोड",
     "guideAcceptedDocs": "स्वीकार्य: <strong>JPG, PNG, PDF</strong>",
@@ -1196,16 +1242,16 @@
     "subtextResidence": "कृपया सत्यापित करें कि पता, शहर, राज्य और 6-अंकीय पिन कोड सही हैं।",
     "subtextPermResidence": "कृपया सत्यापित करें कि स्थायी पता और पिन कोड सही हैं।",
     "labelSameAsCurrent": "स्थायी पता वर्तमान आवासीय पते के समान है",
-    "secPaySlipsTitle": "वेतन पर्ची (पिछले 3 महीने)",
-    "paneAdditionalTitle": "अतिरिक्त विवरण: कर्मचारी फोटो",
+    "secPaySlipsTitle": "वेतन पर्चियां (पिछले 3 माह)",
+    "paneAdditionalTitle": "अतिरिक्त विवरण: कर्मचारी का फोटो",
     "paneAdditionalDesc": "प्रश्नावली पर जाने से पहले कृपया कर्मचारी रिकॉर्ड के लिए हल्के बैकग्राउंड वाली एक हालिया पासपोर्ट साइज फोटो अपलोड करें।",
-    "secPassportPhotoTitle": "पासपोर्ट साइज फोटो (1 आवश्यक)",
+    "secPassportPhotoTitle": "पासपोर्ट आकार का फोटो (1 आवश्यक)",
     "descPassportPhotoStudio": "हल्के बैकग्राउंड वाली सामने से ली गई एक हालिया पासपोर्ट साइज फोटो।",
     "docCompletionPhotoHint": "प्रश्नावली पर जाने से पहले कृपया अपना फोटो अपलोड करें।",
-    "btnAddEducationCert": "+ अतिरिक्त प्रमाणपत्र अपलोड करें",
+    "btnAddEducationCert": "+ अतिरिक्त प्रमाण पत्र अपलोड करें",
     "btnNextAdditional": "आगे: अतिरिक्त विवरण →",
-    "btnBackEducation": "← पीछे: शिक्षा एवं योग्यताएं",
-    "btnNextEducation": "आगे: शिक्षा एवं योग्यताएं →",
+    "btnBackEducation": "← पीछे: शिक्षा और योग्यताएं",
+    "btnNextEducation": "आगे: शिक्षा और योग्यताएं →",
     "btnBackIdentity": "← पीछे: पहचान दस्तावेज़",
     "btnBackEmployment": "← पीछे: रोज़गार दस्तावेज़",
     "btnNextEmployment": "आगे: रोज़गार दस्तावेज़ →",
@@ -1243,7 +1289,30 @@
     "badgePhotoCount": "{done}/1 फोटो",
     "badgeAllPhotosStatus": "1 में से {done} अपलोड हुआ",
     "msgIdAndPhotoDone": "✓ आवश्यक पहचान दस्तावेज़ और फोटो पूर्ण हो चुके हैं। आप प्रश्नावली पर आगे बढ़ सकते हैं।",
-    "msgIdRequiredBeforeProceed": "आगे बढ़ने से पहले पहचान दस्तावेज़ अपलोड और पुष्टि किए जाने चाहिए।"
+    "msgIdRequiredBeforeProceed": "आगे बढ़ने से पहले पहचान दस्तावेज़ अपलोड और पुष्टि किए जाने चाहिए।",
+    "btnBackDocs": "पीछे: दस्तावेज़",
+    "placeholderAnswer": "अपना उत्तर टाइप करें या बोलें...",
+    "certAdditionalSaved": "✓ अतिरिक्त योग्यता सहेजी गई",
+    "btnRemove": "हटाएं",
+    "mismatchNameDetail": "आवेदन पर उम्मीदवार का नाम (\"{profName}\") {cardTitle} पर दर्ज नाम (\"{docName}\") से भिन्न है।",
+    "mismatchPinDetail": "दस्तावेज़ से निकाला गया पिन कोड ({docZip}) पंजीकृत पिन कोड ({profZip}) से भिन्न है।",
+    "placeholderHolderName": "उदा. राहुल शर्मा",
+    "placeholderAddress": "फ्लैट सं., इमारत, सड़क का नाम",
+    "placeholderCity": "शहर / ज़िला",
+    "placeholderState": "राज्य",
+    "placeholderPinCode": "6-अंकीय पिन कोड",
+    "uploadedFileDefault": "अपलोड की गई फ़ाइल",
+    "badgeAllPhotosInitial": "1 में से 0 अपलोड हुआ",
+    "errNotPanCard": "छवि आयकर पैन कार्ड प्रतीत नहीं होती है।",
+    "errPanUnreadable": "पैन कार्ड पहचाना गया, लेकिन पैन नंबर स्पष्ट रूप से नहीं पढ़ा जा सका। कृपया पुनः फोटो लें या विवरण मैन्युअल रूप से दर्ज करें।",
+    "errNotAadhaarCard": "छवि भारत सरकार का आधार कार्ड प्रतीत नहीं होती है।",
+    "errAadhaarUnreadable": "आधार कार्ड पहचाना गया, लेकिन आधार नंबर पढ़ा नहीं जा सका। कृपया पुनः फोटो लें या विवरण मैन्युअल रूप से दर्ज करें।",
+    "errNotResidenceProof": "छवि एक मान्य निवास प्रमाण दस्तावेज़ प्रतीत नहीं होती है (बिजली बिल, पानी का बिल, गैस बिल, किराया समझौता, बैंक स्टेटमेंट, या पता दस्तावेज़)।",
+    "errResidenceUnreadable": "निवास प्रमाण पहचाना गया, लेकिन पता और पिन कोड स्पष्ट रूप से नहीं पढ़ा जा सका। कृपया पुनः फोटो लें या विवरण मैन्युअल रूप से दर्ज करें।",
+    "errConfirmDocFields": "दस्तावेज़ विवरण की पुष्टि नहीं की जा सकी।",
+    "cameraStreamFail": "कैमरा स्ट्रीम प्राप्त करने में असमर्थ।",
+    "msgNetRequestFailed": "नेटवर्क अनुरोध विफल रहा। कृपया अपना इंटरनेट कनेक्शन जांचें।",
+    "tagMasked": "[छिपाया गया]"
   },
   "gu": {
     "pageTitle": "કર્મચારી ઓનબોર્ડિંગ — શીતલ જ્વેલરી",
@@ -1467,9 +1536,9 @@
     "fieldPinCode": "પિન કોડ",
     "secEmploymentDocs": "અગાઉના રોજગાર દસ્તાવેજો",
     "secEmploymentDesc": "અગાઉના એમ્પ્લોયર તરફથી નિમણૂક પત્ર, મુક્તિ પત્ર અને છેલ્લા ૩ મહિનાની પે-સ્લિપ.",
-    "titleAppointmentLetter": "નિમણૂક પત્ર (Appointment Letter)",
+    "titleAppointmentLetter": "નિમણૂક પત્ર",
     "descAppointmentLetter": "અગાઉની સંસ્થા તરફથી અપાયેલ નિમણૂક અથવા ઑફર લેટર.",
-    "titleRelievingLetter": "મુક્તિ પત્ર (Relieving Letter)",
+    "titleRelievingLetter": "મુક્તિ પત્ર",
     "descRelievingLetter": "અગાઉના એમ્પ્લોયર તરફથી અપાયેલ અનુભવ અથવા મુક્તિ પત્ર.",
     "secPaySlips": "પગાર સ્લિપ (છેલ્લા ૩ મહિના)",
     "descPaySlips": "છેલ્લા ૩ મહિનાની માસિક પગાર સ્લિપ.",
@@ -1478,7 +1547,7 @@
     "titlePaySlip3": "પગાર સ્લિપ — મહિનો ૩",
     "secEducationPhotos": "શૈક્ષણિક પ્રમાણપત્રો અને ફોટોગ્રાફ્સ",
     "secEducationPhotosDesc": "શૈક્ષણિક માર્કશીટ્સ અને ૩ પાસપોર્ટ સાઇઝના ફોટા.",
-    "titleEducationCert": "શૈક્ષણિક પ્રમાણપત્રો (માર્કશીટ)",
+    "titleEducationCert": "શૈક્ષણિક પ્રમાણપત્રો અને માર્કશીટ",
     "descEducationCert": "સૌથી ઊંચી લાયકાતની ડિગ્રી અથવા માર્કશીટ.",
     "secPassportPhotos": "પાસપોર્ટ સાઇઝનો ફોટો",
     "descPassportPhotos": "તાજેતરનો ૧ પાસપોર્ટ સાઇઝનો ફોટો.",
@@ -1488,7 +1557,7 @@
     "badgeUploaded": "અપલોડ થયું",
     "uploadedSuccess": "ફાઇલ સફળતાપૂર્વક અપલોડ થઈ",
     "btnReplaceFile": "ફાઇલ બદલો",
-    "secReferences": "વ્યવસાયિક સંદર્ભો (Professional References)",
+    "secReferences": "વ્યવસાયિક સંદર્ભો",
     "secReferencesDesc": "અગાઉની સંસ્થાઓના રિપોર્ટિંગ મેનેજરોના સંપર્ક વિગતો.",
     "secReferenceItem": "રિપોર્ટિંગ મેનેજર",
     "lblManagerName": "મેનેજરનું નામ",
@@ -1512,9 +1581,9 @@
     "catReferences": "વ્યવસાયિક સંદર્ભ",
     "paneIdentityTitle": "સરકારી ઓળખ અને સરનામાં ચકાસણી",
     "paneIdentityDesc": "તમારું આધાર, પાન કાર્ડ અને રહેઠાણનો પુરાવો અપલોડ કરો. ઓટોમેટેડ ઓસીઆર વિગતો આપોઆપ મેળવશે.",
-    "paneEmploymentTitle": "અગાઉના રોજગાર રેકોર્ડ્સ",
+    "paneEmploymentTitle": "અગાઉના રોજગાર રેકોર્ડ્સ (વૈકલ્પિક)",
     "paneEmploymentDesc": "અગાઉના એમ્પ્લોયર તરફથી નિમણૂક પત્ર, મુક્તિ પત્ર અને છેલ્લા 3 મહિનાની પગાર સ્લિપ.",
-    "paneEducationTitle": "શૈક્ષણિક પ્રમાણપત્રો અને ફોટા",
+    "paneEducationTitle": "શિક્ષણ અને લાયકાતો (વૈકલ્પિક)",
     "paneEducationDesc": "કર્મચારી રેકોર્ડ માટે શૈક્ષણિક માર્કશીટ અને 3 પાસપોર્ટ સાઇઝના ફોટોગ્રાફ્સ.",
     "paneReferencesTitle": "વ્યવસાયિક સંદર્ભ",
     "paneReferencesDesc": "ચકાસણી માટે અગાઉના સંગઠનોના રિપોર્ટિંગ મેનેજરોના સંપર્ક વિગતો આપો.",
@@ -1530,7 +1599,7 @@
     "descPaySlip3": "ત્રીજા મહિનાની પગાર સ્લિપ",
     "btnUpload": "અપલોડ",
     "btnCamera": "કેમેરા",
-    "tagAutomatedOCR": "સ્વચાલિત ઓસીઆર (OCR)",
+    "tagAutomatedOCR": "સ્વચાલિત ઓસીઆર",
     "tagDirectUpload": "સીધી ફાઇલ અપલોડ",
     "tagDirectPhoto": "સીધો ફોટો અપલોડ",
     "guideAcceptedDocs": "સ્વીકાર્ય: <strong>JPG, PNG, PDF</strong>",
@@ -1603,7 +1672,30 @@
     "badgePhotoCount": "{done}/1 ફોટો",
     "badgeAllPhotosStatus": "1 માંથી {done} અપલોડ થયેલ",
     "msgIdAndPhotoDone": "✓ જરૂરી ઓળખ દસ્તાવેજો અને ફોટો પૂર્ણ થયા છે. તમે પ્રશ્નાવલી પર આગળ વધી શકો છો.",
-    "msgIdRequiredBeforeProceed": "આગળ વધતા પહેલાં ઓળખ દસ્તાવેજો અપલોડ અને પુષ્ટિ કરવા આવશ્યક છે."
+    "msgIdRequiredBeforeProceed": "આગળ વધતા પહેલાં ઓળખ દસ્તાવેજો અપલોડ અને પુષ્ટિ કરવા આવશ્યક છે.",
+    "btnBackDocs": "પાછળ: દસ્તાવેજો",
+    "placeholderAnswer": "તમારો જવાબ લખો અથવા બોલો...",
+    "certAdditionalSaved": "✓ વધારાની લાયકાત સાચવી",
+    "btnRemove": "દૂર કરો",
+    "mismatchNameDetail": "અરજી પર ઉમેદવારનું નામ (\"{profName}\") {cardTitle} પરના નામ (\"{docName}\") કરતાં અલગ છે.",
+    "mismatchPinDetail": "દસ્તાવેજમાંથી મેળવેલ પિન કોડ ({docZip}) નોંધાયેલ પિન કોડ ({profZip}) કરતાં અલગ છે.",
+    "placeholderHolderName": "દા.ત. રાહુલ શર્મા",
+    "placeholderAddress": "ફ્લેટ નં., બિલ્ડિંગ, શેરીનું નામ",
+    "placeholderCity": "શહેર / જિલ્લો",
+    "placeholderState": "રાજ્ય",
+    "placeholderPinCode": "૬-અંકનો પિન કોડ",
+    "uploadedFileDefault": "અપલોડ કરેલી ફાઇલ",
+    "badgeAllPhotosInitial": "1 માંથી 0 અપલોડ થયેલ",
+    "errNotPanCard": "છબી ઇન્કમટેક્સ પાન કાર્ડ જણાતી નથી.",
+    "errPanUnreadable": "પાન કાર્ડ મળ્યું, પરંતુ પાન નંબર સ્પષ્ટ વાંચી શકાયો નથી. કૃપા કરીને ફરીથી ફોટો લો અથવા જાતે વિગતો ભરો.",
+    "errNotAadhaarCard": "છબી ભારત સરકારનું આધાર કાર્ડ જણાતી નથી.",
+    "errAadhaarUnreadable": "આધાર કાર્ડ મળ્યું, પરંતુ આધાર નંબર વાંચી શકાયો નથી. કૃપા કરીને ફરીથી ફોટો લો અથવા જાતે વિગતો ભરો.",
+    "errNotResidenceProof": "છબી માન્ય રહેઠાણ પુરાવો જણાતી નથી (વીજળી બિલ, પાણી બિલ, ગેસ બિલ, ભાડા કરાર, બેંક સ્ટેટમેન્ટ, અથવા સરનામું દસ્તાવેજ).",
+    "errResidenceUnreadable": "રહેઠાણ પુરાવો મળ્યો, પરંતુ સરનામું અને પિન કોડ સ્પષ્ટ વાંચી શકાયા નથી. કૃપા કરીને ફરીથી ફોટો લો અથવા જાતે વિગતો ભરો.",
+    "errConfirmDocFields": "દસ્તાવેજ વિગતોની પુષ્ટિ થઈ શકી નથી.",
+    "cameraStreamFail": "કેમેરા સ્ટ્રીમ મેળવવામાં અસમર્થ.",
+    "msgNetRequestFailed": "નેટવર્ક વિનંતી નિષ્ફળ રહી. કૃપા કરીને તમારું ઇન્ટરનેટ કનેક્શન તપાસો.",
+    "tagMasked": "[માસ્ક કરેલ]"
   },
   "bn": {
     "pageTitle": "কর্মচারী অনবোর্ডিং — শীতল জুয়েলারি",
@@ -1827,9 +1919,9 @@
     "fieldPinCode": "পিন কোড",
     "secEmploymentDocs": "পূর্ববর্তী কর্মসংস্থানের নথি",
     "secEmploymentDesc": "পূর্ববর্তী নিয়োগকর্তার কাছ থেকে নিয়োগপত্র, অব্যাহতির চিঠি এবং শেষ ৩ মাসের পে-স্লিপ।",
-    "titleAppointmentLetter": "নিয়োগপত্র (Appointment Letter)",
+    "titleAppointmentLetter": "নিয়োগপত্র",
     "descAppointmentLetter": "পূর্ববর্তী সংস্থা দ্বারা প্রদত্ত নিয়োগপত্র।",
-    "titleRelievingLetter": "অব্যাহতির চিঠি (Relieving Letter)",
+    "titleRelievingLetter": "অব্যাহতির চিঠি",
     "descRelievingLetter": "পূর্ববর্তী সংস্থা ছাড়ার সময় প্রদত্ত অভিজ্ঞতা বা অব্যাহতির চিঠি।",
     "secPaySlips": "বেতনের স্লিপ (শেষ ৩ মাস)",
     "descPaySlips": "পূর্ববর্তী চাকরির শেষ ৩ মাসের মাসিক পে-স্লিপ।",
@@ -1838,7 +1930,7 @@
     "titlePaySlip3": "পে-স্লিপ — মাস ৩",
     "secEducationPhotos": "শিক্ষাগত শংসাপত্র ও ছবি",
     "secEducationPhotosDesc": "শিক্ষাগত মার্কশিট এবং ৩টি পাসপোর্ট সাইজের ছবি।",
-    "titleEducationCert": "শিক্ষাগত শংসাপত্র (মার্কশিট)",
+    "titleEducationCert": "শিক্ষাগত শংসাপত্র এবং মার্কশিট",
     "descEducationCert": "সর্বোচ্চ যোগ্যতার ডিগ্রি বা মার্কশিট।",
     "secPassportPhotos": "পাসপোর্ট আকারের ছবি",
     "descPassportPhotos": "সাম্প্রতিক ১টি পাসপোর্ট আকারের ছবি।",
@@ -1848,7 +1940,7 @@
     "badgeUploaded": "আপলোড হয়েছে",
     "uploadedSuccess": "ফাইল সফলভাবে আপলোড হয়েছে",
     "btnReplaceFile": "ফাইল পরিবর্তন করুন",
-    "secReferences": "পেশাদার রেফারেন্স (Professional References)",
+    "secReferences": "পেশাদার রেফারেন্স",
     "secReferencesDesc": "পূর্ববর্তী সংস্থার রিপোর্টিং ম্যানেজারদের যোগাযোগের বিবরণ।",
     "secReferenceItem": "রিপোর্টিং ম্যানেজার",
     "lblManagerName": "ম্যানেজারের নাম",
@@ -1872,9 +1964,9 @@
     "catReferences": "পেশাদার রেফারেন্স",
     "paneIdentityTitle": "সরকারি পরিচয় এবং ঠিকানা যাচাইকরণ",
     "paneIdentityDesc": "আপনার আধার, প্যান কার্ড এবং বাসস্থানের প্রমাণ আপলোড করুন। আমাদের স্বয়ংক্রিয় OCR আপনার সময় বাঁচাতে বিবরণ গ্রহণ করবে।",
-    "paneEmploymentTitle": "পূর্ববর্তী কর্মসংস্থানের রেকর্ড",
+    "paneEmploymentTitle": "পূর্ববর্তী কর্মসংস্থানের রেকর্ড (ঐচ্ছিক)",
     "paneEmploymentDesc": "পূর্ববর্তী নিয়োগকর্তার কাছ থেকে নিয়োগপত্র, অবমুক্তি পত্র এবং শেষ ৩ মাসের বেতন স্লিপ।",
-    "paneEducationTitle": "শিক্ষাগত শংসাপত্র এবং ছবি",
+    "paneEducationTitle": "শিক্ষা ও যোগ্যতা (ঐচ্ছিক)",
     "paneEducationDesc": "কর্মচারী রেকর্ডের জন্য শিক্ষাগত মার্কশিট এবং ৩টি পাসপোর্ট সাইজের ছবি।",
     "paneReferencesTitle": "পেশাদার রেফারেন্স",
     "paneReferencesDesc": "যাচাইকরণের জন্য পূর্ববর্তী সংস্থার রিপোর্টিং ম্যানেজারদের যোগাযোগের বিশদ প্রদান করুন।",
@@ -1890,7 +1982,7 @@
     "descPaySlip3": "তৃতীয় মাসের বেতন স্লিপ",
     "btnUpload": "আপলোড",
     "btnCamera": "ক্যামেরা",
-    "tagAutomatedOCR": "স্বয়ংক্রিয় ওসিআর (OCR)",
+    "tagAutomatedOCR": "স্বয়ংক্রিয় ওসিআর",
     "tagDirectUpload": "সরাসরি ফাইল আপলোড",
     "tagDirectPhoto": "সরাসরি ছবি আপলোড",
     "guideAcceptedDocs": "গ্রহণযোগ্য: <strong>JPG, PNG, PDF</strong>",
@@ -1963,7 +2055,30 @@
     "badgePhotoCount": "{done}/১ ছবি",
     "badgeAllPhotosStatus": "১ টির মধ্যে {done}টি আপলোড করা হয়েছে",
     "msgIdAndPhotoDone": "✓ প্রয়োজনীয় পরিচয় নথি এবং ছবি সম্পূর্ণ হয়েছে। আপনি প্রশ্নাবলীতে যেতে পারেন।",
-    "msgIdRequiredBeforeProceed": "এগিয়ে যাওয়ার আগে পরিচয় নথি আপলোড এবং নিশ্চিত করতে হবে।"
+    "msgIdRequiredBeforeProceed": "এগিয়ে যাওয়ার আগে পরিচয় নথি আপলোড এবং নিশ্চিত করতে হবে।",
+    "btnBackDocs": "ফিরে যান: নথি",
+    "placeholderAnswer": "আপনার উত্তর লিখুন বা বলুন...",
+    "certAdditionalSaved": "✓ অতিরিক্ত যোগ্যতা সংরক্ষিত হয়েছে",
+    "btnRemove": "মুছে ফেলুন",
+    "mismatchNameDetail": "আবেদনে প্রার্থীর নাম (\"{profName}\") {cardTitle}-এ নামের (\"{docName}\") থেকে আলাদা।",
+    "mismatchPinDetail": "নথি থেকে নিষ্কাশিত পিন কোড ({docZip}) নিবন্ধিত পিন কোড ({profZip}) থেকে আলাদা।",
+    "placeholderHolderName": "যেমন রাহুল শর্মা",
+    "placeholderAddress": "ফ্ল্যাট নং, ভবন, রাস্তার নাম",
+    "placeholderCity": "শহর / জেলা",
+    "placeholderState": "রাজ্য",
+    "placeholderPinCode": "৬-সংখ্যার পিন কোড",
+    "uploadedFileDefault": "আপলোড করা ফাইল",
+    "badgeAllPhotosInitial": "১ টির মধ্যে ০টি আপলোড করা হয়েছে",
+    "errNotPanCard": "ছবিটি আয়কর প্যান কার্ড বলে মনে হচ্ছে না।",
+    "errPanUnreadable": "প্যান কার্ড সনাক্ত হয়েছে, কিন্তু প্যান নম্বর পরিষ্কারভাবে পড়া যায়নি। অনুগ্রহ করে আবার ছবি তুলুন বা নিজে তথ্য দিন।",
+    "errNotAadhaarCard": "ছবিটি ভারত সরকারের আধার কার্ড বলে মনে হচ্ছে না।",
+    "errAadhaarUnreadable": "আধার কার্ড সনাক্ত হয়েছে, কিন্তু আধার নম্বর পড়া যায়নি। অনুগ্রহ করে আবার ছবি তুলুন বা নিজে তথ্য দিন।",
+    "errNotResidenceProof": "ছবিটি বৈধ আবাসিক প্রমাণ নথি বলে মনে হচ্ছে না (বিদ্যুৎ বিল, জল বিল, গ্যাস বিল, ভাড়া চুক্তি, ব্যাঙ্ক স্টেটমেন্ট, বা ঠিকানার নথি)।",
+    "errResidenceUnreadable": "আবাসিক প্রমাণ সনাক্ত হয়েছে, কিন্তু ঠিকানা এবং পিন কোড পরিষ্কারভাবে পড়া যায়নি। অনুগ্রহ করে আবার ছবি তুলুন বা নিজে তথ্য দিন।",
+    "errConfirmDocFields": "নথির তথ্য নিশ্চিত করা যায়নি।",
+    "cameraStreamFail": "ক্যামেরা স্ট্রিম পাওয়া যায়নি।",
+    "msgNetRequestFailed": "নেটওয়ার্ক অনুরোধ ব্যর্থ হয়েছে। অনুগ্রহ করে আপনার ইন্টারনেট সংযোগ পরীক্ষা করুন।",
+    "tagMasked": "[লুকানো]"
   }
 };
 
@@ -2142,6 +2257,15 @@
     if (msgStr.includes("Unsupported file format")) return t("invalidFileType");
     if (msgStr.includes("Please enter Aadhaar number")) return t("msgEnterAadhaar");
     if (msgStr.includes("Invalid PAN number format")) return t("msgEnterValidPAN");
+    if (msgStr.includes("Image does not appear to be an Income Tax PAN Card")) return t("errNotPanCard");
+    if (msgStr.includes("PAN card detected, but the PAN number could not be read clearly")) return t("errPanUnreadable");
+    if (msgStr.includes("Image does not appear to be a Government of India Aadhaar Card")) return t("errNotAadhaarCard");
+    if (msgStr.includes("Aadhaar card detected, but Aadhaar number could not be read")) return t("errAadhaarUnreadable");
+    if (msgStr.includes("Image does not appear to be a valid residence proof")) return t("errNotResidenceProof");
+    if (msgStr.includes("Residence proof detected, but address and PIN code could not be read")) return t("errResidenceUnreadable");
+    if (msgStr.includes("Could not confirm document fields")) return t("errConfirmDocFields");
+    if (msgStr.includes("Unable to obtain camera stream")) return t("cameraStreamFail");
+    if (msgStr.includes("Network request failed")) return t("msgNetRequestFailed");
 
     return msgStr;
   }
@@ -2337,7 +2461,7 @@
       if (!docState) return;
 
       if (docState.status === "Uploaded") {
-        renderUploadedFileBox(docType, docState.doc_id || "Uploaded File", docState.file_url);
+        renderUploadedFileBox(docType, docState.doc_id || t("uploadedFileDefault"), docState.file_url);
       } else if (docState.data && Object.keys(docState.data).length > 0) {
         renderExtractedResults(docType, docState.data);
       }
@@ -2379,11 +2503,12 @@
       }
     });
 
-    // 9b. Professional References
+    // 9b. Professional References & Extra Education Certs
     renderReferences();
+    renderExtraEducationCerts();
 
     checkDocumentCompletion();
-      initDragAndDrop();
+    initDragAndDrop();
     updateVoiceStatusNotice();
 
     // 10. Update active questionnaire elements if visible
@@ -2775,7 +2900,7 @@
           } else if (msg.extraction_status === "Uploaded") {
             docState.file_url = msg.file_url;
             try {
-              renderUploadedFileBox(docType, msg.doc_id || "Uploaded File", msg.file_url);
+              renderUploadedFileBox(docType, msg.doc_id || t("uploadedFileDefault"), msg.file_url);
             } catch (renderErr) {
               console.error("Error rendering uploaded file box:", renderErr);
             }
@@ -2878,15 +3003,15 @@
       const docName = String(data.name).trim();
       if (checkNameMismatch(rawProfName, docName)) {
         hasMismatch = true;
-        const cardTitle = docType === "PAN" ? "PAN Card" : "Aadhaar Card";
-        mismatchDetail = `Candidate name on application ("${escapeHtml(rawProfName)}") differs from name on ${cardTitle} ("${escapeHtml(docName)}").`;
+        const cardTitle = docType === "PAN" ? t("titlePAN") : t("titleAadhaar");
+        mismatchDetail = t("mismatchNameDetail", { profName: escapeHtml(rawProfName), docName: escapeHtml(docName), cardTitle: cardTitle });
       }
     } else if (docType.startsWith("ResidenceProof") && data.zip_code && profile.zip_code) {
       const docZip = String(data.zip_code).trim();
       const profZip = String(profile.zip_code).trim();
       if (profZip && profZip !== "100000" && docZip && docZip !== profZip) {
         hasMismatch = true;
-        mismatchDetail = `PIN code extracted from document (${escapeHtml(docZip)}) differs from registered PIN code (${escapeHtml(profZip)}).`;
+        mismatchDetail = t("mismatchPinDetail", { docZip: escapeHtml(docZip), profZip: escapeHtml(profZip) });
       }
     }
 
@@ -2923,7 +3048,7 @@
     let html = "";
     const meta = data.fields_meta || {};
     if (docType === "Aadhaar") {
-      html += createFieldItem("Aadhaar Number", data.aadhaar_masked || "[Masked]", meta.aadhaar_masked);
+      html += createFieldItem("Aadhaar Number", data.aadhaar_masked || t("tagMasked"), meta.aadhaar_masked);
       html += createFieldItem("Name on Card", data.name || t("tagNotDetected"), meta.name);
       html += createFieldItem("Date of Birth", data.dob || t("tagNotDetected"), meta.dob);
       const genderRaw = (data.gender || "").toLowerCase();
@@ -2978,11 +3103,20 @@
       "Aadhaar Number": t("fieldAadhaarNumber"),
       "Gender": t("fieldGender"),
       "Document Holder Name": t("fieldHolderName"),
+      "Document Holder / Candidate Name": t("fieldHolderName"),
       "Voter ID / EPIC No": t("fieldVoterId"),
+      "Voter ID": t("fieldVoterId"),
+      "EPIC No": t("fieldVoterId"),
       "Address Lines": t("fieldAddressLines"),
+      "Street Address": t("fieldAddress"),
+      "Address": t("fieldAddress"),
       "City / District": t("fieldCity"),
+      "City": t("fieldCity"),
+      "District": t("fieldCity"),
       "State": t("fieldState"),
-      "PIN Code": t("fieldPinCode")
+      "PIN Code": t("fieldPinCode"),
+      "Zip Code": t("fieldPinCode"),
+      "Pincode": t("fieldPinCode")
     };
     const translatedLabel = labelMap[label] || t(label, null, label);
     let rawStr = "";
@@ -3054,7 +3188,7 @@
       : "";
 
     if (errorEl && errorMsg) {
-      errorMsg.innerText = reason || t("msgDocBlurry");
+      errorMsg.innerText = reason ? extractErrorMessage({ message: reason }) : t("msgDocBlurry");
       const btnContainer = errorEl.querySelector("div[style*='display: flex']");
       if (btnContainer) {
         btnContainer.innerHTML = `
@@ -3336,10 +3470,10 @@
     // Enforce identity confirmed before allowing navigation to other categories
     if (cat !== "identity" && !isIdentityConfirmed()) {
       const missing = [];
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.PAN?.status)) missing.push("PAN Card");
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.Aadhaar?.status)) missing.push("Aadhaar Card");
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofCurrent?.status)) missing.push("Current Residence Proof");
-      if (!state.sameAsCurrentAddress && !["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofPermanent?.status)) missing.push("Permanent Residence Proof");
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.PAN?.status)) missing.push(t("titlePAN"));
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.Aadhaar?.status)) missing.push(t("titleAadhaar"));
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofCurrent?.status)) missing.push(t("titleResidenceProofCurrent"));
+      if (!state.sameAsCurrentAddress && !["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofPermanent?.status)) missing.push(t("titleResidenceProofPermanent"));
       showGlobalAlert(t("msgConfirmIdentityDocsFirstWithMissing", { missing: missing.join(", ") }), true);
       cat = "identity";
     }
@@ -3434,12 +3568,12 @@
             <span style="font-size: 1.2rem;">🎓</span>
             <div>
               <div style="font-weight: 700; font-size: 13px; color: #1E293B;">${escapeHtml(cert.name)}</div>
-              <div style="font-size: 11px; color: #16A34A; font-weight: 600;">✓ Additional Qualification Saved</div>
+              <div style="font-size: 11px; color: #16A34A; font-weight: 600;">${t("certAdditionalSaved")}</div>
             </div>
           </div>
           <div style="display: flex; gap: 8px;">
-            ${cert.file_url ? `<button type="button" class="btn-secondary btn-sm" onclick="previewDocumentFile('${cert.file_url}')">👁️ View</button>` : ''}
-            <button type="button" class="btn-link-sm" style="color: #DC2626;" onclick="removeExtraEducationCert(${idx})">Remove</button>
+            ${cert.file_url ? `<button type="button" class="btn-secondary btn-sm" onclick="previewDocumentFile('${cert.file_url}')">${t("btnViewFile")}</button>` : ''}
+            <button type="button" class="btn-link-sm" style="color: #DC2626;" onclick="removeExtraEducationCert(${idx})">${t("btnRemove")}</button>
           </div>
         </div>
       `;
@@ -3751,10 +3885,10 @@
       if (torchBtn) {
         if (state.torchOn) {
           torchBtn.classList.add("active");
-          torchBtn.innerText = "⚡ Torch On";
+          torchBtn.innerText = t("btnTorchOn");
         } else {
           torchBtn.classList.remove("active");
-          torchBtn.innerText = "⚡ Torch";
+          torchBtn.innerText = t("btnTorch");
         }
       }
     } catch (e) {
@@ -4224,24 +4358,24 @@
 
       html += `
         <div class="form-group">
-          <label class="form-label" for="editResHolder">${t("fieldHolderName") || "Document Holder / Candidate Name"}</label>
-          <input type="text" class="form-input" id="editResHolder" placeholder="e.g. Rahul Sharma" value="${escapeHtml(prefillHolder)}">
+          <label class="form-label" for="editResHolder">${t("fieldHolderName")}</label>
+          <input type="text" class="form-input" id="editResHolder" placeholder="${t("placeholderHolderName")}" value="${escapeHtml(prefillHolder)}">
         </div>
         <div class="form-group">
-          <label class="form-label" for="editResAddress">${t("fieldAddress") || "Street Address"} <span class="required-asterisk">*</span></label>
-          <input type="text" class="form-input" id="editResAddress" placeholder="Flat No., Building, Street Name" value="${escapeHtml(prefillAddr)}">
+          <label class="form-label" for="editResAddress">${t("fieldAddress")} <span class="required-asterisk">*</span></label>
+          <input type="text" class="form-input" id="editResAddress" placeholder="${t("placeholderAddress")}" value="${escapeHtml(prefillAddr)}">
         </div>
         <div class="form-group">
-          <label class="form-label" for="editResCity">${t("fieldCity") || "City / District"} <span class="required-asterisk">*</span></label>
-          <input type="text" class="form-input" id="editResCity" placeholder="City / District" value="${escapeHtml(prefillCity)}">
+          <label class="form-label" for="editResCity">${t("fieldCity")} <span class="required-asterisk">*</span></label>
+          <input type="text" class="form-input" id="editResCity" placeholder="${t("placeholderCity")}" value="${escapeHtml(prefillCity)}">
         </div>
         <div class="form-group">
-          <label class="form-label" for="editResState">${t("fieldState") || "State"} <span class="required-asterisk">*</span></label>
-          <input type="text" class="form-input" id="editResState" placeholder="State" value="${escapeHtml(prefillState)}">
+          <label class="form-label" for="editResState">${t("fieldState")} <span class="required-asterisk">*</span></label>
+          <input type="text" class="form-input" id="editResState" placeholder="${t("placeholderState")}" value="${escapeHtml(prefillState)}">
         </div>
         <div class="form-group">
-          <label class="form-label" for="editResZipCode">${t("fieldPinCode") || "PIN Code"} <span class="required-asterisk">*</span></label>
-          <input type="text" class="form-input" id="editResZipCode" placeholder="6-digit PIN code" maxlength="6" value="${escapeHtml(prefillZip)}">
+          <label class="form-label" for="editResZipCode">${t("fieldPinCode")} <span class="required-asterisk">*</span></label>
+          <input type="text" class="form-input" id="editResZipCode" placeholder="${t("placeholderPinCode")}" maxlength="6" value="${escapeHtml(prefillZip)}">
         </div>
       `;
     }
@@ -4376,10 +4510,10 @@
     if (!isIdentityConfirmed()) {
       switchDocCategory("identity");
       const missing = [];
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.PAN?.status)) missing.push("PAN Card");
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.Aadhaar?.status)) missing.push("Aadhaar Card");
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofCurrent?.status)) missing.push("Current Residence Proof");
-      if (!state.sameAsCurrentAddress && !["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofPermanent?.status)) missing.push("Permanent Residence Proof");
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.PAN?.status)) missing.push(t("titlePAN"));
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.Aadhaar?.status)) missing.push(t("titleAadhaar"));
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofCurrent?.status)) missing.push(t("titleResidenceProofCurrent"));
+      if (!state.sameAsCurrentAddress && !["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofPermanent?.status)) missing.push(t("titleResidenceProofPermanent"));
       showGlobalAlert(t("msgConfirmIdentityDocsFirstWithMissing", { missing: missing.join(", ") }), true);
       return;
     }
@@ -4451,7 +4585,7 @@
     if (btnPrev) {
       btnPrev.style.visibility = "visible";
       if (state.currentQuestionIndex === 0) {
-        btnPrev.innerHTML = `&larr; ${t("btnBackDocs", null, "Back: Documents")}`;
+        btnPrev.innerHTML = `&larr; ${t("btnBackDocs")}`;
         btnPrev.onclick = function() {
           showStage("stageDocuments");
           switchDocCategory("additional");
