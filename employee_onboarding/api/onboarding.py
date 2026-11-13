@@ -792,3 +792,21 @@ def update_website_context(context):
 			"title": "Employee Onboarding Portal",
 		}
 
+
+def sync_web_page():
+	"""Syncs www/onboarding.html into the Web Page document in DB for consistent rendering."""
+	import os
+	app_path = frappe.get_app_path("employee_onboarding")
+	html_path = os.path.join(app_path, "www", "onboarding.html")
+	if os.path.exists(html_path) and frappe.db.exists("Web Page", "onboarding"):
+		with open(html_path, "r", encoding="utf-8") as f:
+			html = f.read()
+		page = frappe.get_doc("Web Page", "onboarding")
+		page.published = 1
+		page.main_section_html = html
+		page.save(ignore_permissions=True)
+		frappe.db.commit()
+		return True
+	return False
+
+

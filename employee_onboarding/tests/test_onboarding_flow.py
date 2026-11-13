@@ -2,7 +2,10 @@
 # For license information, please see license.txt
 
 import json
+import os
+import random
 import secrets
+import uuid
 import numpy as np
 import frappe
 from frappe.tests import IntegrationTestCase
@@ -1698,7 +1701,9 @@ fAUMBAJ MAHARASHTRA 400086'''
 		from werkzeug.test import EnvironBuilder
 		from werkzeug.wrappers import Request
 		from frappe.website.path_resolver import PathResolver
+		from employee_onboarding.patches.v0_1.sync_onboarding_web_page import execute as sync_web_page
 
+		sync_web_page()
 		frappe.local.request = Request(EnvironBuilder(path="/onboarding", method="GET").get_environ())
 		self.assertTrue(frappe.db.exists("Web Page", "onboarding"), "Web Page 'onboarding' must exist in Desk")
 		page = frappe.get_doc("Web Page", "onboarding")
@@ -2607,6 +2612,170 @@ fAUMBAJ MAHARASHTRA 400086'''
 		self.assertIn("function createFieldItem(label, value, fieldMeta)", js_text)
 		self.assertIn("rawStr = String(value).trim();", js_text)
 
+	def test_sequential_document_flow_and_identity_confirmation(self):
+		"""
+		Verifies the strict sequential document flow:
+		1. Identity Documents (Pane 1) is the mandatory first step.
+		2. Progression to Employment or other categories is blocked until identity documents are confirmed.
+		3. Editing or retrying an identity document resets its confirmation status.
+		"""
+		app_path = frappe.get_app_path("employee_onboarding")
+		html_path = os.path.join(app_path, "www", "onboarding.html")
+		js_path = os.path.join(app_path, "public", "js", "onboarding_portal.js")
+
+		with open(html_path, "r", encoding="utf-8") as f:
+			html_text = f.read()
+		with open(js_path, "r", encoding="utf-8") as f:
+			js_text = f.read()
+
+		# 1. Pane 1 footer navigation uses goToEmployment()
+		self.assertIn('id="btnNextEmployment" onclick="goToEmployment()"', html_text)
+
+		# 2. JS defines isIdentityConfirmed and window.goToEmployment
+		self.assertIn("function isIdentityConfirmed()", js_text)
+		self.assertIn("window.goToEmployment = function ()", js_text)
+
+		# 3. switchDocCategory checks isIdentityConfirmed
+		self.assertIn('if (cat !== "identity" && !isIdentityConfirmed())', js_text)
+
+		# 4. openManualCorrection resets confirmation if previous status was 'User Confirmed'
+		self.assertIn('if (state.documents[docType].status === "User Confirmed")', js_text)
+		self.assertIn('state.documents[docType].status = "Extracted";', js_text)
+
+		# 5. retryDocument resets document status to pending
+		self.assertIn('state.documents[docType].status = "pending";', js_text)
+
+	def test_optional_employment_and_education_uploads(self):
+		"""
+		Verifies that employment and education documents are strictly optional:
+		1. Candidate can skip all employment documents and education certificates.
+		2. Application submission succeeds without these documents.
+		3. Frontend UI clearly indicates (Optional) status.
+		"""
+		app_path = frappe.get_app_path("employee_onboarding")
+		html_path = os.path.join(app_path, "www", "onboarding.html")
+		js_path = os.path.join(app_path, "public", "js", "onboarding_portal.js")
+
+		with open(html_path, "r", encoding="utf-8") as f:
+			html_text = f.read()
+		with open(js_path, "r", encoding="utf-8") as f:
+			js_text = f.read()
+
+		# UI indicators for optional categories
+		self.assertIn("Previous Employment Records (Optional)", html_text)
+		self.assertIn("Education &amp; Qualifications (Optional)", html_text)
+		self.assertIn("${empDone}/5 (Optional)", js_text)
+		self.assertIn("${eduDone} Uploaded (Optional)", js_text)
+
+		# Backend submission test with NO employment or education documents
+		phone = "98200" + str(random.randint(10000, 99999))
+		draft = frappe.get_doc({
+			"doctype": "employee_details",
+			"first_name": "Optional",
+			"last_name": "Tester",
+			"candidate_name": "Optional Tester",
+			"phone_no": phone,
+			"gender": "male",
+			"emp_detail_status": "Pending",
+			"selected_language": "en",
+			"same_as_current_address": 1,
+			"address": "404 Skips Road",
+			"city": "Mumbai",
+			"state": "Maharashtra",
+			"zip_code": 400001,
+		}).insert(ignore_permissions=True)
+
+		# Attach only confirmed Identity documents and 1 Photograph
+		draft.append("document", {
+			"type": "PAN",
+			"extraction_status": "User Confirmed",
+			"extracted_data": json.dumps({"pan_id": "ABCDE1234F", "name": "Optional Tester", "dob": "15/08/1990"}),
+			"doc_id": "ABCDE1234F"
+		})
+		draft.append("document", {
+			"type": "Aadhaar",
+			"extraction_status": "User Confirmed",
+			"extracted_data": json.dumps({"aadhaar_id": "555544443333", "aadhaar_masked": "XXXX-XXXX-3333", "name": "Optional Tester"}),
+			"doc_id": "555544443333"
+		})
+		draft.append("document", {
+			"type": "ResidenceProofCurrent",
+			"extraction_status": "User Confirmed",
+			"extracted_data": json.dumps({"address": "404 Skips Road", "city": "Mumbai", "state": "Maharashtra", "zip_code": "400001"}),
+			"doc_id": "ELEC-77889"
+		})
+		draft.append("document", {
+			"type": "PassportPhoto1",
+			"extraction_status": "Uploaded",
+			"doc": "photo1.jpg"
+		})
+		draft.save(ignore_permissions=True)
+
+		session_token = str(uuid.uuid4())
+		frappe.cache.set_value(f"onb_session:{session_token}", {
+			"phone": phone,
+			"draft_name": draft.name,
+			"language": "en"
+		}, expires_in_sec=1800)
+
+		class MockRequest:
+			headers = {"X-Onboarding-Token": session_token}
+		frappe.local.request = MockRequest()
+
+		payload = {
+			"full_name": "Optional Tester",
+			"pan_number": "ABCDE1234F",
+			"aadhaar_number": "555544443333",
+			"same_as_current_address": 1,
+			"address": "404 Skips Road",
+			"city": "Mumbai",
+			"state": "Maharashtra",
+			"zip_code": 400001,
+			"professional_references": []
+		}
+
+		res = submit_application(payload)
+		self.assertTrue(res.get("success"))
+		saved = frappe.get_doc("employee_details", draft.name)
+		self.assertEqual(saved.emp_detail_status, "Pending")
+		saved.delete(ignore_permissions=True)
+
+	def test_additional_details_requires_single_photo_and_no_references(self):
+		"""
+		Verifies the Additional Details updates:
+		1. Exactly 1 photograph slot exists and is required.
+		2. cardPassportPhoto2, cardPassportPhoto3, and cardReferences are removed from onboarding.html.
+		3. Continue to Questionnaire button is present on Pane 4.
+		4. Questionnaire stage is gated and cannot be accessed prematurely.
+		"""
+		app_path = frappe.get_app_path("employee_onboarding")
+		html_path = os.path.join(app_path, "www", "onboarding.html")
+		js_path = os.path.join(app_path, "public", "js", "onboarding_portal.js")
+
+		with open(html_path, "r", encoding="utf-8") as f:
+			html_text = f.read()
+		with open(js_path, "r", encoding="utf-8") as f:
+			js_text = f.read()
+
+		# 1. Photograph 1 exists
+		self.assertIn('id="cardPassportPhoto1"', html_text)
+		self.assertIn('id="fileInputPassportPhoto1"', html_text)
+
+		# 2. Extra photographs and references are removed from HTML
+		self.assertNotIn('id="cardPassportPhoto2"', html_text)
+		self.assertNotIn('id="cardPassportPhoto3"', html_text)
+		self.assertNotIn('id="cardReferences"', html_text)
+
+		# 3. Continue to Questionnaire button on Pane 4
+		self.assertIn('id="btnContinueToQuestions" onclick="proceedToQuestions()"', html_text)
+
+		# 4. Questionnaire stage check in showStage()
+		self.assertIn('if (stageId === "stageQuestionnaire" || stageId === "stageReview")', js_text)
+		self.assertIn('if (!isIdentityConfirmed() || state.documents.PassportPhoto1?.status !== "Uploaded")', js_text)
+
+		# 5. Review screen shows Employee Photograph and does not render references section
+		self.assertIn('t("titlePassportPhoto1", null, "Employee Photograph")', js_text)
+		self.assertNotIn('${t("secReferences")}', js_text)
 
 
 def run_all_tests():

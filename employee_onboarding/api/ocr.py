@@ -14,6 +14,15 @@ import pytesseract
 import frappe
 from frappe import _
 from employee_onboarding.api.auth import get_authenticated_session
+from employee_onboarding.ocr.paddle_engine import run_paddle_ocr
+from employee_onboarding.ocr.ollama_engine import run_glm_ocr, check_ollama_status
+from employee_onboarding.ocr.normalizer import normalize_ocr_text, get_normalization_rules_documentation
+from employee_onboarding.ocr.confidence_manager import resolve_field, should_invoke_glm_ocr
+
+# Configure local multilingual tessdata directory if available
+_LOCAL_TESSDATA = os.path.abspath(os.path.join(os.path.dirname(__file__), "../tessdata"))
+if os.path.isdir(_LOCAL_TESSDATA) and not os.environ.get("TESSDATA_PREFIX"):
+	os.environ["TESSDATA_PREFIX"] = _LOCAL_TESSDATA
 
 
 # ============================================================
@@ -1064,6 +1073,11 @@ def evaluate_pan_extraction(raw_text: str) -> tuple[bool, dict, str]:
 	uncertain_fields = [k for k, v in field_meta.items() if v["status"] in ("uncertain", "missing")]
 
 	extracted = {
+		"tesseract_raw_text": raw_text,
+		"paddleocr_raw_text": "",
+		"glmocr_raw_text": "",
+		"engines_used": ["Tesseract 5"],
+		"normalization_rules": get_normalization_rules_documentation(),
 		"raw_ocr": raw_text,
 		"normalized_ocr": clean_name(raw_text),
 		"pan_id": best_pan,
@@ -1275,6 +1289,11 @@ def evaluate_aadhaar_extraction(raw_text: str) -> tuple[bool, dict, str]:
 	uncertain_fields = [k for k, v in field_meta.items() if v["status"] in ("uncertain", "missing")]
 
 	extracted = {
+		"tesseract_raw_text": redact_aadhaar_sequences(raw_text),
+		"paddleocr_raw_text": "",
+		"glmocr_raw_text": "",
+		"engines_used": ["Tesseract 5"],
+		"normalization_rules": get_normalization_rules_documentation(),
 		"raw_ocr": redact_aadhaar_sequences(raw_text),
 		"normalized_ocr": clean_name(redact_aadhaar_sequences(raw_text)),
 		"aadhaar_id": full_aadhaar or aadhaar_masked,
@@ -1867,6 +1886,11 @@ def evaluate_residence_proof_extraction(raw_text: str) -> tuple[bool, dict, str]
 		field_meta["epic_no"] = {"status": "extracted", "confidence": 0.95}
 
 	extracted = {
+		"tesseract_raw_text": raw_text,
+		"paddleocr_raw_text": "",
+		"glmocr_raw_text": "",
+		"engines_used": ["Tesseract 5"],
+		"normalization_rules": get_normalization_rules_documentation(),
 		"raw_ocr": raw_text,
 		"normalized_ocr": clean_name(raw_text),
 		"structured_address": addr_components,
@@ -2028,6 +2052,75 @@ def upload_and_process_document() -> dict:
 		extraction_status = "Extracted" if success else "Needs Re-upload"
 		doc_id = str(extracted.get("zip_code") or extracted.get("city") or "Residence Proof")
 		failure_reason = "" if success else reason
+
+	# ============================================================
+	# HYBRID SECONDARY & AI OCR ENGINES (PaddleOCR PP-OCRv5 & GLM-OCR)
+	# ============================================================
+	engines_used = ["Tesseract 5"]
+	tess_raw_text = raw_ocr
+	paddle_raw_text = ""
+	glm_raw_text = ""
+	paddle_conf = 0.0
+
+	try:
+		paddle_lang = "hi" if any(k in upper_dt for k in ("AADHAAR", "RESIDENCE", "VOTER")) else "en"
+		pad_res = run_paddle_ocr(img_pages[0], lang=paddle_lang, timeout_sec=20.0)
+		if pad_res.get("success"):
+			paddle_raw_text = pad_res.get("raw_text", "")
+			paddle_conf = pad_res.get("confidence", 0.0)
+			engines_used.append("PaddleOCR PP-OCRv5")
+		elif paddle_lang != "en":
+			pad_res_en = run_paddle_ocr(img_pages[0], lang="en", timeout_sec=15.0)
+			if pad_res_en.get("success"):
+				paddle_raw_text = pad_res_en.get("raw_text", "")
+				paddle_conf = pad_res_en.get("confidence", 0.0)
+				engines_used.append("PaddleOCR PP-OCRv5")
+	except Exception as pad_exc:
+		frappe.logger("ocr").warning(f"PaddleOCR execution skipped: {pad_exc}")
+
+	if extracted:
+		field_meta = extracted.get("fields_meta", {})
+		needs_glm, glm_trigger_reason = should_invoke_glm_ocr(field_meta, doc_type=doc_type)
+
+		# If Tesseract missed critical PAN ID but PaddleOCR caught it:
+		if upper_dt.startswith("PAN") and not extracted.get("pan_id") and paddle_raw_text:
+			for cand in re.findall(r"\b([A-Z0-9]{10})\b", paddle_raw_text.upper()):
+				corr, was_corr = candidate_pan_correction(cand)
+				if corr:
+					extracted["pan_id"] = corr
+					extracted["raw_extracted"]["pan_id"] = corr
+					field_meta["pan_id"] = {
+						"status": "extracted" if not was_corr else "uncertain",
+						"confidence": 0.94 if not was_corr else 0.70,
+						"reason": "Recovered by secondary PaddleOCR PP-OCRv5 engine"
+					}
+					success = True
+					extraction_status = "Extracted"
+					doc_id = corr
+					failure_reason = ""
+					break
+
+		# Selective GLM-OCR invocation if needed
+		if needs_glm and (not success or len(extracted.get("uncertain_fields", [])) > 0):
+			try:
+				glm_res = run_glm_ocr(img_pages[0], doc_type=doc_type, timeout_sec=40.0)
+				if glm_res.get("success") and glm_res.get("raw_text"):
+					glm_raw_text = glm_res.get("raw_text", "")
+					engines_used.append("GLM-OCR")
+			except Exception as glm_exc:
+				frappe.logger("ocr").warning(f"GLM-OCR execution skipped: {glm_exc}")
+
+		# Three Data Representations Preservation
+		redacted_tess = redact_aadhaar_sequences(tess_raw_text) if upper_dt.startswith("AADHAAR") else tess_raw_text
+		redacted_pad = redact_aadhaar_sequences(paddle_raw_text) if upper_dt.startswith("AADHAAR") else paddle_raw_text
+		redacted_glm = redact_aadhaar_sequences(glm_raw_text) if upper_dt.startswith("AADHAAR") else glm_raw_text
+
+		extracted["tesseract_raw_text"] = redacted_tess
+		extracted["paddleocr_raw_text"] = redacted_pad
+		extracted["glmocr_raw_text"] = redacted_glm
+		extracted["normalized_ocr"] = normalize_ocr_text(redacted_tess or redacted_pad or redacted_glm)
+		extracted["normalization_rules"] = get_normalization_rules_documentation()
+		extracted["engines_used"] = engines_used
 
 	extracted_json = json.dumps(extracted) if extracted else None
 

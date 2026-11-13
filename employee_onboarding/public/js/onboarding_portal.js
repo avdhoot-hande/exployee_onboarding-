@@ -33,6 +33,37 @@
     return (docType && state.documents[docType]) ? state.documents[docType] : { status: "pending", data: {}, failureReason: null, retryCount: 0 };
   }
 
+  function isIdentityConfirmed() {
+    if (!state.documents) return false;
+    const panStatus = state.documents.PAN?.status;
+    const aadhaarStatus = state.documents.Aadhaar?.status;
+    const resCurrentStatus = state.documents.ResidenceProofCurrent?.status;
+    const resPermStatus = state.documents.ResidenceProofPermanent?.status;
+
+    const panOk = ["User Confirmed", "Manually Entered"].includes(panStatus);
+    const aadhaarOk = ["User Confirmed", "Manually Entered"].includes(aadhaarStatus);
+    const resCurrentOk = ["User Confirmed", "Manually Entered"].includes(resCurrentStatus);
+    const resPermOk = state.sameAsCurrentAddress || ["User Confirmed", "Manually Entered"].includes(resPermStatus);
+
+    return panOk && aadhaarOk && resCurrentOk && resPermOk;
+  }
+  window.isIdentityConfirmed = isIdentityConfirmed;
+
+  window.goToEmployment = function () {
+    hideGlobalAlert();
+    if (!isIdentityConfirmed()) {
+      const missing = [];
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.PAN?.status)) missing.push("PAN Card");
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.Aadhaar?.status)) missing.push("Aadhaar Card");
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofCurrent?.status)) missing.push("Current Residence Proof");
+      if (!state.sameAsCurrentAddress && !["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofPermanent?.status)) missing.push("Permanent Residence Proof");
+      showGlobalAlert(`Please upload and confirm all required identity documents before proceeding: ${missing.join(", ")}.`, true);
+      switchDocCategory("identity");
+      return;
+    }
+    switchDocCategory("employment");
+  };
+
   function getDocumentTitle(docType) {
     if (!docType) return t("cameraModalTitle") || "Document";
     const clean = String(docType).trim();
@@ -49,9 +80,7 @@
     if (clean === "PaySlip2") return "Pay Slip 2";
     if (clean === "PaySlip3") return "Pay Slip 3";
     if (clean === "EducationCert") return t("titleEducationCert") || "Education Certificate";
-    if (clean === "PassportPhoto1") return "Passport Photo 1";
-    if (clean === "PassportPhoto2") return "Passport Photo 2";
-    if (clean === "PassportPhoto3") return "Passport Photo 3";
+    if (clean === "PassportPhoto1" || clean.startsWith("PassportPhoto")) return t("titlePassportPhoto1", null, "Employee Photograph");
     return clean.replace(/([A-Z])/g, " $1").trim();
   }
 
@@ -371,9 +400,9 @@
     "secEducationPhotosDesc": "Educational mark sheets and 3 passport-size photographs.",
     "titleEducationCert": "Educational Certificates (Mark sheets)",
     "descEducationCert": "Highest qualification degree certificate, diploma, or mark sheets.",
-    "secPassportPhotos": "Three Passport-size Photographs",
-    "descPassportPhotos": "Three recent front-facing passport-size photographs.",
-    "titlePassportPhoto1": "Photograph 1",
+    "secPassportPhotos": "Passport-size Photograph",
+    "descPassportPhotos": "One recent front-facing passport-size photograph with light background.",
+    "titlePassportPhoto1": "Employee Photograph",
     "titlePassportPhoto2": "Photograph 2",
     "titlePassportPhoto3": "Photograph 3",
     "badgeUploaded": "Uploaded",
@@ -657,9 +686,9 @@
     "secEducationPhotosDesc": "शैक्षणिक गुणपत्रिका आणि ३ पासपोर्ट आकाराची छायाचित्रे.",
     "titleEducationCert": "शैक्षणिक प्रमाणपत्रे (गुणपत्रिका)",
     "descEducationCert": "उच्चतम पदवी प्रमाणपत्र, डिप्लोमा किंवा गुणपत्रिका.",
-    "secPassportPhotos": "३ पासपोर्ट आकाराची छायाचित्रे",
-    "descPassportPhotos": "अलीकडील ३ पासपोर्ट आकाराची छायाचित्रे.",
-    "titlePassportPhoto1": "छायाचित्र १",
+    "secPassportPhotos": "पासपोर्ट आकाराचे छायाचित्र",
+    "descPassportPhotos": "अलीकडील १ पासपोर्ट आकाराचे छायाचित्र.",
+    "titlePassportPhoto1": "कर्मचाऱ्याचे छायाचित्र",
     "titlePassportPhoto2": "छायाचित्र २",
     "titlePassportPhoto3": "छायाचित्र ३",
     "badgeUploaded": "अपलोड झाले",
@@ -943,9 +972,9 @@
     "secEducationPhotosDesc": "शैक्षणिक अंक पत्र और 3 पासपोर्ट आकार की तस्वीरें।",
     "titleEducationCert": "शैक्षणिक प्रमाण पत्र (अंक पत्र)",
     "descEducationCert": "उच्चतम योग्यता डिग्री, डिप्लोमा या अंक तालिका।",
-    "secPassportPhotos": "तीन पासपोर्ट आकार की तस्वीरें",
-    "descPassportPhotos": "हाल ही की तीन पासपोर्ट आकार की तस्वीरें।",
-    "titlePassportPhoto1": "तस्वीर 1",
+    "secPassportPhotos": "पासपोर्ट आकार की तस्वीर",
+    "descPassportPhotos": "हाल ही की एक पासपोर्ट आकार की तस्वीर।",
+    "titlePassportPhoto1": "कर्मचारी की तस्वीर",
     "titlePassportPhoto2": "तस्वीर 2",
     "titlePassportPhoto3": "तस्वीर 3",
     "badgeUploaded": "अपलोड किया गया",
@@ -1229,9 +1258,9 @@
     "secEducationPhotosDesc": "શૈક્ષણિક માર્કશીટ્સ અને ૩ પાસપોર્ટ સાઇઝના ફોટા.",
     "titleEducationCert": "શૈક્ષણિક પ્રમાણપત્રો (માર્કશીટ)",
     "descEducationCert": "સૌથી ઊંચી લાયકાતની ડિગ્રી અથવા માર્કશીટ.",
-    "secPassportPhotos": "ત્રણ પાસપોર્ટ સાઇઝના ફોટોગ્રાફ્સ",
-    "descPassportPhotos": "તાજેતરના ૩ પાસપોર્ટ સાઇઝના ફોટા.",
-    "titlePassportPhoto1": "ફોટો ૧",
+    "secPassportPhotos": "પાસપોર્ટ સાઇઝનો ફોટો",
+    "descPassportPhotos": "તાજેતરનો ૧ પાસપોર્ટ સાઇઝનો ફોટો.",
+    "titlePassportPhoto1": "કર્મચારીનો ફોટો",
     "titlePassportPhoto2": "ફોટો ૨",
     "titlePassportPhoto3": "ફોટો ૩",
     "badgeUploaded": "અપલોડ થયું",
@@ -1515,9 +1544,9 @@
     "secEducationPhotosDesc": "শিক্ষাগত মার্কশিট এবং ৩টি পাসপোর্ট সাইজের ছবি।",
     "titleEducationCert": "শিক্ষাগত শংসাপত্র (মার্কশিট)",
     "descEducationCert": "সর্বোচ্চ যোগ্যতার ডিগ্রি বা মার্কশিট।",
-    "secPassportPhotos": "তিনটি পাসপোর্ট সাইজের ছবি",
-    "descPassportPhotos": "সাম্প্রতিক ৩টি পাসপোর্ট আকারের ছবি।",
-    "titlePassportPhoto1": "ছবি ১",
+    "secPassportPhotos": "পাসপোর্ট আকারের ছবি",
+    "descPassportPhotos": "সাম্প্রতিক ১টি পাসপোর্ট আকারের ছবি।",
+    "titlePassportPhoto1": "কর্মচারীর ছবি",
     "titlePassportPhoto2": "ছবি ২",
     "titlePassportPhoto3": "ছবি ৩",
     "badgeUploaded": "আপলোড হয়েছে",
@@ -1793,6 +1822,22 @@
   };
 
   function showStage(stageId) {
+    // Prevent premature navigation to questionnaire or review before required documents are completed
+    if (stageId === "stageQuestionnaire" || stageId === "stageReview") {
+      if (!isIdentityConfirmed() || state.documents.PassportPhoto1?.status !== "Uploaded") {
+        stageId = "stageDocuments";
+        setTimeout(() => {
+          if (!isIdentityConfirmed()) {
+            switchDocCategory("identity");
+            showGlobalAlert("Please upload and confirm all required identity documents before proceeding.", true);
+          } else {
+            switchDocCategory("additional");
+            showGlobalAlert("Please upload your photograph before proceeding to the questionnaire.", true);
+          }
+        }, 50);
+      }
+    }
+
     state.currentStageId = stageId;
     sessionStorage.setItem("onb_stage", stageId);
     document.querySelectorAll(".stage-card").forEach(el => el.classList.remove("active"));
@@ -2794,35 +2839,35 @@
     const idDone = (panOk ? 1 : 0) + (aadhaarOk ? 1 : 0) + (resCurrentOk ? 1 : 0) + (!state.sameAsCurrentAddress && resPermOk ? 1 : 0);
     const idOk = idDone === idTotal;
 
-    // 2. Employment Category (5 docs: Appointment, Relieving, 3 Payslips)
+    // 2. Employment Category (Optional)
     const empDocs = ["AppointmentLetter", "RelievingLetter", "PaySlip1", "PaySlip2", "PaySlip3"];
     const empDone = empDocs.filter(d => state.documents[d]?.status === "Uploaded").length;
-    const empOk = empDone === 5;
 
-    // 3. Education Category (1+ certificates)
+    // 3. Education Category (Optional)
     const extraCertsCount = (state.extraEducationCerts || []).length;
     const baseEduDone = state.documents.EducationCert?.status === "Uploaded" ? 1 : 0;
     const eduDone = baseEduDone + extraCertsCount;
-    const eduOk = eduDone >= 1;
 
-    // 4. Additional Details Category (3 Photos + References)
-    const photoDocs = ["PassportPhoto1", "PassportPhoto2", "PassportPhoto3"];
-    const photoDone = photoDocs.filter(d => state.documents[d]?.status === "Uploaded").length;
-    const photoOk = photoDone === 3;
-    const refOk = !!(state.references && state.references.length >= 1);
+    // 4. Additional Details Category (1 Photograph required, No references required)
+    const photoDone = state.documents.PassportPhoto1?.status === "Uploaded" ? 1 : 0;
+    const photoOk = photoDone === 1;
 
-    const allComplete = idOk && empOk && eduOk && photoOk && refOk;
+    // Mandatory documents: Confirmed Identity + 1 Photograph
+    const mandatoryComplete = idOk && photoOk;
 
     const btn = $("btnContinueToQuestions");
     const hint = $("docCompletionHint");
 
-    if (btn) btn.disabled = !allComplete;
+    if (btn) btn.disabled = !mandatoryComplete;
     if (hint) {
-      if (allComplete) {
-        hint.innerText = "✓ All required document steps completed. You can proceed to the questionnaire.";
+      if (mandatoryComplete) {
+        hint.innerText = "✓ Required identity documents and photograph completed. You can proceed to the questionnaire.";
         hint.style.color = "var(--status-success)";
+      } else if (!idOk) {
+        hint.innerText = "Identity documents must be uploaded and confirmed before proceeding.";
+        hint.style.color = "var(--text-secondary)";
       } else {
-        hint.innerText = "All required documents across all categories must be uploaded and confirmed before proceeding.";
+        hint.innerText = "Please upload your photograph before proceeding to the questionnaire.";
         hint.style.color = "var(--text-secondary)";
       }
     }
@@ -2835,43 +2880,44 @@
       else bIdentity.classList.remove("badge-done");
     }
 
-    // 2. Employment Category Badge
+    // 2. Employment Category Badge (Optional)
     const bEmp = $("catBadgeEmployment");
     if (bEmp) {
-      bEmp.innerText = `${empDone}/5`;
-      if (empDone === 5) bEmp.classList.add("badge-done");
+      bEmp.innerText = `${empDone}/5 (Optional)`;
+      if (empDone > 0) bEmp.classList.add("badge-done");
       else bEmp.classList.remove("badge-done");
     }
 
-    // 3. Education Category Badge
+    // 3. Education Category Badge (Optional)
     const bEdu = $("catBadgeEducation");
     if (bEdu) {
-      bEdu.innerText = `${eduDone}/1`;
-      if (eduDone >= 1) bEdu.classList.add("badge-done");
+      bEdu.innerText = `${eduDone} Uploaded (Optional)`;
+      if (eduDone > 0) bEdu.classList.add("badge-done");
       else bEdu.classList.remove("badge-done");
     }
 
-    // 4. Additional Details Category Badge
+    // 4. Additional Details Category Badge (1 Photo)
     const bAdd = $("catBadgeAdditional");
     if (bAdd) {
-      bAdd.innerText = `${photoDone}/3 Photos`;
-      if (photoDone === 3) bAdd.classList.add("badge-done");
+      bAdd.innerText = `${photoDone}/1 Photo`;
+      if (photoDone === 1) bAdd.classList.add("badge-done");
       else bAdd.classList.remove("badge-done");
     }
     const bAllPhotos = $("badgeAllPhotos");
     if (bAllPhotos) {
-      bAllPhotos.innerText = `${photoDone} of 3 Uploaded`;
-      bAllPhotos.className = photoDone === 3 ? "status-badge badge-confirmed" : "status-badge badge-pending";
+      bAllPhotos.innerText = `${photoDone} of 1 Uploaded`;
+      bAllPhotos.className = photoDone === 1 ? "status-badge badge-confirmed" : "status-badge badge-pending";
     }
 
-    // Overall Progress Calculation
-    const totalRequired = idTotal + 5 + 1 + 3;
-    const totalDone = idDone + empDone + (eduDone >= 1 ? 1 : 0) + photoDone;
-    const pct = Math.min(100, Math.round((totalDone / totalRequired) * 100));
+    // Overall Progress Calculation (based on mandatory: idTotal + 1 photo)
+    const totalMandatory = idTotal + 1;
+    const mandatoryDone = idDone + photoDone;
+    const totalUploaded = idDone + empDone + eduDone + photoDone;
+    const pct = Math.min(100, Math.round((mandatoryDone / totalMandatory) * 100));
 
     const countText = $("overallDocsCountText");
     if (countText) {
-      countText.innerText = `${totalDone} of ${totalRequired} documents uploaded`;
+      countText.innerText = `${totalUploaded} documents uploaded (${mandatoryDone}/${totalMandatory} required completed)`;
     }
 
     const fillBar = $("overallDocsProgressFill");
@@ -2883,7 +2929,7 @@
 
     const pillBadge = $("overallDocsBadge");
     if (pillBadge) {
-      pillBadge.innerText = pct === 100 ? "All Documents Uploaded ✓" : `${pct}% Completed`;
+      pillBadge.innerText = pct === 100 ? "Required Documents Ready ✓" : `${pct}% Completed`;
       if (pct === 100) pillBadge.classList.add("all-done");
       else pillBadge.classList.remove("all-done");
     }
@@ -2893,6 +2939,17 @@
     if (cat === "references") cat = "additional";
     const categories = ["identity", "employment", "education", "additional"];
     if (!categories.includes(cat)) cat = "identity";
+
+    // Enforce identity confirmed before allowing navigation to other categories
+    if (cat !== "identity" && !isIdentityConfirmed()) {
+      const missing = [];
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.PAN?.status)) missing.push("PAN Card");
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.Aadhaar?.status)) missing.push("Aadhaar Card");
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofCurrent?.status)) missing.push("Current Residence Proof");
+      if (!state.sameAsCurrentAddress && !["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofPermanent?.status)) missing.push("Permanent Residence Proof");
+      showGlobalAlert(`Please upload and confirm all required identity documents before proceeding: ${missing.join(", ")}.`, true);
+      cat = "identity";
+    }
 
     categories.forEach(c => {
       const tabName = "tab" + c.charAt(0).toUpperCase() + c.slice(1);
@@ -3667,6 +3724,18 @@
     const title = $("manualModalTitle");
     const container = $("manualFormFields");
     ensureDocState(docType);
+
+    // If candidate edits details of a previously confirmed document, reset confirmation
+    if (state.documents[docType].status === "User Confirmed") {
+      state.documents[docType].status = "Extracted";
+      const badge = $("badge" + docType);
+      if (badge) {
+        badge.innerText = t("badgeExtracted");
+        badge.className = "status-badge badge-extracted";
+      }
+      checkDocumentCompletion();
+    }
+
     const existing = state.documents[docType]?.data || {};
 
     let localizedDocType = getDocumentTitle(docType);
@@ -3877,51 +3946,28 @@
   window.proceedToQuestions = async function () {
     hideGlobalAlert();
 
-    // 1. Strict Stage 3 Validation across all categories
-    const aadhaarOk = ["User Confirmed", "Manually Entered"].includes(state.documents.Aadhaar?.status);
-    const panOk = ["User Confirmed", "Manually Entered"].includes(state.documents.PAN?.status);
-    const resCurrentOk = ["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofCurrent?.status);
-    const resPermOk = state.sameAsCurrentAddress || ["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofPermanent?.status);
-
-    if (!panOk || !aadhaarOk || !resCurrentOk || !resPermOk) {
+    // 1. Strict Identity Validation (Mandatory Step 1)
+    if (!isIdentityConfirmed()) {
       switchDocCategory("identity");
       const missing = [];
-      if (!panOk) missing.push("PAN Card");
-      if (!aadhaarOk) missing.push("Aadhaar Card");
-      if (!resCurrentOk) missing.push("Current Residence Proof");
-      if (!resPermOk) missing.push("Permanent Residence Proof");
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.PAN?.status)) missing.push("PAN Card");
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.Aadhaar?.status)) missing.push("Aadhaar Card");
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofCurrent?.status)) missing.push("Current Residence Proof");
+      if (!state.sameAsCurrentAddress && !["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofPermanent?.status)) missing.push("Permanent Residence Proof");
       showGlobalAlert(`Please verify all required identity documents before proceeding: ${missing.join(", ")}.`, true);
       return;
     }
 
-    const empDocs = ["AppointmentLetter", "RelievingLetter", "PaySlip1", "PaySlip2", "PaySlip3"];
-    const missingEmp = empDocs.filter(d => state.documents[d]?.status !== "Uploaded");
-    if (missingEmp.length > 0) {
-      switchDocCategory("employment");
-      showGlobalAlert(`Please upload all previous employment documents (Appointment Letter, Relieving Letter, 3 Pay Slips) before proceeding.`, true);
-      return;
-    }
-
-    const eduDone = (state.documents.EducationCert?.status === "Uploaded" ? 1 : 0) + (state.extraEducationCerts || []).length;
-    if (eduDone < 1) {
-      switchDocCategory("education");
-      showGlobalAlert(`Please upload your educational degree certificate or mark sheet before proceeding.`, true);
-      return;
-    }
-
-    const photoDocs = ["PassportPhoto1", "PassportPhoto2", "PassportPhoto3"];
-    const missingPhotos = photoDocs.filter(d => state.documents[d]?.status !== "Uploaded");
-    if (missingPhotos.length > 0) {
+    // 2. Photo Validation (1 Photograph required)
+    if (state.documents.PassportPhoto1?.status !== "Uploaded") {
       switchDocCategory("additional");
-      showGlobalAlert(`Please upload all 3 required passport-size photographs before proceeding.`, true);
+      showGlobalAlert(`Please upload your passport-size photograph before proceeding.`, true);
       return;
     }
 
-    if (!state.references || state.references.length < 1) {
-      switchDocCategory("additional");
-      showGlobalAlert(`Please provide at least one professional reference contact before proceeding.`, true);
-      return;
-    }
+    // Employment documents are optional - no blocking
+    // Education documents are optional - no blocking
+    // References are removed - no blocking
 
     try {
       const res = await apiFetch(`/api/method/employee_onboarding.api.onboarding.get_questions?language=${state.language}`, {
@@ -4577,44 +4623,14 @@
       html += `
         <div class="review-section-card">
           <div class="review-section-header">
-            <h3>${t("secPreviousEmployment")} &amp; ${t("secEducationAndPhotos")}</h3>
+            <h3>${t("secPreviousEmployment", null, "Employment Documents")} &amp; ${t("secEducationAndPhotos", null, "Education & Photograph")}</h3>
           </div>
           <div class="review-grid">
             <div class="review-row"><span class="review-lbl">${t("titleAppointmentLetter")}:</span><strong>${escapeHtml(state.documents.AppointmentLetter?.status === "Uploaded" ? t("badgeUploaded") : t("badgeNotUploaded"))}</strong></div>
             <div class="review-row"><span class="review-lbl">${t("titleRelievingLetter")}:</span><strong>${escapeHtml(state.documents.RelievingLetter?.status === "Uploaded" ? t("badgeUploaded") : t("badgeNotUploaded"))}</strong></div>
             <div class="review-row"><span class="review-lbl">${t("secPaySlips")}:</span><strong>${[state.documents.PaySlip1?.status, state.documents.PaySlip2?.status, state.documents.PaySlip3?.status].filter(s => s === "Uploaded").length} / 3 ${t("badgeUploaded")}</strong></div>
             <div class="review-row"><span class="review-lbl">${t("titleEducationCert")}:</span><strong>${escapeHtml(state.documents.EducationCert?.status === "Uploaded" ? t("badgeUploaded") : t("badgeNotUploaded"))}</strong></div>
-            <div class="review-row"><span class="review-lbl">${t("secPassportPhotos")}:</span><strong>${[state.documents.PassportPhoto1?.status, state.documents.PassportPhoto2?.status, state.documents.PassportPhoto3?.status].filter(s => s === "Uploaded").length} / 3 ${t("badgeUploaded")}</strong></div>
-          </div>
-        </div>
-      `;
-
-      // Section 6: Professional References
-      const refList = (state.references && state.references.length > 0) ? state.references : (ctx.professional_references || []);
-      html += `
-        <div class="review-section-card">
-          <div class="review-section-header">
-            <h3>${t("secReferences")}</h3>
-          </div>
-          <div class="review-grid">
-      `;
-      if (refList.length === 0) {
-        html += `<div class="review-row"><span class="review-lbl">${t("secReferences")}:</span><span style="color: #64748b;">${t("noReferencesYet")}</span></div>`;
-      } else {
-        refList.forEach((r, i) => {
-          const rName = r.reference_name || r.name || "Reference";
-          const rComp = r.company ? ` (${r.company})` : "";
-          const rRole = r.designation ? ` - ${r.designation}` : "";
-          const rContact = [r.contact_number || r.phone, r.email].filter(Boolean).join(" | ");
-          html += `
-            <div class="review-row" style="flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px 0; border-bottom: 1px dashed #e2e8f0;">
-              <div><strong>#${i + 1} ${escapeHtml(rName)}${escapeHtml(rComp)}${escapeHtml(rRole)}</strong></div>
-              <div style="font-size: 13px; color: #64748b;">${escapeHtml(rContact)}</div>
-            </div>
-          `;
-        });
-      }
-      html += `
+            <div class="review-row"><span class="review-lbl">${t("titlePassportPhoto1", null, "Employee Photograph")}:</span><strong>${escapeHtml(state.documents.PassportPhoto1?.status === "Uploaded" ? t("badgeUploaded") : t("badgeNotUploaded"))}</strong></div>
           </div>
         </div>
       `;

@@ -294,7 +294,7 @@
             <span class="cat-tab-icon" aria-hidden="true">📎</span>
             <span class="cat-tab-title">Additional Details</span>
           </div>
-          <span class="cat-badge" id="catBadgeAdditional">0/3</span>
+          <span class="cat-badge" id="catBadgeAdditional">0/1 Photo</span>
         </button>
       </nav>
 
@@ -630,23 +630,23 @@
 
         <!-- Pane 1 Navigation -->
         <div class="pane-footer-nav" style="justify-content: flex-end;">
-          <button type="button" class="btn-primary" onclick="switchDocCategory('employment')">
+          <button type="button" class="btn-primary" id="btnNextEmployment" onclick="goToEmployment()">
             Next: Employment Documents &rarr;
           </button>
         </div>
       </div>
 
       <!-- ============================================================ -->
-      <!-- PANE 2: PREVIOUS EMPLOYMENT RECORDS (OCR NOT REQUIRED)       -->
+      <!-- PANE 2: PREVIOUS EMPLOYMENT RECORDS (OPTIONAL)              -->
       <!-- ============================================================ -->
       <div class="doc-category-pane" id="paneEmployment" role="tabpanel" aria-labelledby="tabEmployment" style="display: none;">
         <div class="pane-intro-header">
           <h2 class="pane-intro-title">
             <span aria-hidden="true">💼</span>
-            <span>Previous Employment Records (Direct Upload)</span>
+            <span>Previous Employment Records (Optional)</span>
           </h2>
           <p class="pane-intro-desc">
-            Appointment letter, relieving letter, and last 3 months' pay slips from your previous organization. These documents are securely saved without OCR.
+            Appointment letter, relieving letter, and pay slips from your previous organization (Optional). Upload only documents you currently have available, or proceed to the next step.
           </p>
         </div>
 
@@ -862,16 +862,16 @@
       </div>
 
       <!-- ============================================================ -->
-      <!-- PANE 3: EDUCATION & QUALIFICATIONS (OCR NOT REQUIRED)        -->
+      <!-- PANE 3: EDUCATION & QUALIFICATIONS (OPTIONAL)                -->
       <!-- ============================================================ -->
       <div class="doc-category-pane" id="paneEducation" role="tabpanel" aria-labelledby="tabEducation" style="display: none;">
         <div class="pane-intro-header">
           <h2 class="pane-intro-title">
             <span aria-hidden="true">🎓</span>
-            <span>Education &amp; Qualifications (Direct Upload)</span>
+            <span>Education &amp; Qualifications (Optional)</span>
           </h2>
           <p class="pane-intro-desc">
-            Educational mark sheets and qualification certificates. Multiple certificates are supported.
+            Educational mark sheets and qualification certificates (Optional). Upload available certificates, or continue to additional details.
           </p>
         </div>
 
@@ -941,44 +941,44 @@
       </div>
 
       <!-- ============================================================ -->
-      <!-- PANE 4: ADDITIONAL DETAILS (PHOTOGRAPHS & REFERENCES)        -->
+      <!-- PANE 4: ADDITIONAL DETAILS (EMPLOYEE PHOTOGRAPH)             -->
       <!-- ============================================================ -->
       <div class="doc-category-pane" id="paneAdditional" role="tabpanel" aria-labelledby="tabAdditional" style="display: none;">
         <div class="pane-intro-header">
           <h2 class="pane-intro-title">
             <span aria-hidden="true">📎</span>
-            <span>Additional Details: Photographs &amp; References</span>
+            <span>Additional Details: Employee Photograph</span>
           </h2>
           <p class="pane-intro-desc">
-            Three passport-size photographs for your employee record and professional references from previous organizations for verification.
+            Please upload one recent passport-size photograph with a light background for your employee record before proceeding to the questionnaire.
           </p>
         </div>
 
-        <!-- 1. PASSPORT PHOTOGRAPHS STUDIO -->
+        <!-- 1. PASSPORT PHOTOGRAPHS STUDIO (1 REQUIRED) -->
         <div class="photo-studio-card">
           <div class="photo-studio-header">
             <div>
               <div class="doc-card-title-row">
                 <h3 style="font-size: 1.08rem; font-weight: 800; color: var(--primary-navy); margin: 0; display: flex; align-items: center; gap: 8px;">
-                  <span aria-hidden="true">📸</span> <span>Passport-Size Photographs (3 Required)</span>
+                  <span aria-hidden="true">📸</span> <span>Passport-Size Photograph (1 Required)</span>
                 </h3>
                 <span class="pill-badge pill-upload">Direct Photo Upload</span>
               </div>
               <p style="font-size: 0.82rem; color: var(--text-muted); margin: 4px 0 0 0;">
-                Three recent front-facing passport-size photographs with light background.
+                One recent front-facing passport-size photograph with light background.
               </p>
             </div>
-            <span class="status-badge badge-pending" id="badgeAllPhotos">0 of 3 Uploaded</span>
+            <span class="status-badge badge-pending" id="badgeAllPhotos">0 of 1 Uploaded</span>
           </div>
 
-          <div class="photo-slots-grid">
+          <div class="photo-slots-grid" style="grid-template-columns: minmax(240px, 320px);">
             <!-- Photo 1 -->
             <article class="photo-slot-item" id="cardPassportPhoto1" aria-labelledby="titlePassportPhoto1">
               <div class="photo-slot-preview-wrapper" id="slotPassportPhoto1">
-                <img src="" alt="Photograph 1" class="photo-slot-preview-img" id="previewImgPassportPhoto1">
+                <img src="" alt="Employee Photograph" class="photo-slot-preview-img" id="previewImgPassportPhoto1">
                 <span class="photo-slot-preview-placeholder" id="placeholderPassportPhoto1" aria-hidden="true">👤</span>
               </div>
-              <div class="photo-slot-title" id="titlePassportPhoto1">Photograph 1</div>
+              <div class="photo-slot-title" id="titlePassportPhoto1">Employee Photograph</div>
               <span class="status-badge badge-pending photo-slot-status" id="badgePassportPhoto1">Pending Upload</span>
               
               <div class="photo-slot-actions" id="actionsPassportPhoto1">
@@ -999,84 +999,6 @@
                 <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PassportPhoto1')">Retry</button>
               </div>
             </article>
-
-            <!-- Photo 2 -->
-            <article class="photo-slot-item" id="cardPassportPhoto2" aria-labelledby="titlePassportPhoto2">
-              <div class="photo-slot-preview-wrapper" id="slotPassportPhoto2">
-                <img src="" alt="Photograph 2" class="photo-slot-preview-img" id="previewImgPassportPhoto2">
-                <span class="photo-slot-preview-placeholder" id="placeholderPassportPhoto2" aria-hidden="true">👤</span>
-              </div>
-              <div class="photo-slot-title" id="titlePassportPhoto2">Photograph 2</div>
-              <span class="status-badge badge-pending photo-slot-status" id="badgePassportPhoto2">Pending Upload</span>
-              
-              <div class="photo-slot-actions" id="actionsPassportPhoto2">
-                <button type="button" class="photo-btn-sm" onclick="triggerFileInput('PassportPhoto2')">
-                  📁 <span>Upload</span>
-                </button>
-                <button type="button" class="photo-btn-sm" onclick="openCameraModal('PassportPhoto2')">
-                  📷 <span>Camera</span>
-                </button>
-                <input type="file" id="fileInputPassportPhoto2" style="display: none;" accept=".jpg,.jpeg,.png" onchange="onFileSelected('PassportPhoto2', this)">
-              </div>
-              <div class="doc-progress-container" id="progressPassportPhoto2" style="display: none; width: 100%; margin-top: 8px;">
-                <div class="doc-progress-spinner"></div>
-              </div>
-              <div class="doc-results-box" id="resultsPassportPhoto2" style="display: none; width: 100%; margin-top: 8px;"></div>
-              <div class="doc-error-box" id="errorPassportPhoto2" style="display: none; width: 100%; margin-top: 8px;">
-                <p id="errorMsgPassportPhoto2" style="font-size: 11px; margin: 0 0 6px 0;"></p>
-                <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PassportPhoto2')">Retry</button>
-              </div>
-            </article>
-
-            <!-- Photo 3 -->
-            <article class="photo-slot-item" id="cardPassportPhoto3" aria-labelledby="titlePassportPhoto3">
-              <div class="photo-slot-preview-wrapper" id="slotPassportPhoto3">
-                <img src="" alt="Photograph 3" class="photo-slot-preview-img" id="previewImgPassportPhoto3">
-                <span class="photo-slot-preview-placeholder" id="placeholderPassportPhoto3" aria-hidden="true">👤</span>
-              </div>
-              <div class="photo-slot-title" id="titlePassportPhoto3">Photograph 3</div>
-              <span class="status-badge badge-pending photo-slot-status" id="badgePassportPhoto3">Pending Upload</span>
-              
-              <div class="photo-slot-actions" id="actionsPassportPhoto3">
-                <button type="button" class="photo-btn-sm" onclick="triggerFileInput('PassportPhoto3')">
-                  📁 <span>Upload</span>
-                </button>
-                <button type="button" class="photo-btn-sm" onclick="openCameraModal('PassportPhoto3')">
-                  📷 <span>Camera</span>
-                </button>
-                <input type="file" id="fileInputPassportPhoto3" style="display: none;" accept=".jpg,.jpeg,.png" onchange="onFileSelected('PassportPhoto3', this)">
-              </div>
-              <div class="doc-progress-container" id="progressPassportPhoto3" style="display: none; width: 100%; margin-top: 8px;">
-                <div class="doc-progress-spinner"></div>
-              </div>
-              <div class="doc-results-box" id="resultsPassportPhoto3" style="display: none; width: 100%; margin-top: 8px;"></div>
-              <div class="doc-error-box" id="errorPassportPhoto3" style="display: none; width: 100%; margin-top: 8px;">
-                <p id="errorMsgPassportPhoto3" style="font-size: 11px; margin: 0 0 6px 0;"></p>
-                <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PassportPhoto3')">Retry</button>
-              </div>
-            </article>
-          </div>
-        </div>
-
-        <!-- 2. PROFESSIONAL REFERENCES (STRUCTURED CONTACT FORM) -->
-        <div class="doc-section-card" id="cardReferences" style="margin-top: 20px; padding: 22px; background: #FFFFFF; border: 1.5px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-xs);">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
-            <div>
-              <div class="doc-card-title-row">
-                <h3 style="font-size: 1.08rem; font-weight: 800; color: var(--primary-navy); margin: 0; display: flex; align-items: center; gap: 8px;">
-                  <span aria-hidden="true">👥</span> <span>Professional References (Reporting Managers)</span>
-                </h3>
-                <span class="pill-badge pill-upload">Contact Details Form</span>
-              </div>
-              <p style="font-size: 0.82rem; color: #64748B; margin: 4px 0 0 0;">
-                Provide contact details of reporting managers from previous organizations for reference check.
-              </p>
-            </div>
-            <button type="button" class="btn-secondary btn-sm" onclick="addReferenceRow()">+ Add Reference</button>
-          </div>
-
-          <div id="referencesListContainer" style="display: flex; flex-direction: column; gap: 14px; margin-top: 14px;">
-            <!-- Dynamically populated -->
           </div>
         </div>
 
@@ -1089,7 +1011,7 @@
             Continue to Questionnaire &rarr;
           </button>
         </div>
-        <p class="stage-footer-note" id="docCompletionHint" style="margin-top: 10px; text-align: right;">All required documents must be uploaded and confirmed before proceeding.</p>
+        <p class="stage-footer-note" id="docCompletionHint" style="margin-top: 10px; text-align: right;">Please upload your photograph before proceeding to the questionnaire.</p>
       </div>
     </section>
 
@@ -1342,6 +1264,6 @@
     </div>
   </div>
 
-  <script src="/assets/employee_onboarding/js/onboarding_portal.js?v=14"></script>
+  <script src="/assets/employee_onboarding/js/onboarding_portal.js?v=16"></script>
 </body>
 </html>
