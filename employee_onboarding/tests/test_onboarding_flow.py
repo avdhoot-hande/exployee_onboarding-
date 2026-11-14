@@ -3095,6 +3095,145 @@ XYZ 123 456
 		self.assertIn("t(\"placeholderPinCode\")", js_text)
 		self.assertIn("t(\"btnBackDocs\")", js_text)
 
+	def test_document_wizard_sequential_flow_and_two_buttons(self):
+		"""
+		Verifies the one-document-at-a-time wizard workflow:
+		1. Displays only one document upload section at a time.
+		2. Exactly 11 sequential steps defined in DOC_STEPS in specified order.
+		3. Navigation has exactly TWO buttons: Back (#btnDocWizardPrev) and Continue (#btnDocWizardNext).
+		4. On step 1 (index 0), Back button is disabled and hidden.
+		5. Mandatory steps block progression until confirmed or manually entered.
+		6. Permanent address reuse logic satisfies step 4 without duplicate document upload.
+		7. Final step continues to Questionnaire via proceedToQuestions() without accidental full submission.
+		"""
+		import json, re
+		app_path = frappe.get_app_path("employee_onboarding")
+		html_path = os.path.join(app_path, "www", "onboarding.html")
+		js_path = os.path.join(app_path, "public", "js", "onboarding_portal.js")
+
+		with open(html_path, "r", encoding="utf-8") as f:
+			html_text = f.read()
+		with open(js_path, "r", encoding="utf-8") as f:
+			js_text = f.read()
+
+		# 1. Navigation footer contains exactly two buttons
+		self.assertIn('id="btnDocWizardPrev"', html_text)
+		self.assertIn('id="btnDocWizardNext"', html_text)
+		self.assertIn('onclick="navigateDocWizard(-1)"', html_text)
+		self.assertIn('onclick="navigateDocWizard(1)"', html_text)
+
+		# 2. DOC_STEPS defines 11 sequential steps in exact order
+		doc_step_order = [
+			"Aadhaar",
+			"PAN",
+			"ResidenceProofCurrent",
+			"ResidenceProofPermanent",
+			"AppointmentLetter",
+			"RelievingLetter",
+			"PaySlip1",
+			"PaySlip2",
+			"PaySlip3",
+			"EducationCert",
+			"PassportPhoto1"
+		]
+		for doc_type in doc_step_order:
+			self.assertIn(f'type: "{doc_type}"', js_text)
+
+		# 3. Step satisfaction validation logic
+		self.assertIn("function isDocumentStepSatisfied(docType)", js_text)
+		self.assertIn('if (state.sameAsCurrentAddress) return true;', js_text)
+
+		# 4. Step 0 disables/hides Back button
+		self.assertIn('prevBtn.disabled = true;', js_text)
+		self.assertIn('prevBtn.style.visibility = "hidden";', js_text)
+
+		# 5. Final step (PassportPhoto1) advances to Questionnaire
+		self.assertIn('proceedToQuestions();', js_text)
+
+		# 6. Wizard header components exist
+		self.assertIn('id="docWizardCategoryName"', html_text)
+		self.assertIn('id="docWizardStepBadge"', html_text)
+		self.assertIn('id="docWizardReqPill"', html_text)
+		self.assertIn('id="docWizardProgressBar"', html_text)
+
+	def test_voice_assistance_for_every_document(self):
+		"""
+		Verifies voice assistance functionality across all supported languages:
+		1. Voice instruction engine defines speakDocumentInstruction and replayDocumentVoice.
+		2. Cancels any in-flight utterance before starting a new one.
+		3. Replay button and waveform visualization exist.
+		4. All 11 documents have dedicated voice_* translation keys in en, mr, hi, gu, and bn.
+		5. Speech synthesis maps to Indian language tags (en-IN, hi-IN, mr-IN, gu-IN, bn-IN).
+		"""
+		import json, re
+		app_path = frappe.get_app_path("employee_onboarding")
+		html_path = os.path.join(app_path, "www", "onboarding.html")
+		js_path = os.path.join(app_path, "public", "js", "onboarding_portal.js")
+
+		with open(html_path, "r", encoding="utf-8") as f:
+			html_text = f.read()
+		with open(js_path, "r", encoding="utf-8") as f:
+			js_text = f.read()
+
+		# 1. Voice controls in HTML
+		self.assertIn('id="btnDocVoiceReplay"', html_text)
+		self.assertIn('onclick="replayDocumentVoice()"', html_text)
+		self.assertIn('id="docVoiceWaveform"', html_text)
+
+		# 2. Voice engine in JS
+		self.assertIn("window.speakDocumentInstruction", js_text)
+		self.assertIn("window.replayDocumentVoice", js_text)
+		self.assertIn("window.speechSynthesis.cancel()", js_text)
+		self.assertIn("findIndianVoice(voices, locale)", js_text)
+
+		# 3. Locale mapping tags
+		self.assertIn('"en-IN"', js_text)
+		self.assertIn('"hi-IN"', js_text)
+		self.assertIn('"mr-IN"', js_text)
+		self.assertIn('"gu-IN"', js_text)
+		self.assertIn('"bn-IN"', js_text)
+
+		# 4. Check voice keys across all 5 languages
+		doc_types = [
+			"Aadhaar", "PAN", "ResidenceProofCurrent", "ResidenceProofPermanent",
+			"AppointmentLetter", "RelievingLetter", "PaySlip1", "PaySlip2",
+			"PaySlip3", "EducationCert", "PassportPhoto1"
+		]
+		for lang in ["en", "mr", "hi", "gu", "bn"]:
+			if lang != "bn":
+				m = re.search(r'"' + lang + r'":\s*\{(.*?)\n  \},', js_text, re.DOTALL)
+			else:
+				m = re.search(r'"' + lang + r'":\s*\{(.*?)\n  \}\n\};', js_text, re.DOTALL)
+			self.assertIsNotNone(m, f"Could not find translation dictionary for {lang}")
+			lang_keys = set(re.findall(r'"([^"]+)":', m.group(1)))
+			for doc_type in doc_types:
+				vkey = f"voice_{doc_type}"
+				self.assertIn(vkey, lang_keys, f"Missing {vkey} in {lang} translations")
+
+	def test_wizard_page_refresh_persistence(self):
+		"""
+		Verifies navigation state and document persistence across page refreshes:
+		1. Current wizard step is recorded to sessionStorage ('onb_doc_step').
+		2. DOMContentLoaded checks for active session token and restores document stage.
+		3. refreshDocumentState restores step index and previously confirmed documents.
+		4. clearSessionState properly cleans up wizard step session key.
+		"""
+		app_path = frappe.get_app_path("employee_onboarding")
+		js_path = os.path.join(app_path, "public", "js", "onboarding_portal.js")
+
+		with open(js_path, "r", encoding="utf-8") as f:
+			js_text = f.read()
+
+		# 1. onb_doc_step saved on step transition
+		self.assertIn('sessionStorage.setItem("onb_doc_step", String(index));', js_text)
+
+		# 2. DOMContentLoaded reloads session if token present
+		self.assertIn('sessionStorage.getItem("onb_doc_step")', js_text)
+		self.assertIn('refreshDocumentState()', js_text)
+
+		# 3. clearSessionState removes onb_doc_step
+		self.assertIn('sessionStorage.removeItem("onb_doc_step");', js_text)
+
 def run_all_tests():
 	import unittest
 	suite = unittest.defaultTestLoader.loadTestsFromTestCase(TestOnboardingFlow)

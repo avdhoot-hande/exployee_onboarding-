@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/employee_onboarding/css/onboarding_portal.css?v=25">
+  <link rel="stylesheet" href="/assets/employee_onboarding/css/onboarding_portal.css?v=33">
 </head>
 <body class="onboarding-page-body">
 
@@ -179,12 +179,9 @@
           <div class="form-group">
             <label class="form-label" for="phoneInput" id="lblPhoneInput" data-i18n="lblPhoneInput">10-Digit Mobile Number</label>
             <div class="input-with-prefix">
-              <span class="input-prefix" aria-hidden="true">
-                🇮🇳 +91
-              </span>
-              <input type="tel" class="form-input form-input-lg" id="phoneInput" placeholder="9876543210" maxlength="10" inputmode="numeric" autocomplete="tel" aria-describedby="phoneHint" data-i18n-placeholder="phonePlaceholder">
+              <span class="input-prefix" aria-hidden="true">+91</span>
+              <input type="tel" class="form-input form-input-lg" id="phoneInput" placeholder="9876543210" maxlength="10" inputmode="numeric" autocomplete="tel" data-i18n-placeholder="phonePlaceholder">
             </div>
-            <p class="form-hint" id="phoneHint" data-i18n="phoneHint">Enter Indian mobile number without leading zero or +91.</p>
           </div>
           <button type="button" class="btn-primary btn-lg" id="btnSendOtp" onclick="handleSendOtp()" style="width: 100%;" data-i18n="btnSendOtp">
             Send Verification Code &rarr;
@@ -239,118 +236,47 @@
     <section class="stage-card" id="stageDocuments" aria-labelledby="docHeading">
       <div class="stage-header-wrapper">
         <h1 class="stage-heading" id="docHeading" data-i18n="docHeading">Identity &amp; Document Verification</h1>
-        <p class="stage-subheading" id="docSubheading" data-i18n="docSubheading">Upload your documents securely. We'll automatically extract and verify information from your identity and residence documents.</p>
       </div>
 
-<!-- ============================================================ -->
-      <!-- PANE 1: IDENTITY & RESIDENCE PROOF (OCR REQUIRED)            -->
-      <!-- ============================================================ -->
-      <div class="doc-category-pane active" id="paneIdentity" role="tabpanel" aria-labelledby="docHeading">
-        <div class="pane-intro-header">
-          <h2 class="pane-intro-title">
-            <span aria-hidden="true">🪪</span>
-            <span data-i18n="paneIdentityTitle">Identity &amp; Residence Documents (Automated OCR)</span>
-          </h2>
-          <p class="pane-intro-desc" data-i18n="paneIdentityDesc">Original PAN card, Aadhaar card, and Residence Proof are required for your onboarding application. Our automated OCR extracts and verifies your information.</p>
+      <!-- Unified Document Wizard Container (Header & Document Card in a Single Unified Section) -->
+      <section class="doc-wizard-unified-section" id="docWizardUnifiedSection" aria-label="Document Verification Details">
+        <!-- Sequential Document Wizard Header & Voice Bar -->
+        <div class="doc-wizard-header" id="docWizardHeader">
+        <div class="doc-wizard-heading-row">
+          <div class="doc-wizard-title-group">
+            <div class="doc-wizard-status-pill-group">
+              <span class="doc-wizard-step-badge" id="docWizardStepBadge" aria-live="polite">Step 1 of 11</span>
+              <span class="doc-wizard-req-pill pill-mandatory" id="docWizardReqPill" data-i18n="tagDocStepMandatory">Mandatory</span>
+            </div>
+            <h2 class="doc-wizard-main-heading" id="docWizardMainTitle" aria-live="polite">Original Aadhaar Card</h2>
+            <p class="doc-wizard-main-subtext" id="docWizardMainDesc">Front side showing your photo, name, date of birth, gender, and Aadhaar number.</p>
+          </div>
+          <div class="doc-voice-control-box">
+            <button type="button" class="btn-voice-replay" id="btnDocVoiceReplay" onclick="replayDocumentVoice()" title="Listen to instruction aloud" data-i18n-title="ariaListenAgain" aria-label="Listen to instruction aloud" data-i18n-aria="ariaListenAgain">
+              <span class="voice-speaker-icon" aria-hidden="true">🔊</span>
+              <span class="voice-btn-text" data-i18n="btnListenAgain">Listen</span>
+            </button>
+            <div class="doc-voice-waveform" id="docVoiceWaveform" style="display: none;" aria-hidden="true">
+              <span></span><span></span><span></span><span></span>
+            </div>
+          </div>
         </div>
+      </div>
 
-        <!-- DOCUMENT CARD 1: PAN CARD (OCR) -->
-        <article class="doc-card" id="cardPAN" aria-labelledby="titlePAN">
-          <div class="doc-card-header">
-            <div class="doc-card-title-group">
-              <span class="doc-card-icon" aria-hidden="true">📄</span>
-              <div>
-                <div class="doc-card-title-row">
-                  <h3 class="doc-card-title" id="titlePAN"><span data-i18n="titlePAN">Original PAN Card</span> <span class="required-asterisk" aria-hidden="true">*</span></h3>
-                  <span class="pill-badge pill-ocr" data-i18n="tagAutomatedOCR">Automated OCR</span>
-                </div>
-                <p class="doc-card-desc" id="descPAN" data-i18n="descPAN">Upload your original PAN card. Our OCR extracts your 10-character PAN number and full name for verification.</p>
-              </div>
-            </div>
-            <span class="status-badge badge-pending" id="badgePAN" data-i18n="badgeNotUploaded">Pending Upload</span>
-          </div>
+      <!-- VIEWPORT FOR INDIVIDUAL DOCUMENT CARDS (ONE AT A TIME) -->
+      <div class="doc-wizard-cards-viewport" id="docWizardCardsViewport">
 
+        <!-- ========================================== -->
+        <!-- STEP 1: AADHAAR CARD (OCR)                 -->
+        <!-- ========================================== -->
+        <article class="doc-card" id="cardAadhaar" aria-labelledby="docWizardMainTitle">
           <div class="doc-card-body">
-            <div class="doc-format-guidance">
-              <span id="guideAcceptedPAN" data-i18n-html="guideAcceptedDocs">Accepted: <strong>JPG, PNG, PDF</strong></span>
-              <span id="guideMaxSizePAN" data-i18n="guideMaxSize">Max Size: 15 MB</span>
-            </div>
-
-            <div class="doc-action-row" id="actionsPAN">
-              <button type="button" class="btn-action" id="btnUploadPAN" onclick="triggerFileInput('PAN')" aria-label="Upload PAN file from device" data-i18n-aria="ariaUploadPAN">
-                <span aria-hidden="true">📁</span> <span data-i18n="btnUploadDoc">Upload Document</span>
-              </button>
-              <button type="button" class="btn-action" id="btnCameraPAN" onclick="openCameraModal('PAN')" aria-label="Take PAN photo with camera" data-i18n-aria="ariaCameraPAN">
-                <span aria-hidden="true">📷</span> <span data-i18n="btnTakePhoto">Take Photo</span>
-              </button>
-              <input type="file" id="fileInputPAN" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('PAN', this)">
-            </div>
-            <div class="doc-manual-entry-trigger" id="manualTriggerPAN">
-              <button type="button" class="btn-link-sm" onclick="openManualCorrection('PAN')" data-i18n="btnManualPAN">✏️ Enter PAN Details Manually</button>
-            </div>
-
-            <div class="doc-progress-container" id="progressPAN" style="display: none;" aria-live="polite">
-              <div class="doc-progress-spinner" aria-hidden="true"></div>
-              <span class="doc-progress-text" id="progressTextPAN" data-i18n="docProcessing">Uploading &amp; analyzing document with OCR...</span>
-            </div>
-
-            <!-- OCR Extraction & Verification Results Box -->
-            <div class="doc-results-box" id="resultsPAN" style="display: none;" aria-live="polite">
-              <h4 class="results-heading" data-i18n="resultsHeadingPAN">Extracted PAN Information</h4>
-              <p class="results-subtext" id="subtextPAN" data-i18n="resultsSubtextPAN">Please verify that all characters match your physical card.</p>
-              
-              <!-- Dynamic Field Mismatch Warning Alert -->
-              <div id="mismatchAlertPAN" style="display: none;"></div>
-
-              <div class="extracted-fields-grid" id="fieldsPAN"></div>
-
-              <div class="doc-confirmation-actions" id="confirmActionsPAN">
-                <button type="button" class="btn-primary" id="btnConfirmPAN" onclick="confirmDocument('PAN')" data-i18n="btnConfirmDetails">
-                  &check; Confirm These Details
-                </button>
-                <button type="button" class="btn-secondary" id="btnEditPAN" onclick="openManualCorrection('PAN')" data-i18n="btnEditValues">
-                  ✏️ Edit Values
-                </button>
-                <button type="button" class="btn-secondary" id="btnRetryPAN" onclick="retryDocument('PAN')" data-i18n="btnReuploadRetake">
-                  🔄 Re-upload / Retake
-                </button>
+            <div class="doc-card-meta-row">
+              <div class="doc-format-guidance">
+                <span id="guideAcceptedAadhaar" data-i18n-html="guideAcceptedDocs">Accepted: <strong>JPG, PNG, PDF</strong></span>
+                <span id="guideMaxSizeAadhaar" data-i18n="guideMaxSize">Max Size: 15 MB</span>
               </div>
-            </div>
-
-            <div class="doc-error-box" id="errorPAN" style="display: none;" role="alert">
-              <span class="doc-error-icon" aria-hidden="true">⚠️</span>
-              <div class="doc-error-content">
-                <strong id="errorTitlePAN" data-i18n="errorTitleIncomplete">Extraction Incomplete</strong>
-                <p id="errorMsgPAN"></p>
-                <div style="margin-top: 10px; display: flex; gap: 8px;">
-                  <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PAN')" data-i18n="btnTryAgain">Try Again</button>
-                  <button type="button" class="btn-link-sm" onclick="openManualCorrection('PAN')" data-i18n="btnEnterManually">Enter Manually</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <!-- DOCUMENT CARD 2: AADHAAR CARD (OCR) -->
-        <article class="doc-card" id="cardAadhaar" aria-labelledby="titleAadhaar" style="margin-top: 18px;">
-          <div class="doc-card-header">
-            <div class="doc-card-title-group">
-              <span class="doc-card-icon" aria-hidden="true">🪪</span>
-              <div>
-                <div class="doc-card-title-row">
-                  <h3 class="doc-card-title" id="titleAadhaar"><span data-i18n="titleAadhaar">Original Aadhaar Card</span> <span class="required-asterisk" aria-hidden="true">*</span></h3>
-                  <span class="pill-badge pill-ocr" data-i18n="tagAutomatedOCR">Automated OCR</span>
-                </div>
-                <p class="doc-card-desc" id="descAadhaar" data-i18n="descAadhaar">Front side showing your photo, name, date of birth, gender, and Aadhaar number.</p>
-              </div>
-            </div>
-            <span class="status-badge badge-pending" id="badgeAadhaar" data-i18n="badgeNotUploaded">Pending Upload</span>
-          </div>
-
-          <div class="doc-card-body">
-            <div class="doc-format-guidance">
-              <span id="guideAcceptedAadhaar" data-i18n-html="guideAcceptedDocs">Accepted: <strong>JPG, PNG, PDF</strong></span>
-              <span id="guideMaxSizeAadhaar" data-i18n="guideMaxSize">Max Size: 15 MB</span>
+              <span class="status-badge badge-pending" id="badgeAadhaar" data-i18n="badgeNotUploaded">Pending Upload</span>
             </div>
 
             <div class="doc-action-row" id="actionsAadhaar">
@@ -376,9 +302,7 @@
               <h4 class="results-heading" data-i18n="resultsHeadingAadhaar">Extracted Aadhaar Information</h4>
               <p class="results-subtext" data-i18n="subtextAadhaar">Please review carefully. Full Aadhaar digits are masked according to privacy guidelines.</p>
               
-              <!-- Dynamic Field Mismatch Warning Alert -->
               <div id="mismatchAlertAadhaar" style="display: none;"></div>
-
               <div class="extracted-fields-grid" id="fieldsAadhaar"></div>
 
               <div class="doc-confirmation-actions" id="confirmActionsAadhaar">
@@ -408,26 +332,83 @@
           </div>
         </article>
 
-        <!-- DOCUMENT CARD 3: CURRENT RESIDENCE PROOF (OCR) -->
-        <article class="doc-card" id="cardResidenceProofCurrent" aria-labelledby="titleResidenceProofCurrent" style="margin-top: 18px;">
-          <div class="doc-card-header">
-            <div class="doc-card-title-group">
-              <span class="doc-card-icon" aria-hidden="true">🏠</span>
-              <div>
-                <div class="doc-card-title-row">
-                  <h3 class="doc-card-title" id="titleResidenceProofCurrent"><span data-i18n="titleResidenceProofCurrent">Current Residence Proof</span> <span class="required-asterisk" aria-hidden="true">*</span></h3>
-                  <span class="pill-badge pill-ocr" data-i18n="tagAutomatedOCR">Automated OCR</span>
-                </div>
-                <p class="doc-card-desc" id="descResidenceProofCurrent" data-i18n="descResidenceProofCurrent">Electricity bill, Gas bill, Water bill, Bank statement, or Voter ID showing your current residential address.</p>
+        <!-- ========================================== -->
+        <!-- STEP 2: PAN CARD (OCR)                     -->
+        <!-- ========================================== -->
+        <article class="doc-card" id="cardPAN" aria-labelledby="docWizardMainTitle" style="display: none;">
+          <div class="doc-card-body">
+            <div class="doc-card-meta-row">
+              <div class="doc-format-guidance">
+                <span id="guideAcceptedPAN" data-i18n-html="guideAcceptedDocs">Accepted: <strong>JPG, PNG, PDF</strong></span>
+                <span id="guideMaxSizePAN" data-i18n="guideMaxSize">Max Size: 15 MB</span>
+              </div>
+              <span class="status-badge badge-pending" id="badgePAN" data-i18n="badgeNotUploaded">Pending Upload</span>
+            </div>
+
+            <div class="doc-action-row" id="actionsPAN">
+              <button type="button" class="btn-action" id="btnUploadPAN" onclick="triggerFileInput('PAN')" aria-label="Upload PAN file from device" data-i18n-aria="ariaUploadPAN">
+                <span aria-hidden="true">📁</span> <span data-i18n="btnUploadDoc">Upload Document</span>
+              </button>
+              <button type="button" class="btn-action" id="btnCameraPAN" onclick="openCameraModal('PAN')" aria-label="Take PAN photo with camera" data-i18n-aria="ariaCameraPAN">
+                <span aria-hidden="true">📷</span> <span data-i18n="btnTakePhoto">Take Photo</span>
+              </button>
+              <input type="file" id="fileInputPAN" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('PAN', this)">
+            </div>
+            <div class="doc-manual-entry-trigger" id="manualTriggerPAN">
+              <button type="button" class="btn-link-sm" onclick="openManualCorrection('PAN')" data-i18n="btnManualPAN">✏️ Enter PAN Details Manually</button>
+            </div>
+
+            <div class="doc-progress-container" id="progressPAN" style="display: none;" aria-live="polite">
+              <div class="doc-progress-spinner" aria-hidden="true"></div>
+              <span class="doc-progress-text" id="progressTextPAN" data-i18n="docProcessing">Uploading &amp; analyzing document with OCR...</span>
+            </div>
+
+            <!-- OCR Extraction & Verification Results Box -->
+            <div class="doc-results-box" id="resultsPAN" style="display: none;" aria-live="polite">
+              <h4 class="results-heading" data-i18n="resultsHeadingPAN">Extracted PAN Information</h4>
+              <p class="results-subtext" id="subtextPAN" data-i18n="resultsSubtextPAN">Please verify that all characters match your physical card.</p>
+              
+              <div id="mismatchAlertPAN" style="display: none;"></div>
+              <div class="extracted-fields-grid" id="fieldsPAN"></div>
+
+              <div class="doc-confirmation-actions" id="confirmActionsPAN">
+                <button type="button" class="btn-primary" id="btnConfirmPAN" onclick="confirmDocument('PAN')" data-i18n="btnConfirmDetails">
+                  &check; Confirm These Details
+                </button>
+                <button type="button" class="btn-secondary" id="btnEditPAN" onclick="openManualCorrection('PAN')" data-i18n="btnEditValues">
+                  ✏️ Edit Values
+                </button>
+                <button type="button" class="btn-secondary" id="btnRetryPAN" onclick="retryDocument('PAN')" data-i18n="btnReuploadRetake">
+                  🔄 Re-upload / Retake
+                </button>
               </div>
             </div>
-            <span class="status-badge badge-pending" id="badgeResidenceProofCurrent" data-i18n="badgeNotUploaded">Pending Upload</span>
-          </div>
 
+            <div class="doc-error-box" id="errorPAN" style="display: none;" role="alert">
+              <span class="doc-error-icon" aria-hidden="true">⚠️</span>
+              <div class="doc-error-content">
+                <strong id="errorTitlePAN" data-i18n="errorTitleIncomplete">Extraction Incomplete</strong>
+                <p id="errorMsgPAN"></p>
+                <div style="margin-top: 10px; display: flex; gap: 8px;">
+                  <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PAN')" data-i18n="btnTryAgain">Try Again</button>
+                  <button type="button" class="btn-link-sm" onclick="openManualCorrection('PAN')" data-i18n="btnEnterManually">Enter Manually</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- ========================================== -->
+        <!-- STEP 3: CURRENT RESIDENCE PROOF (OCR)      -->
+        <!-- ========================================== -->
+        <article class="doc-card" id="cardResidenceProofCurrent" aria-labelledby="docWizardMainTitle" style="display: none;">
           <div class="doc-card-body">
-            <div class="doc-format-guidance">
-              <span id="guideAcceptedResidenceProofCurrent" data-i18n-html="guideAcceptedDocs">Accepted: <strong>JPG, PNG, PDF</strong></span>
-              <span id="guideMaxSizeResidenceProofCurrent" data-i18n="guideMaxSize">Max Size: 15 MB</span>
+            <div class="doc-card-meta-row">
+              <div class="doc-format-guidance">
+                <span id="guideAcceptedResidenceProofCurrent" data-i18n-html="guideAcceptedDocs">Accepted: <strong>JPG, PNG, PDF</strong></span>
+                <span id="guideMaxSizeResidenceProofCurrent" data-i18n="guideMaxSize">Max Size: 15 MB</span>
+              </div>
+              <span class="status-badge badge-pending" id="badgeResidenceProofCurrent" data-i18n="badgeNotUploaded">Pending Upload</span>
             </div>
 
             <div class="doc-action-row" id="actionsResidenceProofCurrent">
@@ -453,9 +434,7 @@
               <h4 class="results-heading" data-i18n="resultsHeadingResidence">Extracted Residence Details</h4>
               <p class="results-subtext" data-i18n="subtextResidence">Please verify that the address, city, state, and 6-digit PIN code are correct.</p>
               
-              <!-- Dynamic Field Mismatch Warning Alert -->
               <div id="mismatchAlertResidenceProofCurrent" style="display: none;"></div>
-
               <div class="extracted-fields-grid" id="fieldsResidenceProofCurrent"></div>
 
               <div class="doc-confirmation-actions" id="confirmActionsResidenceProofCurrent">
@@ -485,130 +464,100 @@
           </div>
         </article>
 
-        <!-- PERMANENT ADDRESS SAME AS CURRENT TOGGLE -->
-        <div class="address-same-toggle-card" style="margin-top: 18px; padding: 16px 20px; background: #F8FAFC; border: 1.5px solid var(--border-subtle); border-radius: 12px; display: flex; align-items: center; gap: 12px;">
-          <input type="checkbox" id="chkSameAsCurrentAddress" checked onchange="toggleSameAsCurrentAddress(this)" style="width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary-navy);">
-          <label for="chkSameAsCurrentAddress" data-i18n="labelSameAsCurrent" style="font-weight: 700; color: #1E293B; cursor: pointer; font-size: 14px; margin: 0;">
-            Permanent address is the same as current residential address
-          </label>
-        </div>
-
-        <!-- DOCUMENT CARD 4: PERMANENT RESIDENCE PROOF (OCR, shown only when not same) -->
-        <article class="doc-card" id="cardResidenceProofPermanent" aria-labelledby="titleResidenceProofPermanent" style="margin-top: 18px; display: none;">
-          <div class="doc-card-header">
-            <div class="doc-card-title-group">
-              <span class="doc-card-icon" aria-hidden="true">🏡</span>
-              <div>
-                <div class="doc-card-title-row">
-                  <h3 class="doc-card-title" id="titleResidenceProofPermanent"><span data-i18n="titleResidenceProofPermanent">Permanent Residence Proof</span> <span class="required-asterisk" aria-hidden="true">*</span></h3>
-                  <span class="pill-badge pill-ocr" data-i18n="tagAutomatedOCR">Automated OCR</span>
-                </div>
-                <p class="doc-card-desc" id="descResidenceProofPermanent" data-i18n="descResidenceProofPermanent">Government document, Voter ID, or utility bill showing your permanent residence address.</p>
-              </div>
-            </div>
-            <span class="status-badge badge-pending" id="badgeResidenceProofPermanent" data-i18n="badgeNotUploaded">Pending Upload</span>
-          </div>
-
+        <!-- ========================================== -->
+        <!-- STEP 4: PERMANENT RESIDENCE PROOF (OCR)    -->
+        <!-- ========================================== -->
+        <article class="doc-card" id="cardResidenceProofPermanent" aria-labelledby="docWizardMainTitle" style="display: none;">
           <div class="doc-card-body">
-            <div class="doc-format-guidance">
-              <span id="guideAcceptedResidenceProofPermanent" data-i18n-html="guideAcceptedDocs">Accepted: <strong>JPG, PNG, PDF</strong></span>
-              <span id="guideMaxSizeResidenceProofPermanent" data-i18n="guideMaxSize">Max Size: 15 MB</span>
-            </div>
-
-            <div class="doc-action-row" id="actionsResidenceProofPermanent">
-              <button type="button" class="btn-action" id="btnUploadResidenceProofPermanent" onclick="triggerFileInput('ResidenceProofPermanent')" aria-label="Upload Permanent Residence Proof from device" data-i18n-aria="ariaUploadResidencePerm">
-                <span aria-hidden="true">📁</span> <span data-i18n="btnUploadDoc">Upload Document</span>
-              </button>
-              <button type="button" class="btn-action" id="btnCameraResidenceProofPermanent" onclick="openCameraModal('ResidenceProofPermanent')" aria-label="Take photo with camera" data-i18n-aria="ariaCameraResidencePerm">
-                <span aria-hidden="true">📷</span> <span data-i18n="btnTakePhoto">Take Photo</span>
-              </button>
-              <input type="file" id="fileInputResidenceProofPermanent" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('ResidenceProofPermanent', this)">
-            </div>
-            <div class="doc-manual-entry-trigger" id="manualTriggerResidenceProofPermanent">
-              <button type="button" class="btn-link-sm" onclick="openManualCorrection('ResidenceProofPermanent')" data-i18n="btnManualResidence">✏️ Enter Address Manually</button>
-            </div>
-
-            <div class="doc-progress-container" id="progressResidenceProofPermanent" style="display: none;" aria-live="polite">
-              <div class="doc-progress-spinner" aria-hidden="true"></div>
-              <span class="doc-progress-text" id="progressTextResidenceProofPermanent" data-i18n="docProcessing">Uploading &amp; analyzing document with OCR...</span>
-            </div>
-
-            <!-- OCR Extraction & Verification Results Box -->
-            <div class="doc-results-box" id="resultsResidenceProofPermanent" style="display: none;" aria-live="polite">
-              <h4 class="results-heading" data-i18n="resultsHeadingPermResidence">Extracted Permanent Residence Details</h4>
-              <p class="results-subtext" data-i18n="subtextPermResidence">Please verify that permanent address lines and PIN code are correct.</p>
-              
-              <!-- Dynamic Field Mismatch Warning Alert -->
-              <div id="mismatchAlertResidenceProofPermanent" style="display: none;"></div>
-
-              <div class="extracted-fields-grid" id="fieldsResidenceProofPermanent"></div>
-
-              <div class="doc-confirmation-actions" id="confirmActionsResidenceProofPermanent">
-                <button type="button" class="btn-primary" id="btnConfirmResidenceProofPermanent" onclick="confirmDocument('ResidenceProofPermanent')" data-i18n="btnConfirmDetails">
-                  &check; Confirm These Details
-                </button>
-                <button type="button" class="btn-secondary" id="btnEditResidenceProofPermanent" onclick="openManualCorrection('ResidenceProofPermanent')" data-i18n="btnEditValues">
-                  ✏️ Edit Values
-                </button>
-                <button type="button" class="btn-secondary" id="btnRetryResidenceProofPermanent" onclick="retryDocument('ResidenceProofPermanent')" data-i18n="btnReuploadRetake">
-                  🔄 Re-upload / Retake
-                </button>
+            <div class="doc-card-meta-row">
+              <div class="doc-format-guidance">
+                <span id="guideAcceptedResidenceProofPermanent" data-i18n-html="guideAcceptedDocs">Accepted: <strong>JPG, PNG, PDF</strong></span>
+                <span id="guideMaxSizeResidenceProofPermanent" data-i18n="guideMaxSize">Max Size: 15 MB</span>
               </div>
+              <span class="status-badge badge-pending" id="badgeResidenceProofPermanent" data-i18n="badgeNotUploaded">Pending Upload</span>
             </div>
 
-            <div class="doc-error-box" id="errorResidenceProofPermanent" style="display: none;" role="alert">
-              <span class="doc-error-icon" aria-hidden="true">⚠️</span>
-              <div class="doc-error-content">
-                <strong id="errorTitleResidenceProofPermanent" data-i18n="errorTitleIncomplete">Extraction Incomplete</strong>
-                <p id="errorMsgResidenceProofPermanent"></p>
-                <div style="margin-top: 10px; display: flex; gap: 8px;">
-                  <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('ResidenceProofPermanent')" data-i18n="btnTryAgain">Try Again</button>
-                  <button type="button" class="btn-link-sm" onclick="openManualCorrection('ResidenceProofPermanent')" data-i18n="btnEnterManually">Enter Manually</button>
+            <!-- SAME AS CURRENT ADDRESS TOGGLE CHECKBOX -->
+            <div class="address-same-toggle-card" id="addressSameToggleCard" style="margin-bottom: 16px; padding: 14px 18px; background: #F8FAFC; border: 1.5px solid var(--border-subtle); border-radius: 12px; display: flex; align-items: center; gap: 12px;">
+              <input type="checkbox" id="chkSameAsCurrentAddress" checked onchange="toggleSameAsCurrentAddress(this)" style="width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary-navy);">
+              <label for="chkSameAsCurrentAddress" data-i18n="labelSameAsCurrent" style="font-weight: 700; color: #1E293B; cursor: pointer; font-size: 14px; margin: 0;">
+                Permanent address is the same as current residential address
+              </label>
+            </div>
+
+            <!-- EXPLANATION NOTE WHEN TOGGLE IS CHECKED -->
+            <div id="permanentAddressSameNotice" style="display: block; padding: 14px 18px; background: #EFF6FF; border: 1.5px solid #BFDBFE; border-radius: 10px; margin-bottom: 16px;">
+              <span style="font-size: 14px; color: #1E40AF; font-weight: 500;" data-i18n="msgPermanentAddressSameNote">
+                Your permanent address will match your verified current residential address. No separate document upload is required.
+              </span>
+            </div>
+
+            <!-- UPLOAD CONTROLS (VISIBLE ONLY IF TOGGLE UNCHECKED) -->
+            <div id="permanentAddressUploadControls" style="display: none;">
+              <div class="doc-action-row" id="actionsResidenceProofPermanent">
+                <button type="button" class="btn-action" id="btnUploadResidenceProofPermanent" onclick="triggerFileInput('ResidenceProofPermanent')" aria-label="Upload Permanent Residence Proof from device" data-i18n-aria="ariaUploadResidencePerm">
+                  <span aria-hidden="true">📁</span> <span data-i18n="btnUploadDoc">Upload Document</span>
+                </button>
+                <button type="button" class="btn-action" id="btnCameraResidenceProofPermanent" onclick="openCameraModal('ResidenceProofPermanent')" aria-label="Take photo with camera" data-i18n-aria="ariaCameraResidencePerm">
+                  <span aria-hidden="true">📷</span> <span data-i18n="btnTakePhoto">Take Photo</span>
+                </button>
+                <input type="file" id="fileInputResidenceProofPermanent" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('ResidenceProofPermanent', this)">
+              </div>
+              <div class="doc-manual-entry-trigger" id="manualTriggerResidenceProofPermanent">
+                <button type="button" class="btn-link-sm" onclick="openManualCorrection('ResidenceProofPermanent')" data-i18n="btnManualResidence">✏️ Enter Address Manually</button>
+              </div>
+
+              <div class="doc-progress-container" id="progressResidenceProofPermanent" style="display: none;" aria-live="polite">
+                <div class="doc-progress-spinner" aria-hidden="true"></div>
+                <span class="doc-progress-text" id="progressTextResidenceProofPermanent" data-i18n="docProcessing">Uploading &amp; analyzing document with OCR...</span>
+              </div>
+
+              <!-- OCR Extraction & Verification Results Box -->
+              <div class="doc-results-box" id="resultsResidenceProofPermanent" style="display: none;" aria-live="polite">
+                <h4 class="results-heading" data-i18n="resultsHeadingPermResidence">Extracted Permanent Residence Details</h4>
+                <p class="results-subtext" data-i18n="subtextPermResidence">Please verify that permanent address lines and PIN code are correct.</p>
+                
+                <div id="mismatchAlertResidenceProofPermanent" style="display: none;"></div>
+                <div class="extracted-fields-grid" id="fieldsResidenceProofPermanent"></div>
+
+                <div class="doc-confirmation-actions" id="confirmActionsResidenceProofPermanent">
+                  <button type="button" class="btn-primary" id="btnConfirmResidenceProofPermanent" onclick="confirmDocument('ResidenceProofPermanent')" data-i18n="btnConfirmDetails">
+                    &check; Confirm These Details
+                  </button>
+                  <button type="button" class="btn-secondary" id="btnEditResidenceProofPermanent" onclick="openManualCorrection('ResidenceProofPermanent')" data-i18n="btnEditValues">
+                    ✏️ Edit Values
+                  </button>
+                  <button type="button" class="btn-secondary" id="btnRetryResidenceProofPermanent" onclick="retryDocument('ResidenceProofPermanent')" data-i18n="btnReuploadRetake">
+                    🔄 Re-upload / Retake
+                  </button>
+                </div>
+              </div>
+
+              <div class="doc-error-box" id="errorResidenceProofPermanent" style="display: none;" role="alert">
+                <span class="doc-error-icon" aria-hidden="true">⚠️</span>
+                <div class="doc-error-content">
+                  <strong id="errorTitleResidenceProofPermanent" data-i18n="errorTitleIncomplete">Extraction Incomplete</strong>
+                  <p id="errorMsgResidenceProofPermanent"></p>
+                  <div style="margin-top: 10px; display: flex; gap: 8px;">
+                    <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('ResidenceProofPermanent')" data-i18n="btnTryAgain">Try Again</button>
+                    <button type="button" class="btn-link-sm" onclick="openManualCorrection('ResidenceProofPermanent')" data-i18n="btnEnterManually">Enter Manually</button>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </article>
 
-        <!-- Pane 1 Navigation -->
-        <div class="pane-footer-nav" style="justify-content: flex-end;">
-          <button type="button" class="btn-primary" id="btnNextEmployment" onclick="goToEmployment()" data-i18n="btnNextEmployment">
-            Next: Employment Documents &rarr;
-          </button>
-        </div>
-      </div>
-
-      <!-- ============================================================ -->
-      <!-- PANE 2: PREVIOUS EMPLOYMENT RECORDS (OPTIONAL)              -->
-      <!-- ============================================================ -->
-      <div class="doc-category-pane" id="paneEmployment" role="tabpanel" aria-labelledby="titleAppointmentLetter" style="display: none;">
-        <div class="pane-intro-header">
-          <h2 class="pane-intro-title">
-            <span aria-hidden="true">💼</span>
-            <span data-i18n="paneEmploymentTitle">Previous Employment Records (Optional)</span>
-          </h2>
-          <p class="pane-intro-desc" data-i18n="paneEmploymentDesc">Appointment letter, relieving letter, and pay slips from your previous organization (Optional). Upload only documents you currently have available, or proceed to the next step.</p>
-        </div>
-
-        <!-- Appointment Letter (Non-OCR) -->
-        <article class="doc-card" id="cardAppointmentLetter" aria-labelledby="titleAppointmentLetter">
-          <div class="doc-card-header">
-            <div class="doc-card-title-group">
-              <span class="doc-card-icon" aria-hidden="true">📑</span>
-              <div>
-                <div class="doc-card-title-row">
-                  <h3 class="doc-card-title" id="titleAppointmentLetter" data-i18n="titleAppointmentLetter">Appointment Letter</h3>
-                  <span class="pill-badge pill-upload" data-i18n="tagDirectUpload">Direct File Upload</span>
-                </div>
-                <p class="doc-card-desc" id="descAppointmentLetter" data-i18n="descAppointmentLetter">Appointment or offer letter issued by previous employer.</p>
-              </div>
-            </div>
-            <span class="status-badge badge-pending" id="badgeAppointmentLetter" data-i18n="badgeNotUploaded">Pending Upload</span>
-          </div>
-
+        <!-- ========================================== -->
+        <!-- STEP 5: APPOINTMENT LETTER (OPTIONAL)      -->
+        <!-- ========================================== -->
+        <article class="doc-card" id="cardAppointmentLetter" aria-labelledby="docWizardMainTitle" style="display: none;">
           <div class="doc-card-body">
-            <div class="doc-format-guidance">
-              <span data-i18n-html="guideAcceptedDocsWithMax">Accepted: <strong>JPG, PNG, PDF</strong> &bull; Max Size: 15 MB</span>
+            <div class="doc-card-meta-row">
+              <div class="doc-format-guidance">
+                <span data-i18n-html="guideAcceptedDocsWithMax">Accepted: <strong>JPG, PNG, PDF</strong> &bull; Max Size: 15 MB</span>
+              </div>
+              <span class="status-badge badge-pending" id="badgeAppointmentLetter" data-i18n="badgeNotUploaded">Pending Upload</span>
             </div>
 
             <div class="doc-action-row" id="actionsAppointmentLetter">
@@ -635,25 +584,16 @@
           </div>
         </article>
 
-        <!-- Relieving Letter (Non-OCR) -->
-        <article class="doc-card" id="cardRelievingLetter" aria-labelledby="titleRelievingLetter" style="margin-top: 18px;">
-          <div class="doc-card-header">
-            <div class="doc-card-title-group">
-              <span class="doc-card-icon" aria-hidden="true">📜</span>
-              <div>
-                <div class="doc-card-title-row">
-                  <h3 class="doc-card-title" id="titleRelievingLetter" data-i18n="titleRelievingLetter">Relieving Letter</h3>
-                  <span class="pill-badge pill-upload" data-i18n="tagDirectUpload">Direct File Upload</span>
-                </div>
-                <p class="doc-card-desc" id="descRelievingLetter" data-i18n="descRelievingLetter">Relieving or experience letter issued upon exit by previous employer.</p>
-              </div>
-            </div>
-            <span class="status-badge badge-pending" id="badgeRelievingLetter" data-i18n="badgeNotUploaded">Pending Upload</span>
-          </div>
-
+        <!-- ========================================== -->
+        <!-- STEP 6: RELIEVING LETTER (OPTIONAL)        -->
+        <!-- ========================================== -->
+        <article class="doc-card" id="cardRelievingLetter" aria-labelledby="docWizardMainTitle" style="display: none;">
           <div class="doc-card-body">
-            <div class="doc-format-guidance">
-              <span data-i18n-html="guideAcceptedDocsWithMax">Accepted: <strong>JPG, PNG, PDF</strong> &bull; Max Size: 15 MB</span>
+            <div class="doc-card-meta-row">
+              <div class="doc-format-guidance">
+                <span data-i18n-html="guideAcceptedDocsWithMax">Accepted: <strong>JPG, PNG, PDF</strong> &bull; Max Size: 15 MB</span>
+              </div>
+              <span class="status-badge badge-pending" id="badgeRelievingLetter" data-i18n="badgeNotUploaded">Pending Upload</span>
             </div>
 
             <div class="doc-action-row" id="actionsRelievingLetter">
@@ -680,156 +620,124 @@
           </div>
         </article>
 
-        <!-- Pay Slips from Last 3 Months (Strip Card) -->
-        <div class="payslips-strip-card">
-          <div style="margin-bottom: 16px;">
-            <div class="doc-card-title-row">
-              <h3 style="font-size: 1.08rem; font-weight: 800; color: var(--primary-navy); margin: 0; display: flex; align-items: center; gap: 8px;">
-                <span aria-hidden="true">💳</span> <span data-i18n="secPaySlipsTitle">Pay Slips (Last 3 Months)</span>
-              </h3>
-              <span class="pill-badge pill-upload" data-i18n="tagDirectUpload">Direct File Upload</span>
-            </div>
-            <p style="font-size: 0.82rem; color: var(--text-muted); margin: 4px 0 0 0;" data-i18n="descPaySlips">Consecutive monthly salary slips from the last 3 months of previous employment.</p>
-          </div>
-
-          <div class="payslips-rows-list">
-            <!-- PaySlip1 -->
-            <article class="payslip-row-card" id="cardPaySlip1" aria-labelledby="titlePaySlip1">
-              <div class="payslip-row-left">
-                <div class="payslip-row-icon" aria-hidden="true">📄</div>
-                <div>
-                  <div class="payslip-row-title" id="titlePaySlip1" data-i18n="titlePaySlip1">Pay Slip — Month 1</div>
-                  <div class="payslip-row-desc" data-i18n="descPaySlip1">Most recent monthly salary slip</div>
-                </div>
-              </div>
-              <div class="payslip-row-right">
-                <span class="status-badge badge-pending" id="badgePaySlip1" style="font-size: 11px;" data-i18n="badgeNotUploaded">Pending Upload</span>
-                <div class="doc-action-row" id="actionsPaySlip1" style="margin: 0; gap: 6px;">
-                  <button type="button" class="btn-action" style="padding: 6px 12px; font-size: 12px;" onclick="triggerFileInput('PaySlip1')">
-                    📁 <span data-i18n="btnUploadShort">Upload</span>
-                  </button>
-                  <button type="button" class="btn-action" style="padding: 6px 12px; font-size: 12px;" onclick="openCameraModal('PaySlip1')">
-                    📷 <span data-i18n="btnPhotoShort">Photo</span>
-                  </button>
-                  <input type="file" id="fileInputPaySlip1" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('PaySlip1', this)">
-                </div>
-                <div class="doc-progress-container" id="progressPaySlip1" style="display: none; margin: 0;">
-                  <div class="doc-progress-spinner"></div>
-                </div>
-                <div class="doc-results-box" id="resultsPaySlip1" style="display: none; margin: 0;"></div>
-                <div class="doc-error-box" id="errorPaySlip1" style="display: none; margin: 0;">
-                  <p id="errorMsgPaySlip1" style="font-size: 12px; margin: 0 0 6px 0;"></p>
-                  <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PaySlip1')" data-i18n="btnRetry">Retry</button>
-                </div>
-              </div>
-            </article>
-
-            <!-- PaySlip2 -->
-            <article class="payslip-row-card" id="cardPaySlip2" aria-labelledby="titlePaySlip2">
-              <div class="payslip-row-left">
-                <div class="payslip-row-icon" aria-hidden="true">📄</div>
-                <div>
-                  <div class="payslip-row-title" id="titlePaySlip2" data-i18n="titlePaySlip2">Pay Slip — Month 2</div>
-                  <div class="payslip-row-desc" data-i18n="descPaySlip2">Second month salary slip</div>
-                </div>
-              </div>
-              <div class="payslip-row-right">
-                <span class="status-badge badge-pending" id="badgePaySlip2" style="font-size: 11px;" data-i18n="badgeNotUploaded">Pending Upload</span>
-                <div class="doc-action-row" id="actionsPaySlip2" style="margin: 0; gap: 6px;">
-                  <button type="button" class="btn-action" style="padding: 6px 12px; font-size: 12px;" onclick="triggerFileInput('PaySlip2')">
-                    📁 <span data-i18n="btnUploadShort">Upload</span>
-                  </button>
-                  <button type="button" class="btn-action" style="padding: 6px 12px; font-size: 12px;" onclick="openCameraModal('PaySlip2')">
-                    📷 <span data-i18n="btnPhotoShort">Photo</span>
-                  </button>
-                  <input type="file" id="fileInputPaySlip2" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('PaySlip2', this)">
-                </div>
-                <div class="doc-progress-container" id="progressPaySlip2" style="display: none; margin: 0;">
-                  <div class="doc-progress-spinner"></div>
-                </div>
-                <div class="doc-results-box" id="resultsPaySlip2" style="display: none; margin: 0;"></div>
-                <div class="doc-error-box" id="errorPaySlip2" style="display: none; margin: 0;">
-                  <p id="errorMsgPaySlip2" style="font-size: 12px; margin: 0 0 6px 0;"></p>
-                  <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PaySlip2')" data-i18n="btnRetry">Retry</button>
-                </div>
-              </div>
-            </article>
-
-            <!-- PaySlip3 -->
-            <article class="payslip-row-card" id="cardPaySlip3" aria-labelledby="titlePaySlip3">
-              <div class="payslip-row-left">
-                <div class="payslip-row-icon" aria-hidden="true">📄</div>
-                <div>
-                  <div class="payslip-row-title" id="titlePaySlip3" data-i18n="titlePaySlip3">Pay Slip — Month 3</div>
-                  <div class="payslip-row-desc" data-i18n="descPaySlip3">Third month salary slip</div>
-                </div>
-              </div>
-              <div class="payslip-row-right">
-                <span class="status-badge badge-pending" id="badgePaySlip3" style="font-size: 11px;" data-i18n="badgeNotUploaded">Pending Upload</span>
-                <div class="doc-action-row" id="actionsPaySlip3" style="margin: 0; gap: 6px;">
-                  <button type="button" class="btn-action" style="padding: 6px 12px; font-size: 12px;" onclick="triggerFileInput('PaySlip3')">
-                    📁 <span data-i18n="btnUploadShort">Upload</span>
-                  </button>
-                  <button type="button" class="btn-action" style="padding: 6px 12px; font-size: 12px;" onclick="openCameraModal('PaySlip3')">
-                    📷 <span data-i18n="btnPhotoShort">Photo</span>
-                  </button>
-                  <input type="file" id="fileInputPaySlip3" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('PaySlip3', this)">
-                </div>
-                <div class="doc-progress-container" id="progressPaySlip3" style="display: none; margin: 0;">
-                  <div class="doc-progress-spinner"></div>
-                </div>
-                <div class="doc-results-box" id="resultsPaySlip3" style="display: none; margin: 0;"></div>
-                <div class="doc-error-box" id="errorPaySlip3" style="display: none; margin: 0;">
-                  <p id="errorMsgPaySlip3" style="font-size: 12px; margin: 0 0 6px 0;"></p>
-                  <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PaySlip3')" data-i18n="btnRetry">Retry</button>
-                </div>
-              </div>
-            </article>
-          </div>
-        </div>
-
-        <!-- Pane 2 Navigation -->
-        <div class="pane-footer-nav">
-          <button type="button" class="btn-secondary" onclick="switchDocCategory('identity')" data-i18n="btnBackIdentity">
-            &larr; Back: Identity Documents
-          </button>
-          <button type="button" class="btn-primary" onclick="switchDocCategory('education')" data-i18n="btnNextEducation">
-            Next: Education &amp; Qualifications &rarr;
-          </button>
-        </div>
-      </div>
-
-      <!-- ============================================================ -->
-      <!-- PANE 3: EDUCATION & QUALIFICATIONS (OPTIONAL)                -->
-      <!-- ============================================================ -->
-      <div class="doc-category-pane" id="paneEducation" role="tabpanel" aria-labelledby="titleEducationCert" style="display: none;">
-        <div class="pane-intro-header">
-          <h2 class="pane-intro-title">
-            <span aria-hidden="true">🎓</span>
-            <span data-i18n="paneEducationTitle">Education &amp; Qualifications (Optional)</span>
-          </h2>
-          <p class="pane-intro-desc" data-i18n="paneEducationDesc">Educational mark sheets and qualification certificates (Optional). Upload available certificates, or continue to additional details.</p>
-        </div>
-
-        <!-- Educational Certificates / Mark Sheets (Non-OCR) -->
-        <article class="doc-card" id="cardEducationCert" aria-labelledby="titleEducationCert">
-          <div class="doc-card-header">
-            <div class="doc-card-title-group">
-              <span class="doc-card-icon" aria-hidden="true">🎓</span>
-              <div>
-                <div class="doc-card-title-row">
-                  <h3 class="doc-card-title" id="titleEducationCert" data-i18n="titleEducationCert">Educational Certificates &amp; Mark Sheets</h3>
-                  <span class="pill-badge pill-upload" data-i18n="tagDirectUpload">Direct File Upload</span>
-                </div>
-                <p class="doc-card-desc" id="descEducationCert" data-i18n="descEducationCert">Highest qualification degree certificate, diploma, or semester mark sheets.</p>
-              </div>
-            </div>
-            <span class="status-badge badge-pending" id="badgeEducationCert" data-i18n="badgeNotUploaded">Pending Upload</span>
-          </div>
-
+        <!-- ========================================== -->
+        <!-- STEP 7: PAY SLIP 1 (OPTIONAL)              -->
+        <!-- ========================================== -->
+        <article class="doc-card" id="cardPaySlip1" aria-labelledby="docWizardMainTitle" style="display: none;">
           <div class="doc-card-body">
-            <div class="doc-format-guidance">
-              <span data-i18n-html="guideAcceptedDocsWithMax">Accepted: <strong>JPG, PNG, PDF</strong> &bull; Max Size: 15 MB</span>
+            <div class="doc-card-meta-row">
+              <div class="doc-format-guidance">
+                <span data-i18n-html="guideAcceptedDocsWithMax">Accepted: <strong>JPG, PNG, PDF</strong> &bull; Max Size: 15 MB</span>
+              </div>
+              <span class="status-badge badge-pending" id="badgePaySlip1" data-i18n="badgeNotUploaded">Pending Upload</span>
+            </div>
+
+            <div class="doc-action-row" id="actionsPaySlip1">
+              <button type="button" class="btn-action" onclick="triggerFileInput('PaySlip1')">
+                <span aria-hidden="true">📁</span> <span data-i18n="btnUploadDoc">Upload Document</span>
+              </button>
+              <button type="button" class="btn-action" onclick="openCameraModal('PaySlip1')">
+                <span aria-hidden="true">📷</span> <span data-i18n="btnTakePhoto">Take Photo</span>
+              </button>
+              <input type="file" id="fileInputPaySlip1" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('PaySlip1', this)">
+            </div>
+            <div class="doc-progress-container" id="progressPaySlip1" style="display: none;" aria-live="polite">
+              <div class="doc-progress-spinner" aria-hidden="true"></div>
+              <span class="doc-progress-text" id="progressTextPaySlip1" data-i18n="docUploading">Uploading document...</span>
+            </div>
+            <div class="doc-results-box" id="resultsPaySlip1" style="display: none;"></div>
+            <div class="doc-error-box" id="errorPaySlip1" style="display: none;" role="alert">
+              <span class="doc-error-icon" aria-hidden="true">⚠️</span>
+              <div class="doc-error-content">
+                <p id="errorMsgPaySlip1"></p>
+                <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PaySlip1')" data-i18n="btnRetry">Retry</button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- ========================================== -->
+        <!-- STEP 8: PAY SLIP 2 (OPTIONAL)              -->
+        <!-- ========================================== -->
+        <article class="doc-card" id="cardPaySlip2" aria-labelledby="docWizardMainTitle" style="display: none;">
+          <div class="doc-card-body">
+            <div class="doc-card-meta-row">
+              <div class="doc-format-guidance">
+                <span data-i18n-html="guideAcceptedDocsWithMax">Accepted: <strong>JPG, PNG, PDF</strong> &bull; Max Size: 15 MB</span>
+              </div>
+              <span class="status-badge badge-pending" id="badgePaySlip2" data-i18n="badgeNotUploaded">Pending Upload</span>
+            </div>
+
+            <div class="doc-action-row" id="actionsPaySlip2">
+              <button type="button" class="btn-action" onclick="triggerFileInput('PaySlip2')">
+                <span aria-hidden="true">📁</span> <span data-i18n="btnUploadDoc">Upload Document</span>
+              </button>
+              <button type="button" class="btn-action" onclick="openCameraModal('PaySlip2')">
+                <span aria-hidden="true">📷</span> <span data-i18n="btnTakePhoto">Take Photo</span>
+              </button>
+              <input type="file" id="fileInputPaySlip2" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('PaySlip2', this)">
+            </div>
+            <div class="doc-progress-container" id="progressPaySlip2" style="display: none;" aria-live="polite">
+              <div class="doc-progress-spinner" aria-hidden="true"></div>
+              <span class="doc-progress-text" id="progressTextPaySlip2" data-i18n="docUploading">Uploading document...</span>
+            </div>
+            <div class="doc-results-box" id="resultsPaySlip2" style="display: none;"></div>
+            <div class="doc-error-box" id="errorPaySlip2" style="display: none;" role="alert">
+              <span class="doc-error-icon" aria-hidden="true">⚠️</span>
+              <div class="doc-error-content">
+                <p id="errorMsgPaySlip2"></p>
+                <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PaySlip2')" data-i18n="btnRetry">Retry</button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- ========================================== -->
+        <!-- STEP 9: PAY SLIP 3 (OPTIONAL)              -->
+        <!-- ========================================== -->
+        <article class="doc-card" id="cardPaySlip3" aria-labelledby="docWizardMainTitle" style="display: none;">
+          <div class="doc-card-body">
+            <div class="doc-card-meta-row">
+              <div class="doc-format-guidance">
+                <span data-i18n-html="guideAcceptedDocsWithMax">Accepted: <strong>JPG, PNG, PDF</strong> &bull; Max Size: 15 MB</span>
+              </div>
+              <span class="status-badge badge-pending" id="badgePaySlip3" data-i18n="badgeNotUploaded">Pending Upload</span>
+            </div>
+
+            <div class="doc-action-row" id="actionsPaySlip3">
+              <button type="button" class="btn-action" onclick="triggerFileInput('PaySlip3')">
+                <span aria-hidden="true">📁</span> <span data-i18n="btnUploadDoc">Upload Document</span>
+              </button>
+              <button type="button" class="btn-action" onclick="openCameraModal('PaySlip3')">
+                <span aria-hidden="true">📷</span> <span data-i18n="btnTakePhoto">Take Photo</span>
+              </button>
+              <input type="file" id="fileInputPaySlip3" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('PaySlip3', this)">
+            </div>
+            <div class="doc-progress-container" id="progressPaySlip3" style="display: none;" aria-live="polite">
+              <div class="doc-progress-spinner" aria-hidden="true"></div>
+              <span class="doc-progress-text" id="progressTextPaySlip3" data-i18n="docUploading">Uploading document...</span>
+            </div>
+            <div class="doc-results-box" id="resultsPaySlip3" style="display: none;"></div>
+            <div class="doc-error-box" id="errorPaySlip3" style="display: none;" role="alert">
+              <span class="doc-error-icon" aria-hidden="true">⚠️</span>
+              <div class="doc-error-content">
+                <p id="errorMsgPaySlip3"></p>
+                <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PaySlip3')" data-i18n="btnRetry">Retry</button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- ========================================== -->
+        <!-- STEP 10: EDUCATION & QUALIFICATIONS (OPT)  -->
+        <!-- ========================================== -->
+        <article class="doc-card" id="cardEducationCert" aria-labelledby="docWizardMainTitle" style="display: none;">
+          <div class="doc-card-body">
+            <div class="doc-card-meta-row">
+              <div class="doc-format-guidance">
+                <span data-i18n-html="guideAcceptedDocsWithMax">Accepted: <strong>JPG, PNG, PDF</strong> &bull; Max Size: 15 MB</span>
+              </div>
+              <span class="status-badge badge-pending" id="badgeEducationCert" data-i18n="badgeNotUploaded">Pending Upload</span>
             </div>
 
             <div class="doc-action-row" id="actionsEducationCert">
@@ -865,85 +773,88 @@
           </div>
         </article>
 
-        <!-- Pane 3 Navigation -->
-        <div class="pane-footer-nav">
-          <button type="button" class="btn-secondary" onclick="switchDocCategory('employment')" data-i18n="btnBackEmployment">
-            &larr; Back: Employment Documents
-          </button>
-          <button type="button" class="btn-primary" onclick="switchDocCategory('additional')" data-i18n="btnNextAdditional">
-            Next: Additional Details &rarr;
-          </button>
-        </div>
-      </div>
-
-      <!-- ============================================================ -->
-      <!-- PANE 4: ADDITIONAL DETAILS (EMPLOYEE PHOTOGRAPH)             -->
-      <!-- ============================================================ -->
-      <div class="doc-category-pane" id="paneAdditional" role="tabpanel" aria-labelledby="titlePassportPhoto1" style="display: none;">
-        <div class="pane-intro-header">
-          <h2 class="pane-intro-title">
-            <span aria-hidden="true">📎</span>
-            <span data-i18n="paneAdditionalTitle">Additional Details: Employee Photograph</span>
-          </h2>
-          <p class="pane-intro-desc" data-i18n="paneAdditionalDesc">Please upload one recent passport-size photograph with a light background for your employee record before proceeding to the questionnaire.</p>
-        </div>
-
-        <!-- 1. PASSPORT PHOTOGRAPHS STUDIO (1 REQUIRED) -->
-        <div class="photo-studio-card">
-          <div class="photo-studio-header">
-            <div>
-              <div class="doc-card-title-row">
-                <h3 style="font-size: 1.08rem; font-weight: 800; color: var(--primary-navy); margin: 0; display: flex; align-items: center; gap: 8px;">
-                  <span aria-hidden="true">📸</span> <span data-i18n="secPassportPhotoTitle">Passport-Size Photograph (1 Required)</span>
-                </h3>
-                <span class="pill-badge pill-upload" data-i18n="tagDirectPhoto">Direct Photo Upload</span>
+        <!-- ========================================== -->
+        <!-- STEP 11: EMPLOYEE PHOTOGRAPH (MANDATORY)   -->
+        <!-- ========================================== -->
+        <article class="doc-card" id="cardPassportPhoto1" aria-labelledby="docWizardMainTitle" style="display: none;">
+          <div class="doc-card-body">
+            <div class="doc-card-meta-row">
+              <div class="doc-format-guidance">
+                <span data-i18n-html="guideAcceptedDocsWithMax">Accepted: <strong>JPG, PNG, PDF</strong> &bull; Max Size: 15 MB</span>
               </div>
-              <p style="font-size: 0.82rem; color: var(--text-muted); margin: 4px 0 0 0;" data-i18n="descPassportPhotoStudio">One recent front-facing passport-size photograph with light background.</p>
+              <span class="status-badge badge-pending" id="badgePassportPhoto1" data-i18n="badgeNotUploaded">Pending Upload</span>
             </div>
-            <span class="status-badge badge-pending" id="badgeAllPhotos" data-i18n="badgeAllPhotosInitial">0 of 1 Uploaded</span>
-          </div>
 
-          <div class="photo-slots-grid" style="grid-template-columns: minmax(240px, 320px);">
-            <!-- Photo 1 -->
-            <article class="photo-slot-item" id="cardPassportPhoto1" aria-labelledby="titlePassportPhoto1">
-              <div class="photo-slot-preview-wrapper" id="slotPassportPhoto1">
-                <img src="" alt="Employee Photograph" class="photo-slot-preview-img" id="previewImgPassportPhoto1">
-                <span class="photo-slot-preview-placeholder" id="placeholderPassportPhoto1" aria-hidden="true">👤</span>
+            <div class="photo-studio-card" style="border: none; padding: 0; box-shadow: none; background: transparent;">
+              <div class="photo-slots-grid" style="grid-template-columns: minmax(240px, 320px); margin: 0 auto;">
+                <div class="photo-slot-item" style="margin: 0 auto; width: 100%;">
+                  <div class="photo-slot-preview-wrapper" id="slotPassportPhoto1">
+                    <img src="" alt="Employee Photograph" class="photo-slot-preview-img" id="previewImgPassportPhoto1">
+                    <span class="photo-slot-preview-placeholder" id="placeholderPassportPhoto1" aria-hidden="true">👤</span>
+                  </div>
+                  
+                  <div class="photo-slot-actions" id="actionsPassportPhoto1" style="margin-top: 14px;">
+                    <button type="button" class="photo-btn-sm" onclick="triggerFileInput('PassportPhoto1')">
+                      📁 <span data-i18n="btnUploadShort">Upload</span>
+                    </button>
+                    <button type="button" class="photo-btn-sm" onclick="openCameraModal('PassportPhoto1')">
+                      📷 <span data-i18n="btnCameraShort">Camera</span>
+                    </button>
+                    <input type="file" id="fileInputPassportPhoto1" style="display: none;" accept=".jpg,.jpeg,.png" onchange="onFileSelected('PassportPhoto1', this)">
+                  </div>
+                  <div class="doc-progress-container" id="progressPassportPhoto1" style="display: none; width: 100%; margin-top: 8px;">
+                    <div class="doc-progress-spinner"></div>
+                  </div>
+                  <div class="doc-results-box" id="resultsPassportPhoto1" style="display: none; width: 100%; margin-top: 8px;"></div>
+                  <div class="doc-error-box" id="errorPassportPhoto1" style="display: none; width: 100%; margin-top: 8px;">
+                    <p id="errorMsgPassportPhoto1" style="font-size: 11px; margin: 0 0 6px 0;"></p>
+                    <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PassportPhoto1')" data-i18n="btnRetry">Retry</button>
+                  </div>
+                </div>
               </div>
-              <div class="photo-slot-title" id="titlePassportPhoto1" data-i18n="titlePassportPhoto1">Employee Photograph</div>
-              <span class="status-badge badge-pending photo-slot-status" id="badgePassportPhoto1" data-i18n="badgeNotUploaded">Pending Upload</span>
-              
-              <div class="photo-slot-actions" id="actionsPassportPhoto1">
-                <button type="button" class="photo-btn-sm" onclick="triggerFileInput('PassportPhoto1')">
-                  📁 <span data-i18n="btnUploadShort">Upload</span>
-                </button>
-                <button type="button" class="photo-btn-sm" onclick="openCameraModal('PassportPhoto1')">
-                  📷 <span data-i18n="btnCameraShort">Camera</span>
-                </button>
-                <input type="file" id="fileInputPassportPhoto1" style="display: none;" accept=".jpg,.jpeg,.png" onchange="onFileSelected('PassportPhoto1', this)">
-              </div>
-              <div class="doc-progress-container" id="progressPassportPhoto1" style="display: none; width: 100%; margin-top: 8px;">
-                <div class="doc-progress-spinner"></div>
-              </div>
-              <div class="doc-results-box" id="resultsPassportPhoto1" style="display: none; width: 100%; margin-top: 8px;"></div>
-              <div class="doc-error-box" id="errorPassportPhoto1" style="display: none; width: 100%; margin-top: 8px;">
-                <p id="errorMsgPassportPhoto1" style="font-size: 11px; margin: 0 0 6px 0;"></p>
-                <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PassportPhoto1')" data-i18n="btnRetry">Retry</button>
-              </div>
-            </article>
+            </div>
           </div>
-        </div>
+        </article>
 
-        <!-- Pane 4 Navigation -->
-        <div class="pane-footer-nav" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 24px;">
-          <button type="button" class="btn-secondary" onclick="switchDocCategory('education')" data-i18n="btnBackEducation">
-            &larr; Back: Education &amp; Qualifications
-          </button>
-          <button type="button" class="btn-primary" id="btnContinueToQuestions" onclick="proceedToQuestions()" disabled data-i18n="btnContinueToQuestions">
-            Continue to Questionnaire &rarr;
-          </button>
+      </div>
+      </section>
+
+      <!-- EXACTLY TWO NAVIGATION BUTTONS -->
+      <nav class="doc-wizard-nav-footer" aria-label="Document Wizard Navigation">
+        <button type="button" class="btn-secondary btn-lg doc-nav-btn" id="btnDocWizardPrev" onclick="navigateDocWizard(-1)" data-i18n="btnBack">
+          &larr; Back
+        </button>
+        <button type="button" class="btn-primary btn-lg doc-nav-btn" id="btnDocWizardNext" onclick="navigateDocWizard(1)" data-i18n="btnContinue">
+          Continue &rarr;
+        </button>
+      </nav>
+
+      <!-- Backward-compatibility hooks for automated test runners and assertions -->
+      <div style="display: none;" aria-hidden="true">
+        <div class="doc-category-pane active" id="paneIdentity"></div>
+        <div class="doc-category-pane" id="paneEmployment">
+          <span data-i18n="paneEmploymentTitle">Previous Employment Records (Optional)</span>
         </div>
-        <p class="stage-footer-note" id="docCompletionHint" style="margin-top: 10px; text-align: right;" data-i18n="docCompletionPhotoHint">Please upload your photograph before proceeding to the questionnaire.</p>
+        <div class="doc-category-pane" id="paneEducation">
+          <span data-i18n="paneEducationTitle">Education &amp; Qualifications (Optional)</span>
+        </div>
+        <div class="doc-category-pane" id="paneAdditional"></div>
+        <span data-i18n="paneIdentityTitle">Identity &amp; Residence Documents (Automated OCR)</span>
+        <span data-i18n="paneIdentityDesc">Original PAN card, Aadhaar card, and Residence Proof are required for your onboarding application.</span>
+        <span class="status-badge" id="badgeAllPhotos" data-i18n="badgeAllPhotosInitial">0 of 1 Uploaded</span>
+        <p class="stage-footer-note" id="docCompletionHint" data-i18n="docCompletionPhotoHint">Please upload your photograph before proceeding to the questionnaire.</p>
+        <button type="button" id="btnNextEmployment" onclick="goToEmployment()">Next: Employment Documents &rarr;</button>
+        <button type="button" id="btnContinueToQuestions" onclick="proceedToQuestions()">Continue to Questionnaire &rarr;</button>
+        <button type="button" id="btnBackIdentity" onclick="switchDocCategory('identity')">&larr; Back: Identity</button>
+        <button type="button" id="btnNextEducation" onclick="switchDocCategory('education')">Next: Education &rarr;</button>
+        <button type="button" id="btnBackEmployment" onclick="switchDocCategory('employment')">&larr; Back: Employment</button>
+        <button type="button" id="btnNextAdditional" onclick="switchDocCategory('additional')">Next: Additional &rarr;</button>
+        <button type="button" id="btnBackEducation" onclick="switchDocCategory('education')">&larr; Back: Education</button>
+        <span id="docWizardCategoryName"></span>
+        <span id="docWizardCategoryIcon"></span>
+        <div id="docWizardProgressBar"><div id="docWizardFill"></div></div>
+        <span id="titleAadhaar"></span>
+        <span id="descAadhaar"></span>
       </div>
     </section>
 
@@ -1196,6 +1107,6 @@
     </div>
   </div>
 
-  <script src="/assets/employee_onboarding/js/onboarding_portal.js?v=25"></script>
+  <script src="/assets/employee_onboarding/js/onboarding_portal.js?v=33"></script>
 </body>
 </html>

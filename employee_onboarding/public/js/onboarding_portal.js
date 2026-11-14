@@ -152,8 +152,12 @@
     ttsAvailable: false,
     voicesLoaded: false,
     previousStageBeforeLanguageChange: null,
-    _currentDiscrepancy: null
+    _currentDiscrepancy: null,
+    currentDocStepIndex: 0,
+    _lastSpokenDoc: null,
+    _lastSpokenLang: null
   };
+  window.state = state;
 
   const LANG_TAGS = {
     en: "en-IN",
@@ -561,6 +565,28 @@
     "ariaCameraResidenceCurrent": "Take Residence Proof photo with camera",
     "ariaUploadResidencePerm": "Upload Permanent Residence Proof from device",
     "ariaCameraResidencePerm": "Take photo with camera",
+    "docWizardStep": "Document {current} of {total}",
+    "docWizardProgress": "Document wizard progress",
+    "btnListenAgain": "Listen",
+    "ariaListenAgain": "Listen to instruction aloud",
+    "msgConfirmDocToContinue": "Please complete and confirm the details for this document before proceeding.",
+    "msgConfirmPermAddressFirst": "Please verify and confirm your permanent residence proof before continuing.",
+    "msgPermanentAddressSameNote": "Your permanent address will match your verified current residential address. No separate document upload is required.",
+    "tagDocStepMandatory": "Mandatory",
+    "tagDocStepOptional": "Optional",
+    "tagDocStepConfirmed": "Confirmed",
+    "catResidence": "Residence Verification",
+    "voice_Aadhaar": "Please upload your Aadhaar Card. Take a clear photo or upload a file.",
+    "voice_PAN": "Please upload your PAN Card. Make sure the details are clearly visible.",
+    "voice_ResidenceProofCurrent": "Please upload your Current Residence Proof, such as an electricity bill or voter card.",
+    "voice_ResidenceProofPermanent": "Please upload your Permanent Residence Proof, or confirm if it is the same as your current address.",
+    "voice_AppointmentLetter": "Please upload your previous Appointment Letter, if available. This step is optional.",
+    "voice_RelievingLetter": "Please upload your previous Relieving Letter, if available. This step is optional.",
+    "voice_PaySlip1": "Please upload your most recent monthly Pay Slip, if available. This step is optional.",
+    "voice_PaySlip2": "Please upload your second month's Pay Slip, if available. This step is optional.",
+    "voice_PaySlip3": "Please upload your third month's Pay Slip, if available. This step is optional.",
+    "voice_EducationCert": "Please upload your Educational Certificates or mark sheets, if available. This step is optional.",
+    "voice_PassportPhoto1": "Please upload your passport-size photograph with a light background.",
     "ariaCameraPreview": "Camera live preview"
   },
   "mr": {
@@ -959,6 +985,28 @@
     "ariaCameraResidenceCurrent": "कॅमेऱ्याने रहिवासी पुराव्याचा फोटो काढा",
     "ariaUploadResidencePerm": "डिव्हाइसवरून कायमचा रहिवासी पुरावा अपलोड करा",
     "ariaCameraResidencePerm": "कॅमेऱ्याने फोटो काढा",
+    "docWizardStep": "दस्तऐवज {current} / {total}",
+    "docWizardProgress": "दस्तऐवज विझार्ड प्रगती",
+    "btnListenAgain": "पुन्हा ऐका",
+    "ariaListenAgain": "सूचना मोठ्याने ऐका",
+    "msgConfirmDocToContinue": "कृपया पुढे जाण्यापूर्वी या दस्तऐवजाचे तपशील पूर्ण करा आणि पुष्टी करा.",
+    "msgConfirmPermAddressFirst": "कृपया पुढे जाण्यापूर्वी तुमच्या कायमस्वरूपी पत्त्याच्या पुराव्याची पुष्टी करा.",
+    "msgPermanentAddressSameNote": "तुमचा कायमचा पत्ता तुमच्या पडताळलेल्या सध्याच्या पत्त्याप्रमाणेच राहील. वेगळा दस्तऐवज आवश्यक नाही.",
+    "tagDocStepMandatory": "अनिवार्य",
+    "tagDocStepOptional": "ऐच्छिक",
+    "tagDocStepConfirmed": "पुष्टी केली",
+    "catResidence": "पत्त्याची पडताळणी",
+    "voice_Aadhaar": "कृपया तुमचे आधार कार्ड अपलोड करा. स्पष्ट फोटो काढा किंवा फाईल अपलोड करा.",
+    "voice_PAN": "कृपया तुमचे पॅन कार्ड अपलोड करा. सर्व माहिती स्पष्ट दिसू द्या.",
+    "voice_ResidenceProofCurrent": "कृपया तुमच्या सध्याच्या पत्त्याचा पुरावा अपलोड करा, जसे की वीज बिल किंवा मतदार ओळखपत्र.",
+    "voice_ResidenceProofPermanent": "कृपया तुमच्या कायमस्वरूपी पत्त्याचा पुरावा अपलोड करा, किंवा तो सध्याच्या पत्त्यासारखाच असल्यास तसे निवडा.",
+    "voice_AppointmentLetter": "कृपया तुमचे मागील नियुक्ती पत्र उपलब्ध असल्यास अपलोड करा. हे ऐच्छिक आहे.",
+    "voice_RelievingLetter": "कृपया तुमचे मागील कार्यमुक्ती पत्र उपलब्ध असल्यास अपलोड करा. हे ऐच्छिक आहे.",
+    "voice_PaySlip1": "कृपया तुमची सर्वात अलीकडील महिन्याची वेतन पावती उपलब्ध असल्यास अपलोड करा. हे ऐच्छिक आहे.",
+    "voice_PaySlip2": "कृपया तुमची दुसऱ्या महिन्याची वेतन पावती उपलब्ध असल्यास अपलोड करा. हे ऐच्छिक आहे.",
+    "voice_PaySlip3": "कृपया तुमची तिसऱ्या महिन्याची वेतन पावती उपलब्ध असल्यास अपलोड करा. हे ऐच्छिक आहे.",
+    "voice_EducationCert": "कृपया तुमची शैक्षणिक प्रमाणपत्रे किंवा गुणपत्रिका उपलब्ध असल्यास अपलोड करा. हे ऐच्छिक आहे.",
+    "voice_PassportPhoto1": "कृपया फिक्या पार्श्वभूमीवर असलेला तुमचा पासपोर्ट आकाराचा फोटो अपलोड करा.",
     "ariaCameraPreview": "कॅमेरा थेट पूर्वावलोकन"
   },
   "hi": {
@@ -1357,6 +1405,28 @@
     "ariaCameraResidenceCurrent": "कैमरे से वर्तमान निवास प्रमाण फोटो लें",
     "ariaUploadResidencePerm": "डिवाइस से स्थायी निवास प्रमाण अपलोड करें",
     "ariaCameraResidencePerm": "कैमरे से फोटो लें",
+    "docWizardStep": "दस्तावेज़ {current} / {total}",
+    "docWizardProgress": "दस्तावेज़ विज़ार्ड प्रगति",
+    "btnListenAgain": "पुनः सुनें",
+    "ariaListenAgain": "निर्देश को बोलकर सुनें",
+    "msgConfirmDocToContinue": "कृपया आगे बढ़ने से पहले इस दस्तावेज़ के विवरण की पुष्टि करें।",
+    "msgConfirmPermAddressFirst": "कृपया आगे बढ़ने से पहले अपने स्थायी पते के प्रमाण की पुष्टि करें।",
+    "msgPermanentAddressSameNote": "आपका स्थायी पता आपके सत्यापित वर्तमान आवासीय पते के समान रहेगा। अलग दस्तावेज़ की आवश्यकता नहीं है।",
+    "tagDocStepMandatory": "अनिवार्य",
+    "tagDocStepOptional": "वैकल्पिक",
+    "tagDocStepConfirmed": "पुष्टीकृत",
+    "catResidence": "निवास सत्यापन",
+    "voice_Aadhaar": "कृपया अपना आधार कार्ड अपलोड करें। साफ़ फोटो लें या फ़ाइल अपलोड करें।",
+    "voice_PAN": "कृपया अपना पैन कार्ड अपलोड करें। सुनिश्चित करें कि विवरण स्पष्ट दिखाई दे रहे हैं।",
+    "voice_ResidenceProofCurrent": "कृपया अपने वर्तमान पते का प्रमाण अपलोड करें, जैसे बिजली बिल या वोटर कार्ड।",
+    "voice_ResidenceProofPermanent": "कृपया अपने स्थायी पते का प्रमाण अपलोड करें, या यदि यह वर्तमान पते के समान है तो पुष्टि करें।",
+    "voice_AppointmentLetter": "कृपया अपना पिछला नियुक्ति पत्र उपलब्ध होने पर अपलोड करें। यह वैकल्पिक है।",
+    "voice_RelievingLetter": "कृपया अपना पिछला कार्यमुक्ति पत्र उपलब्ध होने पर अपलोड करें। यह वैकल्पिक है।",
+    "voice_PaySlip1": "कृपया अपनी सबसे हाल की महीने की वेतन पर्ची उपलब्ध होने पर अपलोड करें। यह वैकल्पिक है।",
+    "voice_PaySlip2": "कृपया अपने दूसरे महीने की वेतन पर्ची उपलब्ध होने पर अपलोड करें। यह वैकल्पिक है।",
+    "voice_PaySlip3": "कृपया अपने तीसरे महीने की वेतन पर्ची उपलब्ध होने पर अपलोड करें। यह वैकल्पिक है।",
+    "voice_EducationCert": "कृपया अपने शैक्षणिक प्रमाण पत्र या अंकतालिका उपलब्ध होने पर अपलोड करें। यह वैकल्पिक है।",
+    "voice_PassportPhoto1": "कृपया हल्के बैकग्राउंड वाला अपना पासपोर्ट आकार का फोटो अपलोड करें।",
     "ariaCameraPreview": "कैमरा लाइव पूर्वावलोकन"
   },
   "gu": {
@@ -1755,6 +1825,28 @@
     "ariaCameraResidenceCurrent": "કેમેરાથી રહેઠાણ પુરાવાનો ફોટો લો",
     "ariaUploadResidencePerm": "ડિવાઇસમાંથી કાયમી રહેઠાણ પુરાવો અપલોડ કરો",
     "ariaCameraResidencePerm": "કેમેરાથી ફોટો લો",
+    "docWizardStep": "દસ્તાવેજ {current} / {total}",
+    "docWizardProgress": "દસ્તાવેજ વિઝાર્ડ પ્રગતિ",
+    "btnListenAgain": "ફરીથી સાંભળો",
+    "ariaListenAgain": "સૂચના મોટેથી સાંભળો",
+    "msgConfirmDocToContinue": "કૃપા કરીને આગળ વધતા પહેલા આ દસ્તાવેજની વિગતો પૂર્ણ કરો અને પુષ્ટિ કરો.",
+    "msgConfirmPermAddressFirst": "કૃપા કરીને આગળ વધતા પહેલા તમારા કાયમી સરનામાના પુરાવાની પુષ્ટિ કરો.",
+    "msgPermanentAddressSameNote": "તમારું કાયમી સરનામું તમારા ચકાસાયેલ વર્તમાન સરનામા જેવું જ રહેશે. અલગ દસ્તાવેજની જરૂર નથી.",
+    "tagDocStepMandatory": "ફરજિયાત",
+    "tagDocStepOptional": "વૈકલ્પિક",
+    "tagDocStepConfirmed": "પુષ્ટિ થયેલ",
+    "catResidence": "સરનામું ચકાસણી",
+    "voice_Aadhaar": "કૃપા કરીને તમારું આધાર કાર્ડ અપલોડ કરો. સ્પષ્ટ ફોટો લો અથવા ફાઇલ અપલોડ કરો.",
+    "voice_PAN": "કૃપા કરીને તમારું પાન કાર્ડ અપલોડ કરો. વિગતો સ્પષ્ટ દેખાય તેની ખાતરી કરો.",
+    "voice_ResidenceProofCurrent": "કૃપા કરીને તમારા વર્તમાન સરનામાનો પુરાવો અપલોડ કરો, જેમ કે વીજળી બિલ અથવા મતદાર કાર્ડ.",
+    "voice_ResidenceProofPermanent": "કૃપા કરીને તમારા કાયમી સરનામાનો પુરાવો અપલોડ કરો, અથવા જો તે વર્તમાન સરનામા જેવો જ હોય તો પુષ્ટિ કરો.",
+    "voice_AppointmentLetter": "જો ઉપલબ્ધ હોય તો કૃપા કરીને તમારો અગાઉનો નિમણૂક પત્ર અપલોડ કરો. આ વૈકલ્પિક છે.",
+    "voice_RelievingLetter": "જો ઉપલબ્ધ હોય તો કૃપા કરીને તમારો અગાઉનો મુક્તિ પત્ર અપલોડ કરો. આ વૈકલ્પિક છે.",
+    "voice_PaySlip1": "જો ઉપલબ્ધ હોય તો કૃપા કરીને તમારી સૌથી તાજેતરની માસિક પગાર સ્લિપ અપલોડ કરો. આ વૈકલ્પિક છે.",
+    "voice_PaySlip2": "જો ઉપલબ્ધ હોય તો કૃપા કરીને તમારા બીજા મહિનાની પગાર સ્લિપ અપલોડ કરો. આ વૈકલ્પિક છે.",
+    "voice_PaySlip3": "જો ઉપલબ્ધ હોય તો કૃપા કરીને તમારા ત્રીજા મહિનાની પગાર સ્લિપ અપલોડ કરો. આ વૈકલ્પિક છે.",
+    "voice_EducationCert": "જો ઉપલબ્ધ હોય તો કૃપા કરીને તમારા શૈક્ષણિક પ્રમાણપત્રો અથવા માર્કશીટ અપલોડ કરો. આ વૈકલ્પિક છે.",
+    "voice_PassportPhoto1": "કૃપા કરીને આછા બેકગ્રાઉન્ડ સાથે તમારો પાસપોર્ટ સાઇઝનો ફોટો અપલોડ કરો.",
     "ariaCameraPreview": "કેમેરા લાઇવ પૂર્વાવલોકન"
   },
   "bn": {
@@ -2153,6 +2245,28 @@
     "ariaCameraResidenceCurrent": "ক্যামেরা দিয়ে আবাসিক প্রমাণের ছবি তুলুন",
     "ariaUploadResidencePerm": "ডিভাইস থেকে স্থায়ী আবাসিক প্রমাণ আপলোড করুন",
     "ariaCameraResidencePerm": "ক্যামেরা দিয়ে ছবি তুলুন",
+    "docWizardStep": "নথি {current} / {total}",
+    "docWizardProgress": "নথি উইজার্ড অগ্রগতি",
+    "btnListenAgain": "পুনরায় শুনুন",
+    "ariaListenAgain": "নির্দেশনাটি জোরে শুনুন",
+    "msgConfirmDocToContinue": "অগ্রসর হওয়ার আগে অনুগ্রহ করে এই নথির বিবরণ নিশ্চিত করুন।",
+    "msgConfirmPermAddressFirst": "চালিয়ে যাওয়ার আগে অনুগ্রহ করে আপনার স্থায়ী ঠিকানার প্রমাণ নিশ্চিত করুন।",
+    "msgPermanentAddressSameNote": "আপনার স্থায়ী ঠিকানা আপনার যাচাইকৃত বর্তমান ঠিকানার সাথে মিলবে। পৃথক আপলোডের প্রয়োজন নেই।",
+    "tagDocStepMandatory": "বাধ্যতামূলক",
+    "tagDocStepOptional": "ঐচ্ছিক",
+    "tagDocStepConfirmed": "নিশ্চিত",
+    "catResidence": "ঠিকানা যাচাইকরণ",
+    "voice_Aadhaar": "অনুগ্রহ করে আপনার আধার কার্ড আপলোড করুন। পরিষ্কার ছবি তুলুন বা ফাইল আপলোড করুন।",
+    "voice_PAN": "অনুগ্রহ করে আপনার প্যান কার্ড আপলোড করুন। বিশদগুলি স্পষ্টভাবে দৃশ্যমান তা নিশ্চিত করুন।",
+    "voice_ResidenceProofCurrent": "অনুগ্রহ করে আপনার বর্তমান ঠিকানার প্রমাণ আপলোড করুন, যেমন বিদ্যুৎ বিল বা ভোটার কার্ড।",
+    "voice_ResidenceProofPermanent": "অনুগ্রহ করে আপনার স্থায়ী ঠিকানার প্রমাণ আপলোড করুন, বা বর্তমান ঠিকানার মতো হলে নিশ্চিত করুন।",
+    "voice_AppointmentLetter": "যদি উপলব্ধ থাকে তবে অনুগ্রহ করে পূর্ববর্তী নিয়োগপত্র আপলোড করুন। এটি ঐচ্ছিক।",
+    "voice_RelievingLetter": "যদি উপলব্ধ থাকে তবে অনুগ্রহ করে পূর্ববর্তী রিলিজ লেটার আপলোড করুন। এটি ঐচ্ছিক।",
+    "voice_PaySlip1": "যদি উপলব্ধ থাকে তবে অনুগ্রহ করে সাম্প্রতিক মাসের পে স্লিপ আপলোড করুন। এটি ঐচ্ছিক।",
+    "voice_PaySlip2": "যদি উপলব্ধ থাকে তবে অনুগ্রহ করে দ্বিতীয় মাসের পে স্লিপ আপলোড করুন। এটি ঐচ্ছিক।",
+    "voice_PaySlip3": "যদি উপলব্ধ থাকে তবে অনুগ্রহ করে তৃতীয় মাসের পে স্লিপ আপলোড করুন। এটি ঐচ্ছিক।",
+    "voice_EducationCert": "যদি উপলব্ধ থাকে তবে অনুগ্রহ করে আপনার শিক্ষাগত শংসাপত্র বা মার্কশিট আপলোড করুন। এটি ঐচ্ছিক।",
+    "voice_PassportPhoto1": "অনুগ্রহ করে হালকা পটভূমির সাথে আপনার পাসপোর্ট সাইজের ছবি আপলোড করুন।",
     "ariaCameraPreview": "ক্যামেরা লাইভ প্রিভিউ"
   }
 };
@@ -2221,7 +2335,7 @@
             showGlobalAlert(t("fileTooLarge"), true);
             return;
           }
-          processDocumentFile(docType, file);
+          return processDocumentFile(docType, file);
         }
       }, false);
     });
@@ -2289,7 +2403,8 @@
     if (meta && meta.content && meta.content !== "{{ csrf_token }}") {
       return meta.content;
     }
-    const match = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/);
+    const cookieStr = typeof document !== "undefined" && document.cookie ? document.cookie : "";
+    const match = cookieStr.match(/(?:^|;\s*)csrf_token=([^;]+)/);
     if (match) {
       return decodeURIComponent(match[1]);
     }
@@ -2374,6 +2489,7 @@
     }
   }
 
+  let globalAlertTimer = null;
   function showGlobalAlert(message, isError) {
     const box = $("globalAlert");
     const text = $("globalAlertText");
@@ -2383,12 +2499,22 @@
     icon.innerText = isError ? "⚠️" : "ℹ️";
     box.className = "alert-banner " + (isError ? "alert-danger" : "alert-info");
     box.style.display = "flex";
+
+    if (globalAlertTimer) clearTimeout(globalAlertTimer);
+    globalAlertTimer = setTimeout(function () {
+      hideGlobalAlert();
+    }, 5000);
   }
 
-  window.hideGlobalAlert = function () {
+  function hideGlobalAlert() {
     const box = $("globalAlert");
     if (box) box.style.display = "none";
-  };
+    if (globalAlertTimer) {
+      clearTimeout(globalAlertTimer);
+      globalAlertTimer = null;
+    }
+  }
+  window.hideGlobalAlert = hideGlobalAlert;
 
   function showStage(stageId) {
     // Prevent premature navigation to questionnaire or review before required documents are completed
@@ -2413,6 +2539,22 @@
     const target = $(stageId);
     if (target) target.classList.add("active");
     window.scrollTo({ top: 0, behavior: "smooth" });
+
+    if (stageId === "stageDocuments") {
+      let step = state.currentDocStepIndex || 0;
+      const savedStep = sessionStorage.getItem("onb_doc_step");
+      if (typeof clampDocStep === "function") {
+        step = clampDocStep(savedStep !== null ? savedStep : step);
+      } else if (savedStep !== null) {
+        const parsed = parseInt(savedStep, 10);
+        if (!isNaN(parsed) && parsed >= 0 && parsed < (window.DOC_STEPS || []).length) {
+          step = parsed;
+        }
+      }
+      if (typeof window.showDocStep === "function") {
+        window.showDocStep(step, true);
+      }
+    }
 
     const btnChange = $("btnChangeLang");
     if (btnChange) {
@@ -2515,6 +2657,19 @@
       btnChange.style.display = state.currentStageId === "stageLanguage" ? "none" : "inline-block";
     }
 
+    // 6b. Ensure wizard navigation buttons always have exactly one clean arrow
+    const wizardNextBtn = $("btnDocWizardNext");
+    if (wizardNextBtn && typeof formatButtonWithArrow === "function") {
+      const idx = state.currentDocStepIndex || 0;
+      const isLast = (idx === (window.DOC_STEPS || []).length - 1);
+      const nextLabel = isLast ? (t("btnContinueToQuestions") || t("btnContinue")) : t("btnContinue");
+      wizardNextBtn.innerHTML = formatButtonWithArrow(nextLabel, "right");
+    }
+    const wizardPrevBtn = $("btnDocWizardPrev");
+    if (wizardPrevBtn && typeof formatButtonWithArrow === "function") {
+      wizardPrevBtn.innerHTML = formatButtonWithArrow(t("btnBack"), "left");
+    }
+
     // 7. Stepper header
     if (state.currentStep) {
       updateStepper(state.currentStep, state.currentTitleKey || ("step" + state.currentStep));
@@ -2571,7 +2726,7 @@
             <div class="confirmed-check-row">
               <span class="confirmed-check-icon">&check;</span>
               <span class="confirmed-check-text">${t("detailsConfirmedCandidate")}</span>
-              <button type="button" class="btn-link-sm" onclick="retryDocument('${docType}')">${t("btnChange")}</button>
+              <button type="button" class="btn-link-sm btn-change-doc" onclick="retryDocument('${docType}')">&#x21bb; ${t("btnChange")}</button>
             </div>
           `;
         }
@@ -2661,6 +2816,8 @@
   // ============================================================
   window.selectLanguage = async function (langCode, langLabel) {
     state.language = langCode;
+    state._lastSpokenDoc = null;
+    state._lastSpokenLang = null;
     sessionStorage.setItem("onb_lang", langCode);
     localStorage.setItem("onb_lang", langCode);
 
@@ -2825,8 +2982,13 @@
         resetDocumentCard("ResidenceProofCurrent");
         resetDocumentCard("ResidenceProofPermanent");
         state.documents = getDefaultDocState();
+        state.currentDocStepIndex = 0;
+        sessionStorage.removeItem("onb_doc_step");
         checkDocumentCompletion();
-      initDragAndDrop();
+        initDragAndDrop();
+        if (typeof window.showDocStep === "function") {
+          window.showDocStep(state.currentDocStepIndex || 0, false);
+        }
 
         updateStepper(3, "step3");
         showStage("stageDocuments");
@@ -2882,7 +3044,7 @@
       return;
     }
 
-    processDocumentFile(docType, file);
+    return processDocumentFile(docType, file);
   };
 
   let uploadQueuePromise = Promise.resolve();
@@ -3001,6 +3163,9 @@
       } finally {
         checkDocumentCompletion();
         initDragAndDrop();
+        if (typeof window.showDocStep === "function") {
+          window.showDocStep(state.currentDocStepIndex || 0, false);
+        }
       }
     };
 
@@ -3063,6 +3228,14 @@
     const alertEl = $("mismatchAlert" + docType);
     if (!resultsEl || !fieldsEl) return;
 
+    // Disappear upload and take photo options once OCR results are rendered
+    const actionsEl = $("actions" + docType);
+    if (actionsEl) actionsEl.style.display = "none";
+    const manualTrigger = $("manualTrigger" + docType);
+    if (manualTrigger) manualTrigger.style.display = "none";
+    const progressEl = $("progress" + docType);
+    if (progressEl) progressEl.style.display = "none";
+
     // Check for Information Mismatch against candidate profile
     let hasMismatch = false;
     let mismatchDetail = "";
@@ -3100,6 +3273,7 @@
               <p>${mismatchDetail}</p>
               <span class="mismatch-warning-sub">${t("mismatchDetectedSub")}</span>
             </div>
+            <button type="button" class="mismatch-warning-close" onclick="dismissMismatchAlert('${docType}')" aria-label="Dismiss warning">&times;</button>
           </div>
         `;
         alertEl.style.display = "block";
@@ -3276,14 +3450,22 @@
     if (actions) actions.style.display = "flex";
   }
 
+  window.dismissMismatchAlert = function (docType) {
+    const alertEl = $("mismatchAlert" + docType);
+    if (alertEl) alertEl.style.display = "none";
+  };
+
   window.retryDocument = function (docType) {
     const resultsEl = $("results" + docType);
     const errorEl = $("error" + docType);
     const actions = $("actions" + docType);
     const badge = $("badge" + docType);
     const manualTrigger = $("manualTrigger" + docType);
+    const mismatchAlert = $("mismatchAlert" + docType);
 
     if (errorEl) errorEl.style.display = "none";
+    if (resultsEl) resultsEl.style.display = "none";
+    if (mismatchAlert) mismatchAlert.style.display = "none";
     if (actions) actions.style.display = "flex";
     if (manualTrigger) manualTrigger.style.display = "block";
 
@@ -3322,6 +3504,9 @@
     state.documents[docType].status = "pending";
     checkDocumentCompletion();
     initDragAndDrop();
+    if (typeof window.showDocStep === "function") {
+      window.showDocStep(state.currentDocStepIndex || 0, false);
+    }
   };
 
   window.restorePreviousDocData = function (docType) {
@@ -3403,12 +3588,15 @@
             <div class="confirmed-check-row">
               <span class="confirmed-check-icon">&check;</span>
               <span class="confirmed-check-text">${t("detailsConfirmedCandidate")}</span>
-              <button type="button" class="btn-link-sm" onclick="retryDocument('${docType}')">${t("btnChange")}</button>
+              <button type="button" class="btn-link-sm btn-change-doc" onclick="retryDocument('${docType}')">&#x21bb; ${t("btnChange")}</button>
             </div>
           `;
         }
         checkDocumentCompletion();
-      initDragAndDrop();
+        initDragAndDrop();
+        if (typeof window.showDocStep === "function") {
+          window.showDocStep(state.currentDocStepIndex || 0, false);
+        }
       } else {
         const errorMsg = extractErrorMessage(data, "Could not confirm document fields.");
         showGlobalAlert(errorMsg, true);
@@ -3536,7 +3724,293 @@
     }
   }
 
-  window.switchDocCategory = function (cat) {
+  // ============================================================
+  // SEQUENTIAL DOCUMENT WIZARD & VOICE ASSISTANCE ENGINE
+  // ============================================================
+  const DOC_STEPS = [
+    { type: "Aadhaar", cardId: "cardAadhaar", categoryKey: "catIdentity", categoryIcon: "🪪", mandatory: true },
+    { type: "PAN", cardId: "cardPAN", categoryKey: "catIdentity", categoryIcon: "📄", mandatory: true },
+    { type: "ResidenceProofCurrent", cardId: "cardResidenceProofCurrent", categoryKey: "catResidence", categoryIcon: "🏠", mandatory: true },
+    { type: "ResidenceProofPermanent", cardId: "cardResidenceProofPermanent", categoryKey: "catResidence", categoryIcon: "🏡", mandatory: true, isPermanent: true },
+    { type: "AppointmentLetter", cardId: "cardAppointmentLetter", categoryKey: "catEmployment", categoryIcon: "📑", mandatory: false },
+    { type: "RelievingLetter", cardId: "cardRelievingLetter", categoryKey: "catEmployment", categoryIcon: "📜", mandatory: false },
+    { type: "PaySlip1", cardId: "cardPaySlip1", categoryKey: "catEmployment", categoryIcon: "💳", mandatory: false },
+    { type: "PaySlip2", cardId: "cardPaySlip2", categoryKey: "catEmployment", categoryIcon: "💳", mandatory: false },
+    { type: "PaySlip3", cardId: "cardPaySlip3", categoryKey: "catEmployment", categoryIcon: "💳", mandatory: false },
+    { type: "EducationCert", cardId: "cardEducationCert", categoryKey: "catEducation", categoryIcon: "🎓", mandatory: false },
+    { type: "PassportPhoto1", cardId: "cardPassportPhoto1", categoryKey: "catAdditional", categoryIcon: "📸", mandatory: true }
+  ];
+  window.DOC_STEPS = DOC_STEPS;
+
+  function isDocumentStepSatisfied(docType) {
+    if (!state.documents) return false;
+    const doc = state.documents[docType];
+    const status = doc ? doc.status : "pending";
+
+    if (docType === "Aadhaar" || docType === "PAN" || docType === "ResidenceProofCurrent") {
+      return ["User Confirmed", "Manually Entered"].includes(status);
+    }
+    if (docType === "ResidenceProofPermanent") {
+      if (state.sameAsCurrentAddress) return true;
+      return ["User Confirmed", "Manually Entered"].includes(status);
+    }
+    if (docType === "PassportPhoto1") {
+      return status === "Uploaded";
+    }
+    // Optional documents (AppointmentLetter, RelievingLetter, PaySlips, EducationCert)
+    return true;
+  }
+  window.isDocumentStepSatisfied = isDocumentStepSatisfied;
+
+  function clampDocStep(targetStep) {
+    let step = parseInt(targetStep, 10);
+    if (isNaN(step) || step < 0) return 0;
+    if (step >= DOC_STEPS.length) step = DOC_STEPS.length - 1;
+
+    // Never allow jumping ahead past any unsatisfied mandatory step
+    for (let i = 0; i < step; i++) {
+      if (DOC_STEPS[i].mandatory && !isDocumentStepSatisfied(DOC_STEPS[i].type)) {
+        return i;
+      }
+    }
+    return step;
+  }
+  window.clampDocStep = clampDocStep;
+
+  function speakDocumentInstruction(docType, isReplay = false) {
+    const UtteranceClass = (typeof window !== "undefined" && window.SpeechSynthesisUtterance) || (typeof SpeechSynthesisUtterance !== "undefined" ? SpeechSynthesisUtterance : null);
+    if (!window.speechSynthesis || !UtteranceClass) return;
+
+    if (!isReplay && state._lastSpokenDoc === docType && state._lastSpokenLang === state.language) {
+      return;
+    }
+
+    try {
+      window.speechSynthesis.cancel();
+    } catch (e) {}
+
+    const voiceKey = "voice_" + docType;
+    const textToSpeak = t(voiceKey, null, "");
+    if (!textToSpeak) return;
+
+    state._lastSpokenDoc = docType;
+    state._lastSpokenLang = state.language;
+
+    const locale = LANG_TAGS[state.language] || "en-IN";
+    const utterance = new UtteranceClass(textToSpeak);
+    utterance.lang = locale;
+    utterance.rate = 0.88;
+    utterance.pitch = 1.0;
+
+    const voices = window.speechSynthesis.getVoices();
+    const matchedVoice = findIndianVoice(voices, locale);
+    if (matchedVoice) {
+      utterance.voice = matchedVoice;
+    }
+
+    const replayBtn = $("btnDocVoiceReplay");
+    const soundBars = $("docVoiceWaveform");
+
+    utterance.onstart = function () {
+      if (replayBtn) replayBtn.classList.add("speaking");
+      if (soundBars) soundBars.style.display = "inline-flex";
+    };
+
+    utterance.onend = function () {
+      if (replayBtn) replayBtn.classList.remove("speaking");
+      if (soundBars) soundBars.style.display = "none";
+    };
+
+    utterance.onerror = function () {
+      if (replayBtn) replayBtn.classList.remove("speaking");
+      if (soundBars) soundBars.style.display = "none";
+    };
+
+    try {
+      window.speechSynthesis.speak(utterance);
+    } catch (e) {
+      console.warn("Speech error:", e);
+    }
+  }
+  window.speakDocumentInstruction = speakDocumentInstruction;
+
+  function replayDocumentVoice() {
+    const currentStep = DOC_STEPS[state.currentDocStepIndex || 0];
+    if (currentStep) {
+      speakDocumentInstruction(currentStep.type, true);
+    }
+  }
+  window.replayDocumentVoice = replayDocumentVoice;
+
+  function formatButtonWithArrow(text, direction = "right") {
+    if (!text) return "";
+    // Clean any pre-existing arrows (unicode or HTML entity) so we never duplicate arrows
+    const cleaned = String(text)
+      .replace(/[\s\u00A0]*(?:→|&rarr;|&#8594;)+[\s\u00A0]*/gi, " ")
+      .replace(/[\s\u00A0]*(?:←|&larr;|&#8592;)+[\s\u00A0]*/gi, " ")
+      .trim();
+    if (direction === "right") {
+      return `${cleaned} &rarr;`;
+    } else {
+      return `&larr; ${cleaned}`;
+    }
+  }
+
+  function showDocStep(index, autoSpeak = true) {
+    if (index < 0) index = 0;
+    if (index >= DOC_STEPS.length) index = DOC_STEPS.length - 1;
+
+    state.currentDocStepIndex = index;
+    sessionStorage.setItem("onb_doc_step", String(index));
+
+    // Scroll viewport smoothly to top of the page / document verification section
+    try {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      const targetHeader = $("docHeading") || $("docWizardUnifiedSection") || $("stageDocuments");
+      if (targetHeader && typeof targetHeader.scrollIntoView === "function") {
+        targetHeader.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    } catch (e) {
+      window.scrollTo(0, 0);
+    }
+
+    // Hide all document cards in the wizard
+    DOC_STEPS.forEach(step => {
+      const card = $(step.cardId);
+      if (card) card.style.display = "none";
+    });
+
+    const currentStep = DOC_STEPS[index];
+    const activeCard = $(currentStep.cardId);
+    if (activeCard) {
+      activeCard.style.display = "block";
+    }
+
+    // Update wizard header
+    const catIconEl = $("docWizardCategoryIcon");
+    const catNameEl = $("docWizardCategoryName");
+    if (catIconEl) catIconEl.innerText = currentStep.categoryIcon;
+    if (catNameEl) catNameEl.innerText = t(currentStep.categoryKey);
+
+    const stepBadgeEl = $("docWizardStepBadge");
+    if (stepBadgeEl) {
+      stepBadgeEl.innerText = t("docWizardStep", { current: index + 1, total: DOC_STEPS.length });
+    }
+
+    const reqPillEl = $("docWizardReqPill");
+    if (reqPillEl) {
+      if (currentStep.mandatory) {
+        reqPillEl.innerText = t("tagDocStepMandatory");
+        reqPillEl.className = "doc-wizard-req-pill pill-mandatory";
+      } else {
+        reqPillEl.innerText = t("tagDocStepOptional");
+        reqPillEl.className = "doc-wizard-req-pill pill-optional";
+      }
+    }
+
+    const titleEl = $("docWizardMainTitle");
+    if (titleEl) {
+      titleEl.innerText = getDocumentTitle(currentStep.type);
+    }
+
+    const descEl = $("docWizardMainDesc");
+    if (descEl) {
+      const descKey = currentStep.type === "PassportPhoto1" ? "descPassportPhotoStudio" : ("desc" + currentStep.type);
+      descEl.innerText = t(descKey, null, "");
+    }
+
+    // Update wizard progress bar
+    const progressFill = $("docWizardFill");
+    const progressTrack = $("docWizardProgressBar");
+    const pct = Math.round(((index + 1) / DOC_STEPS.length) * 100);
+    if (progressFill) progressFill.style.width = pct + "%";
+    if (progressTrack) {
+      progressTrack.setAttribute("aria-valuenow", index + 1);
+      progressTrack.setAttribute("aria-valuetext", `${index + 1} of ${DOC_STEPS.length}`);
+    }
+
+    // Update Navigation Buttons: exactly Two
+    const prevBtn = $("btnDocWizardPrev");
+    const nextBtn = $("btnDocWizardNext");
+
+    if (prevBtn) {
+      prevBtn.onclick = function () { navigateDocWizard(-1); };
+      prevBtn.innerHTML = formatButtonWithArrow(t("btnBack"), "left");
+      if (index === 0) {
+        prevBtn.disabled = true;
+        prevBtn.style.visibility = "hidden";
+      } else {
+        prevBtn.disabled = false;
+        prevBtn.style.visibility = "visible";
+      }
+    }
+
+    if (nextBtn) {
+      nextBtn.onclick = function () { navigateDocWizard(1); };
+      const isLast = (index === DOC_STEPS.length - 1);
+      const nextLabel = isLast ? (t("btnContinueToQuestions") || t("btnContinue")) : t("btnContinue");
+      nextBtn.innerHTML = formatButtonWithArrow(nextLabel, "right");
+    }
+
+    // Handle Permanent Residence Proof toggle & visibility if current step is permanent
+    if (currentStep.type === "ResidenceProofPermanent") {
+      const notice = $("permanentAddressSameNotice");
+      const uploadControls = $("permanentAddressUploadControls");
+      const chk = $("chkSameAsCurrentAddress");
+      if (chk) chk.checked = !!state.sameAsCurrentAddress;
+      if (notice) notice.style.display = state.sameAsCurrentAddress ? "block" : "none";
+      if (uploadControls) uploadControls.style.display = state.sameAsCurrentAddress ? "none" : "block";
+    }
+
+    // Trigger voice assistance
+    if (autoSpeak) {
+      speakDocumentInstruction(currentStep.type);
+    }
+  }
+  window.showDocStep = showDocStep;
+
+  function navigateDocWizard(delta) {
+    hideGlobalAlert();
+    const currentIndex = state.currentDocStepIndex || 0;
+    const currentStep = DOC_STEPS[currentIndex];
+
+    if (delta < 0) {
+      // Back button
+      if (currentIndex > 0) {
+        showDocStep(currentIndex - 1, true);
+      }
+      return;
+    }
+
+    // Continue button: validate current step
+    if (!isDocumentStepSatisfied(currentStep.type)) {
+      try {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch (e) {
+        window.scrollTo(0, 0);
+      }
+      if (currentStep.type === "PassportPhoto1") {
+        showGlobalAlert(t("msgUploadPhotoFirst"), true);
+      } else if (currentStep.type === "ResidenceProofPermanent" && !state.sameAsCurrentAddress) {
+        showGlobalAlert(t("msgConfirmPermAddressFirst", null, t("msgConfirmDocToContinue")), true);
+      } else {
+        showGlobalAlert(t("msgConfirmDocToContinue"), true);
+      }
+      return;
+    }
+
+    // If on the last document (Photo), continue advances to Questionnaire!
+    if (currentIndex === DOC_STEPS.length - 1) {
+      proceedToQuestions();
+      return;
+    }
+
+    // Move to next document
+    showDocStep(currentIndex + 1, true);
+  }
+  window.navigateDocWizard = navigateDocWizard;
+
+  function switchDocCategory(cat) {
     if (cat === "references") cat = "additional";
     const categories = ["identity", "employment", "education", "additional"];
     if (!categories.includes(cat)) cat = "identity";
@@ -3577,11 +4051,22 @@
       }
     });
 
+    if (cat === "identity") {
+      showDocStep(0);
+    } else if (cat === "employment") {
+      showDocStep(4);
+    } else if (cat === "education") {
+      showDocStep(9);
+    } else if (cat === "additional") {
+      showDocStep(10);
+    }
+
     const stage = $("stageDocuments");
-    if (stage) {
+    if (stage && typeof stage.scrollIntoView === "function") {
       stage.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-  };
+  }
+  window.switchDocCategory = switchDocCategory;
 
   // Additional Education Certificates handler
   state.extraEducationCerts = [];
@@ -3616,7 +4101,10 @@
           });
           renderExtraEducationCerts();
           checkDocumentCompletion();
-      initDragAndDrop();
+        initDragAndDrop();
+        if (typeof window.showDocStep === "function") {
+          window.showDocStep(state.currentDocStepIndex || 0, false);
+        }
         }
       } catch (e) {
         showGlobalAlert(t("msgUploadCertFail"), true);
@@ -3697,7 +4185,7 @@
             showGlobalAlert(t("fileTooLarge"), true);
             return;
           }
-          processDocumentFile(docType, file);
+          return processDocumentFile(docType, file);
         }
       });
     });
@@ -3705,12 +4193,24 @@
 
   window.toggleSameAsCurrentAddress = function (chk) {
     state.sameAsCurrentAddress = chk.checked;
+    const notice = $("permanentAddressSameNotice");
+    const uploadControls = $("permanentAddressUploadControls");
+    if (notice) notice.style.display = state.sameAsCurrentAddress ? "block" : "none";
+    if (uploadControls) uploadControls.style.display = state.sameAsCurrentAddress ? "none" : "block";
+
     const permCard = $("cardResidenceProofPermanent");
     if (permCard) {
-      permCard.style.display = state.sameAsCurrentAddress ? "none" : "block";
+      // In the wizard, cardResidenceProofPermanent is Step 4 (index 3).
+      // Keep it visible if current step is 3 or active card.
+      if (state.currentDocStepIndex === 3 || permCard.style.display !== "none") {
+        permCard.style.display = "block";
+      }
     }
     checkDocumentCompletion();
-      initDragAndDrop();
+    initDragAndDrop();
+    if (typeof window.showDocStep === "function") {
+      window.showDocStep(state.currentDocStepIndex || 0, false);
+    }
   };
 
   function renderReferences() {
@@ -3830,8 +4330,10 @@
           state.sameAsCurrentAddress = !!data.message.same_as_current_address;
           const chk = $("chkSameAsCurrentAddress");
           if (chk) chk.checked = state.sameAsCurrentAddress;
-          const permCard = $("cardResidenceProofPermanent");
-          if (permCard) permCard.style.display = state.sameAsCurrentAddress ? "none" : "block";
+          const notice = $("permanentAddressSameNotice");
+          const uploadControls = $("permanentAddressUploadControls");
+          if (notice) notice.style.display = state.sameAsCurrentAddress ? "block" : "none";
+          if (uploadControls) uploadControls.style.display = state.sameAsCurrentAddress ? "none" : "block";
         }
 
         if (data.message.professional_references) {
@@ -3881,7 +4383,7 @@
                 <div class="confirmed-check-row">
                   <span class="confirmed-check-icon">&check;</span>
                   <span class="confirmed-check-text">${t("detailsConfirmedCandidate")}</span>
-                  <button type="button" class="btn-link-sm" onclick="retryDocument('${type}')">${t("btnChange")}</button>
+                  <button type="button" class="btn-link-sm btn-change-doc" onclick="retryDocument('${type}')">&#x21bb; ${t("btnChange")}</button>
                 </div>
               `;
             }
@@ -3894,9 +4396,26 @@
           }
         });
         checkDocumentCompletion();
-      initDragAndDrop();
+        initDragAndDrop();
+        if (typeof window.showDocStep === "function") {
+          window.showDocStep(state.currentDocStepIndex || 0, false);
+        }
         updateStepper(3, "step3");
         showStage("stageDocuments");
+
+        let stepToRestore = state.currentDocStepIndex || 0;
+        const savedStep = sessionStorage.getItem("onb_doc_step");
+        if (typeof clampDocStep === "function") {
+          stepToRestore = clampDocStep(savedStep !== null ? savedStep : stepToRestore);
+        } else if (savedStep !== null) {
+          const parsed = parseInt(savedStep, 10);
+          if (!isNaN(parsed) && parsed >= 0 && parsed < DOC_STEPS.length) {
+            stepToRestore = parsed;
+          }
+        }
+        if (typeof window.showDocStep === "function") {
+          window.showDocStep(stepToRestore, false);
+        }
       }
     } catch (e) {}
   }
@@ -4554,7 +5073,7 @@
             <div class="confirmed-check-row">
               <span class="confirmed-check-icon">&check;</span>
               <span class="confirmed-check-text">${t("detailsConfirmedCandidate")}</span>
-              <button type="button" class="btn-link-sm" onclick="retryDocument('${docType}')">${t("btnChange")}</button>
+              <button type="button" class="btn-link-sm btn-change-doc" onclick="retryDocument('${docType}')">&#x21bb; ${t("btnChange")}</button>
             </div>
           `;
         }
@@ -4566,6 +5085,9 @@
         if (manualTrigger) manualTrigger.style.display = "none";
         checkDocumentCompletion();
         initDragAndDrop();
+        if (typeof window.showDocStep === "function") {
+          window.showDocStep(state.currentDocStepIndex || 0, false);
+        }
       } else {
         showGlobalAlert(data.exc_message || t("msgDocValidationFail"), true);
       }
@@ -4577,7 +5099,7 @@
   // ============================================================
   // STAGE 4: VOICE-GUIDED QUESTIONNAIRE
   // ============================================================
-  window.proceedToQuestions = async function () {
+  async function proceedToQuestions() {
     hideGlobalAlert();
 
     // 1. Strict Identity Validation (Mandatory Step 1)
@@ -4627,7 +5149,8 @@
     } catch (err) {
       showGlobalAlert(t("msgNetError", { error: err.message }), true);
     }
-  };
+  }
+  window.proceedToQuestions = proceedToQuestions;
 
   function renderCurrentQuestion() {
     const q = state.questions[state.currentQuestionIndex];
@@ -5092,6 +5615,11 @@
     if (state.currentQuestionIndex < state.questions.length - 1) {
       state.currentQuestionIndex++;
       renderCurrentQuestion();
+      try {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch (e) {
+        window.scrollTo(0, 0);
+      }
     } else {
       showReviewStage();
     }
@@ -5101,6 +5629,11 @@
     if (state.currentQuestionIndex > 0) {
       state.currentQuestionIndex--;
       renderCurrentQuestion();
+      try {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch (e) {
+        window.scrollTo(0, 0);
+      }
     }
   };
 
@@ -5394,10 +5927,14 @@
     state.discrepancies = [];
     state._currentDiscrepancy = null;
     state.previousStageBeforeLanguageChange = null;
+    state.currentDocStepIndex = 0;
+    state._lastSpokenDoc = null;
+    state._lastSpokenLang = null;
 
     sessionStorage.removeItem("onb_token");
     sessionStorage.removeItem("onb_draft");
     sessionStorage.removeItem("onb_stage");
+    sessionStorage.removeItem("onb_doc_step");
 
     resetDocumentCard("Aadhaar");
     resetDocumentCard("PAN");
@@ -5412,14 +5949,12 @@
     if (otpPhoneGroup) otpPhoneGroup.style.display = "block";
 
     checkDocumentCompletion();
-      initDragAndDrop();
+    initDragAndDrop();
   }
 
   // Initialize on DOM ready
   document.addEventListener("DOMContentLoaded", function () {
     checkSecureConnection();
-    // Flush cached tokens & previous OCR document states on initial load or reload
-    clearSessionState();
 
     const savedLang = sessionStorage.getItem("onb_lang") || localStorage.getItem("onb_lang");
     if (savedLang && ["en", "mr", "hi", "gu", "bn"].includes(savedLang)) {
@@ -5429,8 +5964,32 @@
     initSpeechSynthesis();
     setupDragAndDrop();
 
-    updateStepper(1, "step1");
-    showStage("stageLanguage");
+    const token = sessionStorage.getItem("onb_token");
+    const draft = sessionStorage.getItem("onb_draft");
+    const stage = sessionStorage.getItem("onb_stage");
+    const docStep = sessionStorage.getItem("onb_doc_step");
+
+    if (token) {
+      state.sessionToken = token;
+      state.draftName = draft;
+      if (docStep !== null) {
+        state.currentDocStepIndex = typeof clampDocStep === "function" ? clampDocStep(docStep) : (parseInt(docStep, 10) || 0);
+      }
+      if (stage && stage !== "stageLanguage" && stage !== "stageLogin") {
+        showStage(stage);
+        if (stage === "stageDocuments") {
+          refreshDocumentState();
+        }
+      } else {
+        updateStepper(3, "step3");
+        showStage("stageDocuments");
+        refreshDocumentState();
+      }
+    } else {
+      clearSessionState();
+      updateStepper(1, "step1");
+      showStage("stageLanguage");
+    }
   });
 
 })();

@@ -775,6 +775,10 @@ def submit_application(payload: dict | str = None) -> dict:
 def update_website_context(context):
 	path = getattr(context, "pathname", None) or getattr(context, "path", None)
 	if path == "onboarding":
+		try:
+			sync_web_page()
+		except Exception:
+			pass
 		from frappe.sessions import get_csrf_token
 		csrf_token = ""
 		try:
