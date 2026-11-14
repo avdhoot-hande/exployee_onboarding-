@@ -520,6 +520,10 @@
     "subtextResidence": "Please verify that the address, city, state, and 6-digit PIN code are correct.",
     "subtextPermResidence": "Please verify that permanent address lines and PIN code are correct.",
     "labelSameAsCurrent": "Permanent address is the same as current residential address",
+    "badgeSameAsCurrent": "✓ Matches Current Address",
+    "headingPermanentSamePreview": "Current Address Used for Permanent Address",
+    "msgPermanentWillMatchCurrent": "Your permanent address will automatically match your verified current address once confirmed.",
+    "tagSameAsCurrent": "Same as Current",
     "secPaySlipsTitle": "Pay Slips (Last 3 Months)",
     "paneAdditionalTitle": "Additional Details: Employee Photograph",
     "paneAdditionalDesc": "Please upload one recent passport-size photograph with a light background for your employee record before proceeding to the questionnaire.",
@@ -950,6 +954,10 @@
     "subtextResidence": "कृपया पत्ता, शहर, राज्य आणि ६-अंकी पिन कोड योग्य असल्याची खात्री करा.",
     "subtextPermResidence": "कृपया कायमचा पत्ता आणि पिन कोड योग्य असल्याची खात्री करा.",
     "labelSameAsCurrent": "कायमचा पत्ता सध्याच्या निवासी पत्त्यासारखाच आहे",
+    "badgeSameAsCurrent": "✓ सध्याच्या पत्त्याशी जुळते",
+    "headingPermanentSamePreview": "कायमच्या पत्त्यासाठी वापरलेला सध्याचा पत्ता",
+    "msgPermanentWillMatchCurrent": "पडताळणी झाल्यानंतर तुमचा कायमचा पत्ता आपोआप सध्याच्या पत्त्याशी जुळेल.",
+    "tagSameAsCurrent": "सध्याच्या पत्त्यासारखाच",
     "secPaySlipsTitle": "पगार पावत्या (मागील ३ महिने)",
     "paneAdditionalTitle": "अतिरिक्त तपशील: कर्मचारी छायाचित्र",
     "paneAdditionalDesc": "प्रश्नावलीवर जाण्यापूर्वी कृपया कर्मचारी नोंदीसाठी हलक्या पार्श्वभूमीसह एक अलीकडील पासपोर्ट आकाराचा फोटो अपलोड करा.",
@@ -1380,6 +1388,10 @@
     "subtextResidence": "कृपया सत्यापित करें कि पता, शहर, राज्य और 6-अंकीय पिन कोड सही हैं।",
     "subtextPermResidence": "कृपया सत्यापित करें कि स्थायी पता और पिन कोड सही हैं।",
     "labelSameAsCurrent": "स्थायी पता वर्तमान आवासीय पते के समान है",
+    "badgeSameAsCurrent": "✓ वर्तमान पते से मेल खाता है",
+    "headingPermanentSamePreview": "स्थायी पते के लिए उपयोग किया गया वर्तमान पता",
+    "msgPermanentWillMatchCurrent": "सत्यापित होने के बाद आपका स्थायी पता स्वचालित रूप से वर्तमान पते से मेल खाएगा।",
+    "tagSameAsCurrent": "वर्तमान पते के समान",
     "secPaySlipsTitle": "वेतन पर्चियां (पिछले 3 माह)",
     "paneAdditionalTitle": "अतिरिक्त विवरण: कर्मचारी का फोटो",
     "paneAdditionalDesc": "प्रश्नावली पर जाने से पहले कृपया कर्मचारी रिकॉर्ड के लिए हल्के बैकग्राउंड वाली एक हालिया पासपोर्ट साइज फोटो अपलोड करें।",
@@ -1810,6 +1822,10 @@
     "subtextResidence": "કૃપા કરીને ચકાસો કે સરનામું, શહેર, રાજ્ય અને 6-અંકનો પિન કોડ સાચો છે.",
     "subtextPermResidence": "કૃપા કરીને ચકાસો કે કાયમી સરનામું અને પિન કોડ સાચો છે.",
     "labelSameAsCurrent": "કાયમી સરનામું હાલના રહેઠાણના સરનામા જેવું જ છે",
+    "badgeSameAsCurrent": "✓ વર્તમાન સરનામા સાથે મેળ ખાય છે",
+    "headingPermanentSamePreview": "કાયમી સરનામા માટે વપરાયેલ વર્તમાન સરનામું",
+    "msgPermanentWillMatchCurrent": "ચકાસણી થયા પછી તમારું કાયમી સરનામું આપમેળે વર્તમાન સરનામા સાથે મેળ ખાશે.",
+    "tagSameAsCurrent": "વર્તમાન સરનામા જેવું જ",
     "secPaySlipsTitle": "પગાર સ્લિપ (છેલ્લા 3 મહિના)",
     "paneAdditionalTitle": "વધારાની વિગતો: કર્મચારી ફોટોગ્રાફ",
     "paneAdditionalDesc": "પ્રશ્નાવલી પર આગળ વધતા પહેલાં કૃપા કરીને કર્મચારી રેકોર્ડ માટે આછા બેકગ્રાઉન્ડ વાળો તાજેતરનો પાસપોર્ટ સાઇઝ ફોટો અપલોડ કરો.",
@@ -2240,6 +2256,10 @@
     "subtextResidence": "অনুগ্রহ করে ঠিকানা, শহর, রাজ্য এবং ৬-সংখ্যার পিন কোড সঠিক কিনা যাচাই করুন।",
     "subtextPermResidence": "অনুগ্রহ করে স্থায়ী ঠিকানা এবং পিন কোড সঠিক কিনা যাচাই করুন।",
     "labelSameAsCurrent": "স্থায়ী ঠিকানা বর্তমান আবাসিক ঠিকানার অনুরূপ",
+    "badgeSameAsCurrent": "✓ বর্তমান ঠিকানার সাথে মেলে",
+    "headingPermanentSamePreview": "স্থায়ী ঠিকানার জন্য ব্যবহৃত বর্তমান ঠিকানা",
+    "msgPermanentWillMatchCurrent": "যাচাই করার পরে আপনার স্থায়ী ঠিকানা স্বয়ংক্রিয়ভাবে বর্তমান ঠিকানার সাথে মিলবে।",
+    "tagSameAsCurrent": "বর্তমান ঠিকানার অনুরূপ",
     "secPaySlipsTitle": "বেতন স্লিপ (গত ৩ মাস)",
     "paneAdditionalTitle": "অতিরিক্ত বিবরণ: কর্মচারীর ছবি",
     "paneAdditionalDesc": "প্রশ্নাবলীতে যাওয়ার আগে অনুগ্রহ করে কর্মচারী রেকর্ডের জন্য হালকা ব্যাকগ্রাউন্ড সহ একটি সাম্প্রতিক পাসপোর্ট আকারের ছবি আপলোড করুন।",
@@ -3415,6 +3435,31 @@
   }
   window.renderConfirmedCheckRow = renderConfirmedCheckRow;
 
+  function renderSameAsCurrentPermanentPreview() {
+    const container = $("previewFieldsPermanentSame");
+    if (!container) return;
+
+    const curData = state.documents.ResidenceProofCurrent?.data || {};
+    const hasAddress = Boolean(curData.address || curData.city || curData.state || curData.zip_code);
+
+    if (!hasAddress) {
+      container.innerHTML = `
+        <div style="padding: 12px; color: var(--text-muted); font-size: 13px;">
+          ${t("msgPermanentWillMatchCurrent")}
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = `
+      ${renderExtractedFieldRow(t("lblAddress"), curData.address || t("tagNotDetected"), "read", false, false)}
+      ${renderExtractedFieldRow(t("lblCity"), curData.city || t("tagNotDetected"), "read", false, false)}
+      ${renderExtractedFieldRow(t("lblState"), curData.state || t("tagNotDetected"), "read", false, false)}
+      ${renderExtractedFieldRow(t("lblZipCode"), curData.zip_code || t("tagNotDetected"), "read", false, false)}
+    `;
+  }
+  window.renderSameAsCurrentPermanentPreview = renderSameAsCurrentPermanentPreview;
+
   function renderExtractedResults(docType, data) {
     const resultsEl = $("results" + docType);
     const fieldsEl = $("fields" + docType);
@@ -3886,8 +3931,12 @@
 
     const hasPhoto = hasDocPhoto(docType);
     if (!hasPhoto && ["Aadhaar", "PAN", "ResidenceProofCurrent", "ResidenceProofPermanent"].includes(docType)) {
-      showGlobalAlert(t("msgPhotoCompulsory", { doc: getDocumentTitle(docType) }), true);
-      return;
+      if (docType === "ResidenceProofPermanent" && state.sameAsCurrentAddress) {
+        // Photo not compulsory for permanent address when same as current address
+      } else {
+        showGlobalAlert(t("msgPhotoCompulsory", { doc: getDocumentTitle(docType) }), true);
+        return;
+      }
     }
 
     const confirmActions = $("confirmActions" + docType);
@@ -3936,6 +3985,16 @@
         }
         const alertEl = $("mismatchAlert" + docType);
         if (alertEl) alertEl.style.display = "none";
+
+        if (docType === "ResidenceProofCurrent" && state.sameAsCurrentAddress) {
+          ensureDocState("ResidenceProofPermanent");
+          state.documents.ResidenceProofPermanent.status = "User Confirmed";
+          state.documents.ResidenceProofPermanent.data = Object.assign({}, docData);
+          state.documents.ResidenceProofPermanent.doc_id = state.documents.ResidenceProofCurrent.doc_id;
+          state.documents.ResidenceProofPermanent.file_url = state.documents.ResidenceProofCurrent.file_url;
+          state.documents.ResidenceProofPermanent.hasPhoto = true;
+          renderSameAsCurrentPermanentPreview();
+        }
 
         renderConfirmedCheckRow(docType);
         checkDocumentCompletion();
@@ -4253,7 +4312,10 @@
 
     const reqPillEl = $("docWizardReqPill");
     if (reqPillEl) {
-      if (currentStep.mandatory) {
+      if (currentStep.type === "ResidenceProofPermanent" && state.sameAsCurrentAddress) {
+        reqPillEl.innerText = t("tagSameAsCurrent");
+        reqPillEl.className = "doc-wizard-req-pill pill-optional";
+      } else if (currentStep.mandatory) {
         reqPillEl.innerText = t("tagDocStepMandatory");
         reqPillEl.className = "doc-wizard-req-pill pill-mandatory";
       } else {
@@ -4310,10 +4372,38 @@
     if (currentStep.type === "ResidenceProofPermanent") {
       const notice = $("permanentAddressSameNotice");
       const uploadControls = $("permanentAddressUploadControls");
+      const permPreview = $("permanentAddressCurrentDetailsPreview");
       const chk = $("chkSameAsCurrentAddress");
+      const badge = $("badgeResidenceProofPermanent");
+      const guidance = $("guideAcceptedResidenceProofPermanent") ? $("guideAcceptedResidenceProofPermanent").parentElement : null;
+
       if (chk) chk.checked = !!state.sameAsCurrentAddress;
       if (notice) notice.style.display = state.sameAsCurrentAddress ? "block" : "none";
       if (uploadControls) uploadControls.style.display = state.sameAsCurrentAddress ? "none" : "block";
+      if (permPreview) permPreview.style.display = state.sameAsCurrentAddress ? "block" : "none";
+
+      if (state.sameAsCurrentAddress) {
+        if (badge) {
+          badge.innerText = t("badgeSameAsCurrent");
+          badge.className = "status-badge badge-confirmed";
+        }
+        if (guidance) guidance.style.display = "none";
+        ensureDocState("ResidenceProofPermanent");
+        const curData = state.documents.ResidenceProofCurrent?.data || {};
+        state.documents.ResidenceProofPermanent.status = "User Confirmed";
+        state.documents.ResidenceProofPermanent.data = Object.assign({}, curData);
+        state.documents.ResidenceProofPermanent.doc_id = state.documents.ResidenceProofCurrent?.doc_id || curData.zip_code || "";
+        state.documents.ResidenceProofPermanent.file_url = state.documents.ResidenceProofCurrent?.file_url || null;
+        state.documents.ResidenceProofPermanent.hasPhoto = true;
+        renderSameAsCurrentPermanentPreview();
+      } else {
+        if (guidance) guidance.style.display = "flex";
+        const isConfirmed = state.documents.ResidenceProofPermanent?.status === "User Confirmed";
+        if (badge) {
+          badge.innerText = isConfirmed ? t("badgeConfirmed") : t("badgeNotUploaded");
+          badge.className = isConfirmed ? "status-badge badge-confirmed" : "status-badge badge-pending";
+        }
+      }
     }
 
     // Trigger voice assistance
@@ -4346,7 +4436,12 @@
       if (currentStep.type === "PassportPhoto1") {
         showGlobalAlert(t("msgUploadPhotoFirst"), true);
       } else if (["PAN", "Aadhaar", "ResidenceProofCurrent", "ResidenceProofPermanent"].includes(currentStep.type) && !hasDocPhoto(currentStep.type)) {
-        showGlobalAlert(t("msgPhotoCompulsory", { doc: getDocumentTitle(currentStep.type) }), true);
+        if (currentStep.type === "ResidenceProofPermanent" && state.sameAsCurrentAddress) {
+          // Photo is never compulsory for permanent residence proof when matching current address!
+        } else {
+          showGlobalAlert(t("msgPhotoCompulsory", { doc: getDocumentTitle(currentStep.type) }), true);
+          return;
+        }
       } else if (currentStep.type === "ResidenceProofPermanent" && !state.sameAsCurrentAddress) {
         showGlobalAlert(t("msgConfirmPermAddressFirst", null, t("msgConfirmDocToContinue")), true);
       } else {
@@ -4553,11 +4648,47 @@
   }
 
   window.toggleSameAsCurrentAddress = function (chk) {
-    state.sameAsCurrentAddress = chk.checked;
+    state.sameAsCurrentAddress = !!chk.checked;
     const notice = $("permanentAddressSameNotice");
     const uploadControls = $("permanentAddressUploadControls");
+    const permPreview = $("permanentAddressCurrentDetailsPreview");
+    const badge = $("badgeResidenceProofPermanent");
+
     if (notice) notice.style.display = state.sameAsCurrentAddress ? "block" : "none";
     if (uploadControls) uploadControls.style.display = state.sameAsCurrentAddress ? "none" : "block";
+    if (permPreview) permPreview.style.display = state.sameAsCurrentAddress ? "block" : "none";
+
+    ensureDocState("ResidenceProofPermanent");
+
+    if (state.sameAsCurrentAddress) {
+      if (badge) {
+        badge.innerText = t("badgeSameAsCurrent");
+        badge.className = "status-badge badge-confirmed";
+      }
+      const curData = state.documents.ResidenceProofCurrent?.data || {};
+      state.documents.ResidenceProofPermanent.status = "User Confirmed";
+      state.documents.ResidenceProofPermanent.data = Object.assign({}, curData);
+      state.documents.ResidenceProofPermanent.doc_id = state.documents.ResidenceProofCurrent?.doc_id || curData.zip_code || "";
+      state.documents.ResidenceProofPermanent.file_url = state.documents.ResidenceProofCurrent?.file_url || null;
+      state.documents.ResidenceProofPermanent.hasPhoto = true;
+      renderSameAsCurrentPermanentPreview();
+    } else {
+      if (!state.documents.ResidenceProofPermanent.file_url || state.documents.ResidenceProofPermanent.file_url === state.documents.ResidenceProofCurrent?.file_url) {
+        state.documents.ResidenceProofPermanent = { status: "pending", data: {}, hasPhoto: false, file_url: null, pendingFile: null };
+        if (badge) {
+          badge.innerText = t("badgeNotUploaded");
+          badge.className = "status-badge badge-pending";
+        }
+      }
+    }
+
+    if (state.sessionToken) {
+      apiFetch("/api/method/employee_onboarding.api.onboarding.set_same_as_current_address", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Onboarding-Token": state.sessionToken },
+        body: JSON.stringify({ same_as_current: state.sameAsCurrentAddress ? 1 : 0 })
+      }).catch(() => {});
+    }
 
     const permCard = $("cardResidenceProofPermanent");
     if (permCard) {
@@ -4687,15 +4818,29 @@
           applyTranslations(state.language);
         }
 
-        if (data.message.same_as_current_address !== undefined) {
-          state.sameAsCurrentAddress = !!data.message.same_as_current_address;
-          const chk = $("chkSameAsCurrentAddress");
-          if (chk) chk.checked = state.sameAsCurrentAddress;
-          const notice = $("permanentAddressSameNotice");
-          const uploadControls = $("permanentAddressUploadControls");
-          if (notice) notice.style.display = state.sameAsCurrentAddress ? "block" : "none";
-          if (uploadControls) uploadControls.style.display = state.sameAsCurrentAddress ? "none" : "block";
+        const hasSeparatePermDoc = Boolean(data.message.documents && data.message.documents.some(d => {
+          const u = (d.type || "").toUpperCase();
+          return u.includes("PERM") && d.file_url;
+        }));
+
+        if (data.message.same_as_current_address !== undefined && data.message.same_as_current_address !== null) {
+          if (hasSeparatePermDoc) {
+            state.sameAsCurrentAddress = !!data.message.same_as_current_address;
+          } else {
+            state.sameAsCurrentAddress = (data.message.same_as_current_address === 0 && data.message.permanent_address && data.message.permanent_address !== data.message.address) ? false : true;
+          }
+        } else {
+          state.sameAsCurrentAddress = true;
         }
+
+        const chk = $("chkSameAsCurrentAddress");
+        if (chk) chk.checked = state.sameAsCurrentAddress;
+        const notice = $("permanentAddressSameNotice");
+        const uploadControls = $("permanentAddressUploadControls");
+        const permPreview = $("permanentAddressCurrentDetailsPreview");
+        if (notice) notice.style.display = state.sameAsCurrentAddress ? "block" : "none";
+        if (uploadControls) uploadControls.style.display = state.sameAsCurrentAddress ? "none" : "block";
+        if (permPreview) permPreview.style.display = state.sameAsCurrentAddress ? "block" : "none";
 
         if (data.message.professional_references) {
           state.references = data.message.professional_references;
@@ -4751,6 +4896,25 @@
             }
           }
         });
+
+        if (state.sameAsCurrentAddress) {
+          ensureDocState("ResidenceProofPermanent");
+          const cur = state.documents.ResidenceProofCurrent;
+          if (cur && (cur.status === "User Confirmed" || cur.status === "Manually Entered")) {
+            state.documents.ResidenceProofPermanent.status = "User Confirmed";
+            state.documents.ResidenceProofPermanent.data = Object.assign({}, cur.data);
+            state.documents.ResidenceProofPermanent.doc_id = cur.doc_id;
+            state.documents.ResidenceProofPermanent.file_url = cur.file_url;
+            state.documents.ResidenceProofPermanent.hasPhoto = true;
+          }
+          const badgePerm = $("badgeResidenceProofPermanent");
+          if (badgePerm) {
+            badgePerm.innerText = t("badgeSameAsCurrent");
+            badgePerm.className = "status-badge badge-confirmed";
+          }
+          renderSameAsCurrentPermanentPreview();
+        }
+
         checkDocumentCompletion();
         initDragAndDrop();
         if (typeof window.showDocStep === "function") {
@@ -5378,8 +5542,12 @@
 
     const isIdentityDoc = ["Aadhaar", "PAN", "ResidenceProofCurrent", "ResidenceProofPermanent"].includes(docType);
     if (isIdentityDoc && !hasDocPhoto(docType)) {
-      showGlobalAlert(t("msgPhotoCompulsory", { doc: getDocumentTitle(docType) }), true);
-      return;
+      if (docType === "ResidenceProofPermanent" && state.sameAsCurrentAddress) {
+        // Photo not compulsory for permanent address when matching current address
+      } else {
+        showGlobalAlert(t("msgPhotoCompulsory", { doc: getDocumentTitle(docType) }), true);
+        return;
+      }
     }
 
     let payload = {};
@@ -5469,6 +5637,17 @@
           badge.innerText = t("badgeVerified");
           badge.className = "status-badge badge-confirmed";
         }
+
+        if (docType === "ResidenceProofCurrent" && state.sameAsCurrentAddress) {
+          ensureDocState("ResidenceProofPermanent");
+          state.documents.ResidenceProofPermanent.status = "User Confirmed";
+          state.documents.ResidenceProofPermanent.data = Object.assign({}, payload);
+          state.documents.ResidenceProofPermanent.doc_id = state.documents.ResidenceProofCurrent.doc_id;
+          state.documents.ResidenceProofPermanent.file_url = state.documents.ResidenceProofCurrent.file_url;
+          state.documents.ResidenceProofPermanent.hasPhoto = true;
+          renderSameAsCurrentPermanentPreview();
+        }
+
         renderExtractedResults(docType, payload);
         renderConfirmedCheckRow(docType);
         const errorEl = $("error" + docType);

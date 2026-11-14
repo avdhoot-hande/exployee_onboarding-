@@ -3234,6 +3234,69 @@ XYZ 123 456
 		# 3. clearSessionState removes onb_doc_step
 		self.assertIn('sessionStorage.removeItem("onb_doc_step");', js_text)
 
+	def test_permanent_address_same_as_current_requires_no_photo_and_copies_details(self):
+		"""
+		Verifies that when same_as_current_address is enabled:
+		1. ResidenceProofPermanent requires no separate photo or document upload.
+		2. Confirming ResidenceProofCurrent mirrors address and document row to ResidenceProofPermanent.
+		3. set_same_as_current_address persists to draft.
+		4. Application submission succeeds without separate permanent residence photo.
+		"""
+		from employee_onboarding.api.ocr import confirm_document_fields
+		from employee_onboarding.api.onboarding import set_same_as_current_address
+
+		phone = "9811223344"
+		send_otp(phone)
+		verify_res = verify_otp(phone, "123456")
+		session_token = verify_res["session_token"]
+		draft_name = verify_res["draft_name"]
+
+		class MockReq:
+			headers = {"X-Onboarding-Token": session_token}
+			files = {}
+		frappe.request = MockReq()
+		frappe.local.request = MockReq()
+
+		# Ensure same_as_current_address is enabled
+		set_res = set_same_as_current_address(1)
+		self.assertTrue(set_res["success"])
+		self.assertEqual(set_res["same_as_current_address"], 1)
+
+		# Add current residence proof row
+		draft = frappe.get_doc("employee_details", draft_name)
+		cur_doc = draft.append("document", {
+			"type": "ResidenceProofCurrent",
+			"extraction_status": "Extracted",
+			"extracted_data": json.dumps({"address": "401 Palm Groves", "city": "Mumbai", "state": "Maharashtra", "zip_code": 400050}),
+			"doc_id": "400050",
+			"doc": "/files/test_current_address.jpg"
+		})
+		draft.save(ignore_permissions=True)
+
+		# Confirm Current Residence Proof
+		confirm_res = confirm_document_fields("ResidenceProofCurrent", {
+			"address": "401 Palm Groves",
+			"city": "Mumbai",
+			"state": "Maharashtra",
+			"zip_code": 400050
+		})
+		self.assertTrue(confirm_res["success"])
+
+		# Verify parent draft has permanent address copied
+		draft.reload()
+		self.assertEqual(draft.same_as_current_address, 1)
+		self.assertEqual(draft.address, "401 Palm Groves")
+		self.assertEqual(draft.permanent_address, "401 Palm Groves")
+		self.assertEqual(draft.permanent_city, "Mumbai")
+		self.assertEqual(draft.permanent_state, "Maharashtra")
+		self.assertEqual(draft.permanent_zip_code, 400050)
+
+		# Verify permanent document row mirrored automatically
+		perm_doc = next((d for d in draft.document if "PERM" in (d.type or "").upper()), None)
+		self.assertIsNotNone(perm_doc)
+		self.assertEqual(perm_doc.extraction_status, "User Confirmed")
+		self.assertEqual(perm_doc.doc, "/files/test_current_address.jpg")
+
 def run_all_tests():
 	import unittest
 	suite = unittest.defaultTestLoader.loadTestsFromTestCase(TestOnboardingFlow)

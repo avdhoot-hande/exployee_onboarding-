@@ -174,7 +174,7 @@
    "label": "Permanent Address"
   },
   {
-   "default": "0",
+   "default": "1",
    "fieldname": "same_as_current_address",
    "fieldtype": "Check",
    "label": "Same as Current Address"

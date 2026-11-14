@@ -603,6 +603,37 @@ def update_language(language: str) -> dict:
 
 
 @frappe.whitelist(allow_guest=True)
+def set_same_as_current_address(same_as_current: int = 1) -> dict:
+	"""
+	Persists same_as_current_address preference to candidate's draft record
+	and synchronizes permanent address fields and document rows when true.
+	"""
+	frappe.local.flags.ignore_csrf = True
+	session = get_authenticated_session()
+	draft = frappe.get_doc("employee_details", session["draft_name"])
+	val = 1 if int(same_as_current) else 0
+	draft.same_as_current_address = val
+	if val:
+		draft.permanent_address = draft.address
+		draft.permanent_city = draft.city
+		draft.permanent_state = draft.state
+		draft.permanent_zip_code = draft.zip_code
+
+		cur_row = next((r for r in draft.document if "CURRENT" in (r.type or "").upper() or ("RESIDENCE" in (r.type or "").upper() and "PERM" not in (r.type or "").upper())), None)
+		if cur_row and cur_row.extraction_status in ("User Confirmed", "Manually Entered"):
+			perm_row = next((r for r in draft.document if "PERM" in (r.type or "").upper()), None)
+			if not perm_row:
+				perm_row = draft.append("document", {"type": "ResidenceProofPermanent"})
+			perm_row.extraction_status = cur_row.extraction_status
+			perm_row.doc_id = cur_row.doc_id
+			perm_row.doc = cur_row.doc
+			perm_row.extracted_data = cur_row.extracted_data
+	draft.save(ignore_permissions=True)
+	frappe.db.commit()
+	return {"success": True, "same_as_current_address": draft.same_as_current_address}
+
+
+@frappe.whitelist(allow_guest=True)
 def submit_application(payload: dict | str = None) -> dict:
 	"""
 	Final submission endpoint:
@@ -719,13 +750,30 @@ def submit_application(payload: dict | str = None) -> dict:
 		draft.zip_code = 0
 
 	# 3b. Permanent Address
-	if data.get("same_as_current_address"):
+	is_same_addr = data.get("same_as_current_address")
+	if is_same_addr is None:
+		is_same_addr = draft.same_as_current_address
+	else:
+		is_same_addr = 1 if int(is_same_addr) else 0
+
+	if is_same_addr:
 		draft.same_as_current_address = 1
 		draft.permanent_address = draft.address
 		draft.permanent_city = draft.city
 		draft.permanent_state = draft.state
 		draft.permanent_zip_code = draft.zip_code
+		cur_row = next((r for r in draft.document if "CURRENT" in (r.type or "").upper() or ("RESIDENCE" in (r.type or "").upper() and "PERM" not in (r.type or "").upper())), None)
+		perm_row = next((r for r in draft.document if "PERM" in (r.type or "").upper()), None)
+		if cur_row:
+			if not perm_row:
+				perm_row = draft.append("document", {"type": "ResidenceProofPermanent"})
+			if not perm_row.doc:
+				perm_row.doc = cur_row.doc
+				perm_row.doc_id = cur_row.doc_id
+				perm_row.extraction_status = cur_row.extraction_status
+				perm_row.extracted_data = cur_row.extracted_data
 	else:
+		draft.same_as_current_address = 0
 		if data.get("permanent_address"):
 			draft.permanent_address = str(translate_field("address", data["permanent_address"])).strip()
 		if data.get("permanent_city"):

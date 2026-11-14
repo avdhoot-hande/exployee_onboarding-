@@ -2468,6 +2468,16 @@ def confirm_document_fields(doc_type: str = None, confirmed_data: str | dict = N
 		"is_user_confirmed": True,
 	}
 	target_row.extracted_data = json.dumps(confirmed_payload)
+
+	is_perm = "PERMANENT" in upper_dt
+	if not is_perm and any(k in upper_dt for k in ("RESIDENCE", "ADDRESS", "VOTER", "EPIC")) and parent_doc.same_as_current_address:
+		perm_row = next((r for r in parent_doc.document if "PERM" in (r.type or "").upper()), None)
+		if not perm_row:
+			perm_row = parent_doc.append("document", {"type": "ResidenceProofPermanent"})
+		perm_row.extraction_status = "User Confirmed"
+		perm_row.doc_id = target_row.doc_id
+		perm_row.doc = target_row.doc
+		perm_row.extracted_data = json.dumps(confirmed_payload)
 	target_row.failure_reason = None
 
 	parent_doc.save(ignore_permissions=True)

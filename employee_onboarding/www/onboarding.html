@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/employee_onboarding/css/onboarding_portal.css?v=36">
+  <link rel="stylesheet" href="/assets/employee_onboarding/css/onboarding_portal.css?v=37">
 </head>
 <body class="onboarding-page-body">
 
@@ -465,7 +465,7 @@
                 <span id="guideAcceptedResidenceProofPermanent" data-i18n-html="guideAcceptedDocs">Accepted: <strong>JPG, PNG, PDF</strong></span>
                 <span id="guideMaxSizeResidenceProofPermanent" data-i18n="guideMaxSize">Max Size: 15 MB</span>
               </div>
-              <span class="status-badge badge-pending" id="badgeResidenceProofPermanent" data-i18n="badgeNotUploaded">Pending Upload</span>
+              <span class="status-badge badge-confirmed" id="badgeResidenceProofPermanent" data-i18n="badgeSameAsCurrent">✓ Matches Current Address</span>
             </div>
 
             <!-- SAME AS CURRENT ADDRESS TOGGLE CHECKBOX -->
@@ -481,6 +481,14 @@
               <span style="font-size: 14px; color: #1E40AF; font-weight: 500;" data-i18n="msgPermanentAddressSameNote">
                 Your permanent address will match your verified current residential address. No separate document upload is required.
               </span>
+            </div>
+
+            <!-- DETAILS PREVIEW WHEN TOGGLE IS CHECKED -->
+            <div id="permanentAddressCurrentDetailsPreview" style="display: block; margin-bottom: 16px;">
+              <div class="doc-results-box" style="margin-top: 0; background: #F8FAFC; border: 1.5px solid #E2E8F0; padding: 16px; border-radius: 10px;">
+                <h4 class="results-heading" style="color: #0F172A; margin-bottom: 10px; font-size: 14px; font-weight: 700;" data-i18n="headingPermanentSamePreview">Current Address Used for Permanent Address</h4>
+                <div class="extracted-fields-grid" id="previewFieldsPermanentSame"></div>
+              </div>
             </div>
 
             <!-- UPLOAD CONTROLS (VISIBLE ONLY IF TOGGLE UNCHECKED) -->
@@ -1094,6 +1102,6 @@
     </div>
   </div>
 
-  <script src="/assets/employee_onboarding/js/onboarding_portal.js?v=36"></script>
+  <script src="/assets/employee_onboarding/js/onboarding_portal.js?v=37"></script>
 </body>
 </html>
