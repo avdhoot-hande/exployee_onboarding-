@@ -4,6 +4,11 @@ from frappe.sessions import get_csrf_token
 
 def get_context(context):
 	context.no_cache = 1
+	frappe.local.no_cache = 1
+	if hasattr(frappe.local, "response_headers") and isinstance(frappe.local.response_headers, dict):
+		frappe.local.response_headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0, post-check=0, pre-check=0"
+		frappe.local.response_headers["Pragma"] = "no-cache"
+		frappe.local.response_headers["Expires"] = "0"
 	context.title = "Employee Onboarding Portal"
 	csrf_token = ""
 	try:

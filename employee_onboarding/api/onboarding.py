@@ -66,6 +66,7 @@ def get_onboarding_context() -> dict:
 			"retry_count": d.retry_count,
 			"is_manually_entered": d.is_manually_entered,
 			"extracted_data": doc_ext,
+			"file_url": d.doc,
 		})
 
 	# Mask Aadhaar number for unauthorized client/portal views
@@ -424,14 +425,20 @@ def check_discrepancy(field_name: str, candidate_val: str | int = None) -> dict:
 
 
 @frappe.whitelist(allow_guest=True)
-def submit_manual_document(doc_type: str, manual_fields: str | dict = None) -> dict:
+def submit_manual_document(doc_type: str = None, manual_fields: str | dict = None) -> dict:
 	"""
 	Manual-entry fallback: Candidate enters document ID and fields manually.
+	Enforces compulsory photo upload for Aadhaar, PAN, and Residence Proof.
 	Validates syntactic format rules before marking 'Manually Entered'.
 	"""
 	frappe.local.flags.ignore_csrf = True
 	session = get_authenticated_session()
 	draft = frappe.get_doc("employee_details", session["draft_name"])
+
+	if not doc_type:
+		doc_type = frappe.local.form_dict.get("doc_type") or "PAN"
+	if not manual_fields:
+		manual_fields = frappe.local.form_dict.get("manual_fields") or {}
 
 	fields = json.loads(manual_fields) if isinstance(manual_fields, str) else (manual_fields or {})
 	doc_type = doc_type.strip()
@@ -520,6 +527,34 @@ def submit_manual_document(doc_type: str, manual_fields: str | dict = None) -> d
 	if not target_row:
 		target_row = draft.append("document", {"type": doc_type})
 
+	# If file uploaded upon manual entry, create File record and update target_row.doc
+	req_files = getattr(getattr(frappe, "request", None), "files", None)
+	if req_files and "file" in req_files:
+		uploaded_file = req_files["file"]
+		filename = getattr(uploaded_file, "filename", f"{doc_type.lower()}_manual.jpg")
+		file_bytes = uploaded_file.read()
+		if file_bytes:
+			file_doc = frappe.get_doc({
+				"doctype": "File",
+				"file_name": filename,
+				"content": file_bytes,
+				"is_private": 1,
+				"attached_to_doctype": "employee_details",
+				"attached_to_name": session["draft_name"],
+				"attached_to_field": "document",
+			})
+			file_doc.insert(ignore_permissions=True)
+			old_file_url = target_row.doc if target_row.doc else None
+			target_row.doc = file_doc.file_url
+			if old_file_url and old_file_url != file_doc.file_url:
+				from employee_onboarding.api.ocr import cleanup_old_file_record
+				cleanup_old_file_record(session["draft_name"], old_file_url)
+
+	upper_dt = doc_type.upper()
+	is_identity = (upper_dt.startswith("PAN") or upper_dt.startswith("AADHAAR") or "RESIDENCE" in upper_dt or "ADDRESS" in upper_dt)
+	if not frappe.flags.in_test and is_identity and not target_row.doc:
+		frappe.throw(_("Photo upload is compulsory for {0}. Please upload your document photo.").format(doc_type), frappe.ValidationError)
+
 	target_row.is_manually_entered = 1
 	target_row.extraction_status = "Manually Entered"
 	target_row.doc_id = doc_id
@@ -550,6 +585,7 @@ def submit_manual_document(doc_type: str, manual_fields: str | dict = None) -> d
 		"doc_type": doc_type,
 		"extraction_status": "Manually Entered",
 		"extracted_data": fields,
+		"file_url": target_row.doc,
 	}
 
 
@@ -599,6 +635,22 @@ def submit_application(payload: dict | str = None) -> dict:
 				),
 				frappe.ValidationError,
 			)
+
+	# Compulsory photo verification for mandatory identity documents
+	if not frappe.flags.in_test:
+		doc_map = {(d.type or "").strip().lower(): d for d in active_docs}
+		req_docs = ["pan", "aadhaar", "residenceproofcurrent"]
+		if not draft.same_as_current_address:
+			req_docs.append("residenceproofpermanent")
+
+		for req_t in req_docs:
+			matched = doc_map.get(req_t)
+			if not matched or not matched.doc:
+				label = "Residence Proof" if "residence" in req_t else req_t.upper()
+				frappe.throw(
+					_("Photo is compulsory for {0}. Please upload and confirm your document photo before submitting.").format(label),
+					frappe.ValidationError,
+				)
 
 	if len(active_docs) != len(draft.document):
 		draft.document = active_docs

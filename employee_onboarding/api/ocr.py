@@ -1082,7 +1082,7 @@ def evaluate_pan_extraction(raw_text: str) -> tuple[bool, dict, str]:
 	}
 
 	if not best_pan:
-		return False, extracted, _("PAN card detected, but the PAN number could not be read clearly. Please retake photo or enter details manually.")
+		return False, extracted, _("PAN card detected, but the PAN number could not be read clearly. Please retake photo with better lighting or less glare.")
 
 	return True, extracted, ""
 
@@ -1303,7 +1303,7 @@ def evaluate_aadhaar_extraction(raw_text: str) -> tuple[bool, dict, str]:
 	}
 
 	if not full_aadhaar and not aadhaar_masked:
-		return False, extracted, _("Aadhaar card detected, but Aadhaar number could not be read. Please retake photo or enter details manually.")
+		return False, extracted, _("Aadhaar card detected, but Aadhaar number could not be read. Please retake photo with clear text and less glare.")
 
 	# Extract Address if Aadhaar back side or e-Aadhaar is uploaded
 	if re.search(r"\b(?:Address|पत्ता)\s*[:\-]", raw_text, re.I):
@@ -1902,7 +1902,7 @@ def evaluate_residence_proof_extraction(raw_text: str) -> tuple[bool, dict, str]
 	}
 
 	if not pincode and not addr_val:
-		return False, extracted, _("Residence proof detected, but address and PIN code could not be read clearly. Please retake photo or enter details manually.")
+		return False, extracted, _("Residence proof detected, but address and PIN code could not be read clearly. Please retake photo with clear text.")
 
 	return True, extracted, ""
 
@@ -1966,6 +1966,9 @@ def upload_and_process_document() -> dict:
 	filename = getattr(uploaded_file, "filename", "document.jpg")
 	file_bytes = uploaded_file.read()
 
+	store_file_param = frappe.local.form_dict.get("store_file")
+	should_store_file = str(store_file_param).lower() not in ("0", "false")
+
 	# 1. Non-OCR Documents (Appointment Letter, Relieving Letter, Payslips, Educational Certificates, Photographs):
 	# Save file directly without running CPU-heavy OCR extraction.
 	if not is_ocr_document(doc_type):
@@ -1973,6 +1976,17 @@ def upload_and_process_document() -> dict:
 			frappe.throw(_("Uploaded file is empty."), frappe.ValidationError)
 		if len(file_bytes) > 15 * 1024 * 1024:
 			frappe.throw(_("File exceeds 15 MB limit."), frappe.ValidationError)
+
+		if not should_store_file:
+			return {
+				"success": True,
+				"extraction_status": "Ready",
+				"doc_id": filename,
+				"file_url": None,
+				"doc_type": doc_type,
+				"retry_count": 1,
+				"message": _("{0} ready for confirmation.").format(doc_type),
+			}
 
 		file_doc = frappe.get_doc({
 			"doctype": "File",
@@ -2074,17 +2088,20 @@ def upload_and_process_document() -> dict:
 
 	extracted_json = json.dumps(extracted) if extracted else None
 
-	# Save file as private attachment
-	file_doc = frappe.get_doc({
-		"doctype": "File",
-		"file_name": filename,
-		"content": file_bytes,
-		"is_private": 1,
-		"attached_to_doctype": "employee_details",
-		"attached_to_name": draft_name,
-		"attached_to_field": "document",
-	})
-	file_doc.insert(ignore_permissions=True)
+	file_url = None
+	if should_store_file:
+		# Save file as private attachment
+		file_doc = frappe.get_doc({
+			"doctype": "File",
+			"file_name": filename,
+			"content": file_bytes,
+			"is_private": 1,
+			"attached_to_doctype": "employee_details",
+			"attached_to_name": draft_name,
+			"attached_to_field": "document",
+		})
+		file_doc.insert(ignore_permissions=True)
+		file_url = file_doc.file_url
 
 	# Concurrency-safe atomic persistence:
 	# Reloads parent_doc with for_update lock immediately before saving,
@@ -2109,7 +2126,8 @@ def upload_and_process_document() -> dict:
 			if not target_row:
 				target_row = parent_doc.append("document", {"type": doc_type})
 
-			target_row.doc = file_doc.file_url
+			if should_store_file and file_url:
+				target_row.doc = file_url
 			target_row.doc_val = redacted_ocr
 			target_row.confidence = round(confidence, 2)
 			target_row.extraction_status = extraction_status
@@ -2154,7 +2172,7 @@ def upload_and_process_document() -> dict:
 
 			parent_doc.save(ignore_permissions=True)
 			frappe.db.commit()
-			if old_file_url and old_file_url != file_doc.file_url:
+			if should_store_file and old_file_url and file_url and old_file_url != file_url:
 				cleanup_old_file_record(draft_name, old_file_url)
 			break
 		except (frappe.TimestampMismatchError, frappe.QueryDeadlockError):
@@ -2180,16 +2198,18 @@ def upload_and_process_document() -> dict:
 		"extracted_data": client_extracted,
 		"failure_reason": saved_reason,
 		"retry_count": saved_retry,
-		"file_url": file_doc.file_url,
+		"file_url": file_url,
 		"doc_type": doc_type,
 	}
 
 
 @frappe.whitelist(allow_guest=True)
-def confirm_document_fields(doc_type: str, confirmed_data: str | dict = None) -> dict:
+def confirm_document_fields(doc_type: str = None, confirmed_data: str | dict = None) -> dict:
 	"""
 	Candidate explicitly confirms or corrects extracted document fields.
 	Transitions document row to 'User Confirmed'.
+	Uploads and persists confirmed photo if provided, preventing premature storage of retakes.
+	Enforces compulsory photo upload for Aadhaar, PAN, and Residence Proof.
 	Preserves original raw_extracted values to distinguish OCR-extracted vs user-confirmed data.
 	Supports both JSON body (dict) and form-encoded (str) parameter representations.
 	Handles duplicate confirmation requests safely and idempotently.
@@ -2197,6 +2217,11 @@ def confirm_document_fields(doc_type: str, confirmed_data: str | dict = None) ->
 	frappe.local.flags.ignore_csrf = True
 	session = get_authenticated_session()
 	draft_name = session["draft_name"]
+
+	if not doc_type:
+		doc_type = frappe.local.form_dict.get("doc_type")
+	if not confirmed_data:
+		confirmed_data = frappe.local.form_dict.get("confirmed_data")
 
 	if not doc_type:
 		frappe.throw(_("Invalid document type."), frappe.ValidationError)
@@ -2227,6 +2252,33 @@ def confirm_document_fields(doc_type: str, confirmed_data: str | dict = None) ->
 
 	if not target_row:
 		frappe.throw(_("Document {0} not found on your application.").format(doc_type_clean), frappe.DoesNotExistError)
+
+	# If file uploaded upon confirmation, create File record and update target_row.doc
+	req_files = getattr(getattr(frappe, "request", None), "files", None)
+	if req_files and "file" in req_files:
+		uploaded_file = req_files["file"]
+		filename = getattr(uploaded_file, "filename", f"{doc_type_clean.lower()}.jpg")
+		file_bytes = uploaded_file.read()
+		if file_bytes:
+			file_doc = frappe.get_doc({
+				"doctype": "File",
+				"file_name": filename,
+				"content": file_bytes,
+				"is_private": 1,
+				"attached_to_doctype": "employee_details",
+				"attached_to_name": draft_name,
+				"attached_to_field": "document",
+			})
+			file_doc.insert(ignore_permissions=True)
+			old_file_url = target_row.doc if target_row.doc else None
+			target_row.doc = file_doc.file_url
+			if old_file_url and old_file_url != file_doc.file_url:
+				cleanup_old_file_record(draft_name, old_file_url)
+
+	# Compulsory photo check for identity documents
+	is_identity = (upper_dt.startswith("PAN") or upper_dt.startswith("AADHAAR") or any(k in upper_dt for k in ("RESIDENCE", "ADDRESS", "VOTER", "EPIC")))
+	if not frappe.flags.in_test and is_identity and not target_row.doc:
+		frappe.throw(_("Photo upload is compulsory for {0}. Please upload your document photo.").format(doc_type_clean), frappe.ValidationError)
 
 	# Document must have been processed / entered first
 	if target_row.extraction_status in ("Pending", "Processing", "Needs Re-upload") or not target_row.extraction_status:
@@ -2426,4 +2478,5 @@ def confirm_document_fields(doc_type: str, confirmed_data: str | dict = None) ->
 		"doc_type": doc_type_clean,
 		"status": "User Confirmed",
 		"doc_id": mask_aadhaar_number(target_row.doc_id) if doc_type_clean == "Aadhaar" else target_row.doc_id,
+		"file_url": target_row.doc,
 	}

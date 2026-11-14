@@ -33,6 +33,36 @@
     return (docType && state.documents[docType]) ? state.documents[docType] : { status: "pending", data: {}, failureReason: null, retryCount: 0 };
   }
 
+  function hasDocPhoto(docType) {
+    if (!state.documents || !docType) return false;
+    const doc = state.documents[docType];
+    return Boolean(doc && (doc.file_url || doc.pendingFile || doc.hasPhoto));
+  }
+  window.hasDocPhoto = hasDocPhoto;
+
+  function lockBodyScroll() {
+    if (typeof document !== "undefined") {
+      document.documentElement.classList.add("modal-open");
+      document.body.classList.add("modal-open");
+      document.body.style.overflow = "hidden";
+    }
+  }
+  window.lockBodyScroll = lockBodyScroll;
+
+  function unlockBodyScroll() {
+    if (typeof document !== "undefined") {
+      const anyOpen = Array.from(document.querySelectorAll(".portal-modal-backdrop")).some(m => {
+        return m.style.display && m.style.display !== "none";
+      });
+      if (!anyOpen) {
+        document.documentElement.classList.remove("modal-open");
+        document.body.classList.remove("modal-open");
+        document.body.style.overflow = "";
+      }
+    }
+  }
+  window.unlockBodyScroll = unlockBodyScroll;
+
   function isIdentityConfirmed() {
     if (!state.documents) return false;
     const panStatus = state.documents.PAN?.status;
@@ -40,10 +70,15 @@
     const resCurrentStatus = state.documents.ResidenceProofCurrent?.status;
     const resPermStatus = state.documents.ResidenceProofPermanent?.status;
 
-    const panOk = ["User Confirmed", "Manually Entered"].includes(panStatus);
-    const aadhaarOk = ["User Confirmed", "Manually Entered"].includes(aadhaarStatus);
-    const resCurrentOk = ["User Confirmed", "Manually Entered"].includes(resCurrentStatus);
-    const resPermOk = state.sameAsCurrentAddress || ["User Confirmed", "Manually Entered"].includes(resPermStatus);
+    const panPhoto = hasDocPhoto("PAN");
+    const aadhaarPhoto = hasDocPhoto("Aadhaar");
+    const resCurrentPhoto = hasDocPhoto("ResidenceProofCurrent");
+    const resPermPhoto = state.sameAsCurrentAddress || hasDocPhoto("ResidenceProofPermanent");
+
+    const panOk = ["User Confirmed", "Manually Entered"].includes(panStatus) && panPhoto;
+    const aadhaarOk = ["User Confirmed", "Manually Entered"].includes(aadhaarStatus) && aadhaarPhoto;
+    const resCurrentOk = ["User Confirmed", "Manually Entered"].includes(resCurrentStatus) && resCurrentPhoto;
+    const resPermOk = state.sameAsCurrentAddress || (["User Confirmed", "Manually Entered"].includes(resPermStatus) && resPermPhoto);
 
     return panOk && aadhaarOk && resCurrentOk && resPermOk;
   }
@@ -53,10 +88,15 @@
     hideGlobalAlert();
     if (!isIdentityConfirmed()) {
       const missing = [];
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.PAN?.status)) missing.push(t("titlePAN"));
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.Aadhaar?.status)) missing.push(t("titleAadhaar"));
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofCurrent?.status)) missing.push(t("titleResidenceProofCurrent"));
-      if (!state.sameAsCurrentAddress && !["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofPermanent?.status)) missing.push(t("titleResidenceProofPermanent"));
+      const panPhoto = hasDocPhoto("PAN");
+      const aadhaarPhoto = hasDocPhoto("Aadhaar");
+      const resCurrentPhoto = hasDocPhoto("ResidenceProofCurrent");
+      const resPermPhoto = state.sameAsCurrentAddress || hasDocPhoto("ResidenceProofPermanent");
+
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.PAN?.status) || !panPhoto) missing.push(t("titlePAN"));
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.Aadhaar?.status) || !aadhaarPhoto) missing.push(t("titleAadhaar"));
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofCurrent?.status) || !resCurrentPhoto) missing.push(t("titleResidenceProofCurrent"));
+      if (!state.sameAsCurrentAddress && (!["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofPermanent?.status) || !resPermPhoto)) missing.push(t("titleResidenceProofPermanent"));
       showGlobalAlert(t("msgConfirmIdentityDocsFirstWithMissing", { missing: missing.join(", ") }), true);
       switchDocCategory("identity");
       return;
@@ -537,11 +577,11 @@
     "uploadedFileDefault": "Uploaded File",
     "badgeAllPhotosInitial": "0 of 1 Uploaded",
     "errNotPanCard": "Image does not appear to be an Income Tax PAN Card.",
-    "errPanUnreadable": "PAN card detected, but the PAN number could not be read clearly. Please retake photo or enter details manually.",
+    "errPanUnreadable": "PAN card detected, but the PAN number could not be read clearly. Please retake photo with better lighting or less glare.",
     "errNotAadhaarCard": "Image does not appear to be a Government of India Aadhaar Card.",
-    "errAadhaarUnreadable": "Aadhaar card detected, but Aadhaar number could not be read. Please retake photo or enter details manually.",
+    "errAadhaarUnreadable": "Aadhaar card detected, but Aadhaar number could not be read. Please retake photo with clear text and less glare.",
     "errNotResidenceProof": "Image does not appear to be a valid residence proof document (electricity bill, water bill, gas bill, rent agreement, bank statement, or address document).",
-    "errResidenceUnreadable": "Residence proof detected, but address and PIN code could not be read clearly. Please retake photo or enter details manually.",
+    "errResidenceUnreadable": "Residence proof detected, but address and PIN code could not be read clearly. Please retake photo with clear text.",
     "errConfirmDocFields": "Could not confirm document fields.",
     "cameraStreamFail": "Unable to obtain camera stream.",
     "msgNetRequestFailed": "Network request failed. Please check your internet connection.",
@@ -587,7 +627,17 @@
     "voice_PaySlip3": "Please upload your third month's Pay Slip, if available. This step is optional.",
     "voice_EducationCert": "Please upload your Educational Certificates or mark sheets, if available. This step is optional.",
     "voice_PassportPhoto1": "Please upload your passport-size photograph with a light background.",
-    "ariaCameraPreview": "Camera live preview"
+    "ariaCameraPreview": "Camera live preview",
+    "lblDocPhotoCompulsory": "Document Photo (Compulsory)",
+    "hintDocPhotoCompulsory": "A clear photo of your document must be uploaded even when entering details manually.",
+    "msgPhotoCompulsory": "Photo upload is compulsory for {doc}. Please upload or capture a photo.",
+    "badgePhotoAttached": "✓ Photo Attached",
+    "badgePhotoMissing": "⚠️ Photo Required",
+    "btnConfirmPhoto": "✓ Confirm Photograph",
+    "btnRetakePhoto": "🔄 Retake / Change",
+    "btnUploadPhoto": "Upload Photo",
+    "badgePendingConfirm": "Photo Ready — Confirm Below",
+    "photoReadyToUpload": "Photo ready — will be uploaded when you confirm."
   },
   "mr": {
     "pageTitle": "कर्मचारी ऑनबोर्डिंग — शीतल ज्वेलरी",
@@ -957,11 +1007,11 @@
     "uploadedFileDefault": "अपलोड केलेली फाईल",
     "badgeAllPhotosInitial": "१ पैकी ० अपलोड केले",
     "errNotPanCard": "प्रतिमा आयकर पॅन कार्ड दिसत नाही.",
-    "errPanUnreadable": "पॅन कार्ड आढळले, परंतु पॅन क्रमांक स्पष्ट वाचता आला नाही. कृपया पुन्हा फोटो काढा किंवा माहिती स्वतः भरा.",
+    "errPanUnreadable": "पॅन कार्ड आढळले, परंतु पॅन क्रमांक स्पष्ट वाचता आला नाही. कृपया चांगल्या प्रकाशात पुन्हा फोटो काढा.",
     "errNotAadhaarCard": "प्रतिमा भारत सरकारचे आधार कार्ड दिसत नाही.",
-    "errAadhaarUnreadable": "आधार कार्ड आढळले, परंतु आधार क्रमांक वाचता आला नाही. कृपया पुन्हा फोटो काढा किंवा माहिती स्वतः भरा.",
+    "errAadhaarUnreadable": "आधार कार्ड आढळले, परंतु आधार क्रमांक वाचता आला नाही. कृपया स्पष्ट प्रकाशात पुन्हा फोटो काढा.",
     "errNotResidenceProof": "प्रतिमा वैध रहिवासी पुरावा दिसत नाही (वीज बिल, पाणी बिल, गॅस बिल, भाडे करार, बँक स्टेटमेंट, किंवा पत्ता दस्तऐवज).",
-    "errResidenceUnreadable": "रहिवासी पुरावा आढळला, परंतु पत्ता आणि पिन कोड स्पष्ट वाचता आला नाही. कृपया पुन्हा फोटो काढा किंवा माहिती स्वतः भरा.",
+    "errResidenceUnreadable": "रहिवासी पुरावा आढळला, परंतु पत्ता आणि पिन कोड स्पष्ट वाचता आला नाही. कृपया स्पष्ट फोटो पुन्हा काढा.",
     "errConfirmDocFields": "दस्तऐवज माहितीची पुष्टी होऊ शकली नाही.",
     "cameraStreamFail": "कॅमेरा सुरू करता आला नाही.",
     "msgNetRequestFailed": "नेटवर्क विनंती अयशस्वी. कृपया तुमचे इंटरनेट कनेक्शन तपासा.",
@@ -1007,7 +1057,17 @@
     "voice_PaySlip3": "कृपया तुमची तिसऱ्या महिन्याची वेतन पावती उपलब्ध असल्यास अपलोड करा. हे ऐच्छिक आहे.",
     "voice_EducationCert": "कृपया तुमची शैक्षणिक प्रमाणपत्रे किंवा गुणपत्रिका उपलब्ध असल्यास अपलोड करा. हे ऐच्छिक आहे.",
     "voice_PassportPhoto1": "कृपया फिक्या पार्श्वभूमीवर असलेला तुमचा पासपोर्ट आकाराचा फोटो अपलोड करा.",
-    "ariaCameraPreview": "कॅमेरा थेट पूर्वावलोकन"
+    "ariaCameraPreview": "कॅमेरा थेट पूर्वावलोकन",
+    "lblDocPhotoCompulsory": "कागदपत्राचे छायाचित्र (अनिवार्य)",
+    "hintDocPhotoCompulsory": "तपशील स्वतः नोंदवतानाही कागदपत्राचा स्पष्ट फोटो अपलोड करणे अनिवार्य आहे.",
+    "msgPhotoCompulsory": "{doc} साठी फोटो अपलोड करणे अनिवार्य आहे. कृपया फोटो अपलोड करा किंवा काढा.",
+    "badgePhotoAttached": "✓ फोटो जोडला आहे",
+    "badgePhotoMissing": "⚠️ फोटो आवश्यक आहे",
+    "btnConfirmPhoto": "✓ छायाचित्र निश्चित करा",
+    "btnRetakePhoto": "🔄 पुन्हा घ्या / बदला",
+    "btnUploadPhoto": "फोटो अपलोड करा",
+    "badgePendingConfirm": "फोटो तयार आहे — खाली निश्चित करा",
+    "photoReadyToUpload": "फोटो तयार आहे — तुम्ही निश्चित केल्यावर अपलोड केला जाईल."
   },
   "hi": {
     "pageTitle": "कर्मचारी ऑनबोर्डिंग — शीतल ज्वैलरी",
@@ -1377,11 +1437,11 @@
     "uploadedFileDefault": "अपलोड की गई फ़ाइल",
     "badgeAllPhotosInitial": "1 में से 0 अपलोड हुआ",
     "errNotPanCard": "छवि आयकर पैन कार्ड प्रतीत नहीं होती है।",
-    "errPanUnreadable": "पैन कार्ड पहचाना गया, लेकिन पैन नंबर स्पष्ट रूप से नहीं पढ़ा जा सका। कृपया पुनः फोटो लें या विवरण मैन्युअल रूप से दर्ज करें।",
+    "errPanUnreadable": "पैन कार्ड पहचाना गया, लेकिन पैन नंबर स्पष्ट रूप से नहीं पढ़ा जा सका। कृपया बेहतर प्रकाश में पुनः फोटो लें।",
     "errNotAadhaarCard": "छवि भारत सरकार का आधार कार्ड प्रतीत नहीं होती है।",
-    "errAadhaarUnreadable": "आधार कार्ड पहचाना गया, लेकिन आधार नंबर पढ़ा नहीं जा सका। कृपया पुनः फोटो लें या विवरण मैन्युअल रूप से दर्ज करें।",
+    "errAadhaarUnreadable": "आधार कार्ड पहचाना गया, लेकिन आधार नंबर पढ़ा नहीं जा सका। कृपया स्पष्ट प्रकाश में पुनः फोटो लें।",
     "errNotResidenceProof": "छवि एक मान्य निवास प्रमाण दस्तावेज़ प्रतीत नहीं होती है (बिजली बिल, पानी का बिल, गैस बिल, किराया समझौता, बैंक स्टेटमेंट, या पता दस्तावेज़)।",
-    "errResidenceUnreadable": "निवास प्रमाण पहचाना गया, लेकिन पता और पिन कोड स्पष्ट रूप से नहीं पढ़ा जा सका। कृपया पुनः फोटो लें या विवरण मैन्युअल रूप से दर्ज करें।",
+    "errResidenceUnreadable": "निवास प्रमाण पहचाना गया, लेकिन पता और पिन कोड स्पष्ट रूप से नहीं पढ़ा जा सका। कृपया स्पष्ट फोटो पुनः लें।",
     "errConfirmDocFields": "दस्तावेज़ विवरण की पुष्टि नहीं की जा सकी।",
     "cameraStreamFail": "कैमरा स्ट्रीम प्राप्त करने में असमर्थ।",
     "msgNetRequestFailed": "नेटवर्क अनुरोध विफल रहा। कृपया अपना इंटरनेट कनेक्शन जांचें।",
@@ -1427,7 +1487,17 @@
     "voice_PaySlip3": "कृपया अपने तीसरे महीने की वेतन पर्ची उपलब्ध होने पर अपलोड करें। यह वैकल्पिक है।",
     "voice_EducationCert": "कृपया अपने शैक्षणिक प्रमाण पत्र या अंकतालिका उपलब्ध होने पर अपलोड करें। यह वैकल्पिक है।",
     "voice_PassportPhoto1": "कृपया हल्के बैकग्राउंड वाला अपना पासपोर्ट आकार का फोटो अपलोड करें।",
-    "ariaCameraPreview": "कैमरा लाइव पूर्वावलोकन"
+    "ariaCameraPreview": "कैमरा लाइव पूर्वावलोकन",
+    "lblDocPhotoCompulsory": "दस्तावेज़ का फोटो (अनिवार्य)",
+    "hintDocPhotoCompulsory": "विवरण स्वयं दर्ज करते समय भी दस्तावेज़ का स्पष्ट फोटो अपलोड करना अनिवार्य है।",
+    "msgPhotoCompulsory": "{doc} के लिए फोटो अपलोड अनिवार्य है। कृपया फोटो अपलोड करें या खींचें।",
+    "badgePhotoAttached": "✓ फोटो संलग्न है",
+    "badgePhotoMissing": "⚠️ फोटो आवश्यक है",
+    "btnConfirmPhoto": "✓ फोटो की पुष्टि करें",
+    "btnRetakePhoto": "🔄 पुनः लें / बदलें",
+    "btnUploadPhoto": "फोटो अपलोड करें",
+    "badgePendingConfirm": "फोटो तैयार है — नीचे पुष्टि करें",
+    "photoReadyToUpload": "फोटो तैयार है — पुष्टि करने पर अपलोड किया जाएगा।"
   },
   "gu": {
     "pageTitle": "કર્મચારી ઓનબોર્ડિંગ — શીતલ જ્વેલરી",
@@ -1797,11 +1867,11 @@
     "uploadedFileDefault": "અપલોડ કરેલી ફાઇલ",
     "badgeAllPhotosInitial": "1 માંથી 0 અપલોડ થયેલ",
     "errNotPanCard": "છબી ઇન્કમટેક્સ પાન કાર્ડ જણાતી નથી.",
-    "errPanUnreadable": "પાન કાર્ડ મળ્યું, પરંતુ પાન નંબર સ્પષ્ટ વાંચી શકાયો નથી. કૃપા કરીને ફરીથી ફોટો લો અથવા જાતે વિગતો ભરો.",
+    "errPanUnreadable": "પાન કાર્ડ મળ્યું, પરંતુ પાન નંબર સ્પષ્ટ વાંચી શકાયો નથી. કૃપા કરીને વધુ સારા પ્રકાશમાં ફરીથી ફોટો લો.",
     "errNotAadhaarCard": "છબી ભારત સરકારનું આધાર કાર્ડ જણાતી નથી.",
-    "errAadhaarUnreadable": "આધાર કાર્ડ મળ્યું, પરંતુ આધાર નંબર વાંચી શકાયો નથી. કૃપા કરીને ફરીથી ફોટો લો અથવા જાતે વિગતો ભરો.",
+    "errAadhaarUnreadable": "આધાર કાર્ડ મળ્યું, પરંતુ આધાર નંબર વાંચી શકાયો નથી. કૃપા કરીને સ્પષ્ટ પ્રકાશમાં ફરીથી ફોટો લો.",
     "errNotResidenceProof": "છબી માન્ય રહેઠાણ પુરાવો જણાતી નથી (વીજળી બિલ, પાણી બિલ, ગેસ બિલ, ભાડા કરાર, બેંક સ્ટેટમેન્ટ, અથવા સરનામું દસ્તાવેજ).",
-    "errResidenceUnreadable": "રહેઠાણ પુરાવો મળ્યો, પરંતુ સરનામું અને પિન કોડ સ્પષ્ટ વાંચી શકાયા નથી. કૃપા કરીને ફરીથી ફોટો લો અથવા જાતે વિગતો ભરો.",
+    "errResidenceUnreadable": "રહેઠાણ પુરાવો મળ્યો, પરંતુ સરનામું અને પિન કોડ સ્પષ્ટ વાંચી શકાયો નથી. કૃપા કરીને ફરીથી સ્પષ્ટ ફોટો લો.",
     "errConfirmDocFields": "દસ્તાવેજ વિગતોની પુષ્ટિ થઈ શકી નથી.",
     "cameraStreamFail": "કેમેરા સ્ટ્રીમ મેળવવામાં અસમર્થ.",
     "msgNetRequestFailed": "નેટવર્ક વિનંતી નિષ્ફળ રહી. કૃપા કરીને તમારું ઇન્ટરનેટ કનેક્શન તપાસો.",
@@ -1847,7 +1917,17 @@
     "voice_PaySlip3": "જો ઉપલબ્ધ હોય તો કૃપા કરીને તમારા ત્રીજા મહિનાની પગાર સ્લિપ અપલોડ કરો. આ વૈકલ્પિક છે.",
     "voice_EducationCert": "જો ઉપલબ્ધ હોય તો કૃપા કરીને તમારા શૈક્ષણિક પ્રમાણપત્રો અથવા માર્કશીટ અપલોડ કરો. આ વૈકલ્પિક છે.",
     "voice_PassportPhoto1": "કૃપા કરીને આછા બેકગ્રાઉન્ડ સાથે તમારો પાસપોર્ટ સાઇઝનો ફોટો અપલોડ કરો.",
-    "ariaCameraPreview": "કેમેરા લાઇવ પૂર્વાવલોકન"
+    "ariaCameraPreview": "કેમેરા લાઇવ પૂર્વાવલોકન",
+    "lblDocPhotoCompulsory": "દસ્તાવેજનો ફોટો (ફરજિયાત)",
+    "hintDocPhotoCompulsory": "વિગતો જાતે દાખલ કરતી વખતે પણ દસ્તાવેજનો સ્પષ્ટ ફોટો અપલોડ કરવો ફરજિયાત છે.",
+    "msgPhotoCompulsory": "{doc} માટે ફોટો અપલોડ ફરજિયાત છે. કૃપા કરીને ફોટો અપલોડ કરો અથવા પાડો.",
+    "badgePhotoAttached": "✓ ફોટો જોડાયેલ છે",
+    "badgePhotoMissing": "⚠️ ફોટો જરૂરી છે",
+    "btnConfirmPhoto": "✓ ફોટો કન્ફર્મ કરો",
+    "btnRetakePhoto": "🔄 ફરીથી પાડો / બદલો",
+    "btnUploadPhoto": "ફોટો અપલોડ કરો",
+    "badgePendingConfirm": "ફોટો તૈયાર છે — નીચે કન્ફર્મ કરો",
+    "photoReadyToUpload": "ફોટો તૈયાર છે — કન્ફર્મ કરશો ત્યારે અપલોડ થશે."
   },
   "bn": {
     "pageTitle": "কর্মচারী অনবোর্ডিং — শীতল জুয়েলারি",
@@ -2217,11 +2297,11 @@
     "uploadedFileDefault": "আপলোড করা ফাইল",
     "badgeAllPhotosInitial": "১ টির মধ্যে ০টি আপলোড করা হয়েছে",
     "errNotPanCard": "ছবিটি আয়কর প্যান কার্ড বলে মনে হচ্ছে না।",
-    "errPanUnreadable": "প্যান কার্ড সনাক্ত হয়েছে, কিন্তু প্যান নম্বর পরিষ্কারভাবে পড়া যায়নি। অনুগ্রহ করে আবার ছবি তুলুন বা নিজে তথ্য দিন।",
+    "errPanUnreadable": "প্যান কার্ড সনাক্ত হয়েছে, কিন্তু প্যান নম্বর পরিষ্কারভাবে পড়া যায়নি। অনুগ্রহ করে ভালো আলোতে আবার ছবি তুলুন।",
     "errNotAadhaarCard": "ছবিটি ভারত সরকারের আধার কার্ড বলে মনে হচ্ছে না।",
-    "errAadhaarUnreadable": "আধার কার্ড সনাক্ত হয়েছে, কিন্তু আধার নম্বর পড়া যায়নি। অনুগ্রহ করে আবার ছবি তুলুন বা নিজে তথ্য দিন।",
+    "errAadhaarUnreadable": "আধার কার্ড সনাক্ত হয়েছে, কিন্তু আধার নম্বর পড়া যায়নি। অনুগ্রহ করে ভালো আলোতে আবার ছবি তুলুন।",
     "errNotResidenceProof": "ছবিটি বৈধ আবাসিক প্রমাণ নথি বলে মনে হচ্ছে না (বিদ্যুৎ বিল, জল বিল, গ্যাস বিল, ভাড়া চুক্তি, ব্যাঙ্ক স্টেটমেন্ট, বা ঠিকানার নথি)।",
-    "errResidenceUnreadable": "আবাসিক প্রমাণ সনাক্ত হয়েছে, কিন্তু ঠিকানা এবং পিন কোড পরিষ্কারভাবে পড়া যায়নি। অনুগ্রহ করে আবার ছবি তুলুন বা নিজে তথ্য দিন।",
+    "errResidenceUnreadable": "আবাসিক প্রমাণ সনাক্ত হয়েছে, কিন্তু ঠিকানা এবং পিন কোড পরিষ্কারভাবে পড়া যায়নি। অনুগ্রহ করে আবার স্পষ্ট ছবি তুলুন।",
     "errConfirmDocFields": "নথির তথ্য নিশ্চিত করা যায়নি।",
     "cameraStreamFail": "ক্যামেরা স্ট্রিম পাওয়া যায়নি।",
     "msgNetRequestFailed": "নেটওয়ার্ক অনুরোধ ব্যর্থ হয়েছে। অনুগ্রহ করে আপনার ইন্টারনেট সংযোগ পরীক্ষা করুন।",
@@ -2267,7 +2347,17 @@
     "voice_PaySlip3": "যদি উপলব্ধ থাকে তবে অনুগ্রহ করে তৃতীয় মাসের পে স্লিপ আপলোড করুন। এটি ঐচ্ছিক।",
     "voice_EducationCert": "যদি উপলব্ধ থাকে তবে অনুগ্রহ করে আপনার শিক্ষাগত শংসাপত্র বা মার্কশিট আপলোড করুন। এটি ঐচ্ছিক।",
     "voice_PassportPhoto1": "অনুগ্রহ করে হালকা পটভূমির সাথে আপনার পাসপোর্ট সাইজের ছবি আপলোড করুন।",
-    "ariaCameraPreview": "ক্যামেরা লাইভ প্রিভিউ"
+    "ariaCameraPreview": "ক্যামেরা লাইভ প্রিভিউ",
+    "lblDocPhotoCompulsory": "নথির ছবি (বাধ্যতামূলক)",
+    "hintDocPhotoCompulsory": "ম্যানুয়ালি বিশদ প্রবেশ করানোর সময়ও আপনার নথির একটি পরিষ্কার ছবি আপলোড করা বাধ্যতামূলক।",
+    "msgPhotoCompulsory": "{doc}-এর জন্য ছবি আপলোড বাধ্যতামূলক। অনুগ্রহ করে একটি ছবি আপলোড বা তুলুন।",
+    "badgePhotoAttached": "✓ ছবি সংযুক্ত",
+    "badgePhotoMissing": "⚠️ ছবি প্রয়োজন",
+    "btnConfirmPhoto": "✓ ছবি নিশ্চিত করুন",
+    "btnRetakePhoto": "🔄 পুনরায় তুলুন / পরিবর্তন করুন",
+    "btnUploadPhoto": "ছবি আপলোড করুন",
+    "badgePendingConfirm": "ছবি প্রস্তুত — নীচে নিশ্চিত করুন",
+    "photoReadyToUpload": "ছবি প্রস্তুত — নিশ্চিত করলে আপলোড করা হবে।"
   }
 };
 
@@ -2720,16 +2810,9 @@
       }
 
       if (docState.status === "User Confirmed" || docState.status === "Manually Entered") {
-        const confirmActions = $("confirmActions" + docType);
-        if (confirmActions) {
-          confirmActions.innerHTML = `
-            <div class="confirmed-check-row">
-              <span class="confirmed-check-icon">&check;</span>
-              <span class="confirmed-check-text">${t("detailsConfirmedCandidate")}</span>
-              <button type="button" class="btn-link-sm btn-change-doc" onclick="retryDocument('${docType}')">&#x21bb; ${t("btnChange")}</button>
-            </div>
-          `;
-        }
+        renderConfirmedCheckRow(docType);
+      } else if (docState.status === "Extracted") {
+        renderDocumentActionButtons(docType);
       }
     });
 
@@ -3078,9 +3161,86 @@
       }
     }
 
+    ensureDocState(docType);
+    state.documents[docType].pendingFile = uploadFile;
+    state.documents[docType].hasPhoto = true;
+
+    // For PassportPhoto1: Do not upload yet! Show local preview with Confirm/Retake buttons.
+    if (docType === "PassportPhoto1") {
+      if (progressEl) progressEl.style.display = "none";
+      const slotCard = $("card" + docType);
+      if (slotCard) slotCard.classList.add("is-uploaded");
+      const previewImg = $("previewImg" + docType);
+      const placeholder = $("placeholder" + docType);
+      if (previewImg) {
+        if (previewImg._blobUrl) URL.revokeObjectURL(previewImg._blobUrl);
+        const objUrl = URL.createObjectURL(uploadFile);
+        previewImg._blobUrl = objUrl;
+        previewImg.src = objUrl;
+        previewImg.style.display = "block";
+      }
+      if (placeholder) placeholder.style.display = "none";
+
+      if (badge) {
+        badge.innerText = t("badgePendingConfirm");
+        badge.className = "status-badge badge-processing photo-slot-status";
+      }
+
+      if (resultsEl) {
+        resultsEl.innerHTML = `
+          <div style="text-align: center; margin-top: 10px; display: flex; gap: 8px; justify-content: center;">
+            <button type="button" class="btn-primary btn-sm" id="btnConfirmPassportPhoto" onclick="confirmPassportPhoto()">${t("btnConfirmPhoto")}</button>
+            <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('${docType}')">${t("btnRetakePhoto")}</button>
+          </div>
+        `;
+        resultsEl.style.display = "block";
+      }
+      checkDocumentCompletion();
+      initDragAndDrop();
+      if (typeof window.showDocStep === "function") {
+        window.showDocStep(state.currentDocStepIndex || 0, false);
+      }
+      return Promise.resolve();
+    }
+
+    // For other non-OCR documents: Do not store permanently yet until confirmed
+    if (!["Aadhaar", "PAN", "ResidenceProofCurrent", "ResidenceProofPermanent"].includes(docType)) {
+      if (progressEl) progressEl.style.display = "none";
+      if (badge) {
+        badge.innerText = t("badgePendingConfirm");
+        badge.className = "status-badge badge-processing";
+      }
+      if (resultsEl) {
+        const fname = uploadFile.name || `${docType}.jpg`;
+        resultsEl.innerHTML = `
+          <div class="uploaded-file-card">
+            <div class="uploaded-file-info">
+              <div class="uploaded-file-icon">📄</div>
+              <div>
+                <div class="uploaded-file-name">${escapeHtml(fname)}</div>
+                <div class="uploaded-file-status" style="color: #2563eb;">${t("photoReadyToUpload")}</div>
+              </div>
+            </div>
+            <div class="uploaded-file-actions">
+              <button type="button" class="btn-primary btn-sm" onclick="confirmNonOcrDoc('${docType}')">&check; ${t("btnSaveContinue")}</button>
+              <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('${docType}')">${t("btnChangeReplace")}</button>
+            </div>
+          </div>
+        `;
+        resultsEl.style.display = "block";
+      }
+      checkDocumentCompletion();
+      initDragAndDrop();
+      if (typeof window.showDocStep === "function") {
+        window.showDocStep(state.currentDocStepIndex || 0, false);
+      }
+      return Promise.resolve();
+    }
+
     const formData = new FormData();
     formData.append("file", uploadFile, uploadFile.name || isBlobFilename);
     formData.append("doc_type", docType);
+    formData.append("store_file", "0");
 
     const doUpload = async () => {
       try {
@@ -3221,6 +3381,40 @@
     resultsEl.style.display = "block";
   }
 
+  function renderDocumentActionButtons(docType) {
+    const confirmActions = $("confirmActions" + docType);
+    if (!confirmActions) return;
+
+    confirmActions.innerHTML = `
+      <button type="button" class="btn-primary" id="btnConfirm${docType}" onclick="confirmDocument('${docType}')" data-i18n="btnConfirmDetails">
+        ${t("btnConfirmDetails")}
+      </button>
+      <button type="button" class="btn-secondary" id="btnEdit${docType}" onclick="openManualCorrection('${docType}')" data-i18n="btnEditValues">
+        ${t("btnEditValues")}
+      </button>
+      <button type="button" class="btn-secondary" id="btnRetry${docType}" onclick="retryDocument('${docType}')" data-i18n="btnReuploadRetake">
+        ${t("btnReuploadRetake")}
+      </button>
+    `;
+    confirmActions.style.display = "flex";
+  }
+  window.renderDocumentActionButtons = renderDocumentActionButtons;
+
+  function renderConfirmedCheckRow(docType) {
+    const confirmActions = $("confirmActions" + docType);
+    if (!confirmActions) return;
+
+    confirmActions.innerHTML = `
+      <div class="confirmed-check-row">
+        <span class="confirmed-check-icon">&check;</span>
+        <span class="confirmed-check-text">${t("detailsConfirmedCandidate")}</span>
+        <button type="button" class="btn-link-sm btn-change-doc" onclick="retryDocument('${docType}')">&#x21bb; ${t("btnChange")}</button>
+      </div>
+    `;
+    confirmActions.style.display = "flex";
+  }
+  window.renderConfirmedCheckRow = renderConfirmedCheckRow;
+
   function renderExtractedResults(docType, data) {
     const resultsEl = $("results" + docType);
     const fieldsEl = $("fields" + docType);
@@ -3333,6 +3527,15 @@
 
     fieldsEl.innerHTML = html;
     resultsEl.style.display = "block";
+
+    // Ensure action buttons (Confirm, Edit, Retake/Reupload) or Confirmed Status Row are properly displayed
+    const isConfirmed = state.documents[docType]?.status === "User Confirmed" || state.documents[docType]?.status === "Manually Entered";
+    if (isConfirmed) {
+      renderConfirmedCheckRow(docType);
+    } else {
+      renderDocumentActionButtons(docType);
+    }
+
     // Ensure all subheadings, notes and buttons inside resultsEl are localized in active language
     resultsEl.querySelectorAll("[data-i18n]").forEach(function(el) {
       const k = el.getAttribute("data-i18n");
@@ -3424,6 +3627,7 @@
     const errorMsg = $("errorMsg" + docType);
     const actions = $("actions" + docType);
     const badge = $("badge" + docType);
+    const manualTrigger = $("manualTrigger" + docType);
 
     if (badge) {
       badge.innerText = t("badgeOcrFailed");
@@ -3441,7 +3645,6 @@
       if (btnContainer) {
         btnContainer.innerHTML = `
           <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('${docType}')">${t("btnTryAgain")}</button>
-          <button type="button" class="btn-link-sm" onclick="openManualCorrection('${docType}')">${t("btnEnterManually")}</button>
           ${restoreBtnHtml}
         `;
       }
@@ -3460,14 +3663,14 @@
     const errorEl = $("error" + docType);
     const actions = $("actions" + docType);
     const badge = $("badge" + docType);
-    const manualTrigger = $("manualTrigger" + docType);
     const mismatchAlert = $("mismatchAlert" + docType);
+    const fileInput = $("fileInput" + docType);
 
     if (errorEl) errorEl.style.display = "none";
     if (resultsEl) resultsEl.style.display = "none";
     if (mismatchAlert) mismatchAlert.style.display = "none";
     if (actions) actions.style.display = "flex";
-    if (manualTrigger) manualTrigger.style.display = "block";
+    if (fileInput) fileInput.value = "";
 
     ensureDocState(docType);
 
@@ -3478,6 +3681,14 @@
       state.documents[docType]._backupDocId = state.documents[docType].doc_id;
       state.documents[docType]._backupFileUrl = state.documents[docType].file_url;
     }
+
+    state.documents[docType].pendingFile = null;
+    state.documents[docType].hasPhoto = false;
+    state.documents[docType].file_url = null;
+    state.documents[docType].status = "pending";
+
+    // Restore confirmation action buttons so they are guaranteed to be ready upon re-upload
+    renderDocumentActionButtons(docType);
 
     if (badge) {
       badge.innerText = t("badgeNotUploaded");
@@ -3492,6 +3703,10 @@
       const previewImg = $("previewImg" + docType);
       const placeholder = $("placeholder" + docType);
       if (previewImg) {
+        if (previewImg._blobUrl) {
+          URL.revokeObjectURL(previewImg._blobUrl);
+          previewImg._blobUrl = null;
+        }
         previewImg.src = "";
         previewImg.style.display = "none";
       }
@@ -3506,6 +3721,130 @@
     initDragAndDrop();
     if (typeof window.showDocStep === "function") {
       window.showDocStep(state.currentDocStepIndex || 0, false);
+    }
+  };
+
+  window.confirmPassportPhoto = async function () {
+    hideGlobalAlert();
+    const docType = "PassportPhoto1";
+    ensureDocState(docType);
+    const pendingFile = state.documents[docType]?.pendingFile;
+    if (!pendingFile) {
+      if (state.documents[docType]?.status === "Uploaded") return;
+      showGlobalAlert(t("msgUploadPhotoFirst"), true);
+      return;
+    }
+
+    const progressEl = $("progress" + docType);
+    const resultsEl = $("results" + docType);
+    const badge = $("badge" + docType);
+
+    if (progressEl) progressEl.style.display = "flex";
+    if (resultsEl) resultsEl.style.display = "none";
+
+    const formData = new FormData();
+    formData.append("file", pendingFile, pendingFile.name || "passport_photo.jpg");
+    formData.append("doc_type", docType);
+    formData.append("store_file", "1");
+
+    try {
+      const res = await apiFetch("/api/method/employee_onboarding.api.ocr.upload_and_process_document", {
+        method: "POST",
+        headers: { "X-Onboarding-Token": state.sessionToken },
+        body: formData
+      });
+      const data = await res.json();
+      if (progressEl) progressEl.style.display = "none";
+
+      if (data.message && data.message.success) {
+        state.documents[docType].status = "Uploaded";
+        state.documents[docType].file_url = data.message.file_url;
+        state.documents[docType].pendingFile = null;
+        state.documents[docType].hasPhoto = true;
+
+        if (badge) {
+          badge.innerText = t("badgeUploaded");
+          badge.className = "status-badge badge-confirmed photo-slot-status";
+        }
+        if (resultsEl) {
+          resultsEl.innerHTML = `
+            <div style="text-align: center; margin-top: 6px;">
+              <button type="button" class="photo-btn-sm" onclick="retryDocument('${docType}')">${t("btnChangeReplace")}</button>
+            </div>
+          `;
+          resultsEl.style.display = "block";
+        }
+        checkDocumentCompletion();
+        initDragAndDrop();
+        if (typeof window.showDocStep === "function") {
+          window.showDocStep(state.currentDocStepIndex || 0, false);
+        }
+      } else {
+        if (resultsEl) resultsEl.style.display = "block";
+        showGlobalAlert(extractErrorMessage(data, "Photo upload failed."), true);
+      }
+    } catch (err) {
+      if (progressEl) progressEl.style.display = "none";
+      if (resultsEl) resultsEl.style.display = "block";
+      showGlobalAlert(t("msgNetRequestFailed"), true);
+    }
+  };
+
+  window.confirmNonOcrDoc = async function (docType) {
+    hideGlobalAlert();
+    ensureDocState(docType);
+    const pendingFile = state.documents[docType]?.pendingFile;
+    if (!pendingFile) {
+      if (state.documents[docType]?.status === "Uploaded") return;
+      showGlobalAlert(t("msgConfirmDocToContinue"), true);
+      return;
+    }
+
+    const progressEl = $("progress" + docType);
+    const resultsEl = $("results" + docType);
+    const badge = $("badge" + docType);
+
+    if (progressEl) progressEl.style.display = "flex";
+    if (resultsEl) resultsEl.style.display = "none";
+
+    const formData = new FormData();
+    formData.append("file", pendingFile, pendingFile.name || `${docType.toLowerCase()}.jpg`);
+    formData.append("doc_type", docType);
+    formData.append("store_file", "1");
+
+    try {
+      const res = await apiFetch("/api/method/employee_onboarding.api.ocr.upload_and_process_document", {
+        method: "POST",
+        headers: { "X-Onboarding-Token": state.sessionToken },
+        body: formData
+      });
+      const data = await res.json();
+      if (progressEl) progressEl.style.display = "none";
+
+      if (data.message && data.message.success) {
+        state.documents[docType].status = "Uploaded";
+        state.documents[docType].file_url = data.message.file_url;
+        state.documents[docType].pendingFile = null;
+        state.documents[docType].hasPhoto = true;
+
+        renderUploadedFileBox(docType, data.message.doc_id || pendingFile.name, data.message.file_url);
+        if (badge) {
+          badge.innerText = t("badgeUploaded");
+          badge.className = "status-badge badge-confirmed";
+        }
+        checkDocumentCompletion();
+        initDragAndDrop();
+        if (typeof window.showDocStep === "function") {
+          window.showDocStep(state.currentDocStepIndex || 0, false);
+        }
+      } else {
+        if (resultsEl) resultsEl.style.display = "block";
+        showGlobalAlert(extractErrorMessage(data, "Upload failed."), true);
+      }
+    } catch (err) {
+      if (progressEl) progressEl.style.display = "none";
+      if (resultsEl) resultsEl.style.display = "block";
+      showGlobalAlert(t("msgNetRequestFailed"), true);
     }
   };
 
@@ -3545,6 +3884,12 @@
       return;
     }
 
+    const hasPhoto = hasDocPhoto(docType);
+    if (!hasPhoto && ["Aadhaar", "PAN", "ResidenceProofCurrent", "ResidenceProofPermanent"].includes(docType)) {
+      showGlobalAlert(t("msgPhotoCompulsory", { doc: getDocumentTitle(docType) }), true);
+      return;
+    }
+
     const confirmActions = $("confirmActions" + docType);
     const primaryBtn = confirmActions ? confirmActions.querySelector("button.btn-primary") : null;
 
@@ -3558,23 +3903,32 @@
       primaryBtn.innerText = t("btnVerifying");
     }
 
+    const formData = new FormData();
+    formData.append("doc_type", docType);
+    formData.append("confirmed_data", JSON.stringify(docData));
+    if (state.documents[docType]?.pendingFile) {
+      const pFile = state.documents[docType].pendingFile;
+      formData.append("file", pFile, pFile.name || `${docType.toLowerCase()}.jpg`);
+    }
+
     try {
       const res = await apiFetch("/api/method/employee_onboarding.api.ocr.confirm_document_fields", {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
           "X-Onboarding-Token": state.sessionToken
         },
-        body: JSON.stringify({
-          doc_type: docType,
-          confirmed_data: docData
-        })
+        body: formData
       });
       const data = await res.json();
 
       if (res.ok && data.message && data.message.success) {
         ensureDocState(docType);
         state.documents[docType].status = "User Confirmed";
+        if (data.message.file_url) {
+          state.documents[docType].file_url = data.message.file_url;
+        }
+        state.documents[docType].pendingFile = null;
+        state.documents[docType].hasPhoto = true;
         const badge = $("badge" + docType);
         if (badge) {
           badge.innerText = t("badgeVerified");
@@ -3583,15 +3937,7 @@
         const alertEl = $("mismatchAlert" + docType);
         if (alertEl) alertEl.style.display = "none";
 
-        if (confirmActions) {
-          confirmActions.innerHTML = `
-            <div class="confirmed-check-row">
-              <span class="confirmed-check-icon">&check;</span>
-              <span class="confirmed-check-text">${t("detailsConfirmedCandidate")}</span>
-              <button type="button" class="btn-link-sm btn-change-doc" onclick="retryDocument('${docType}')">&#x21bb; ${t("btnChange")}</button>
-            </div>
-          `;
-        }
+        renderConfirmedCheckRow(docType);
         checkDocumentCompletion();
         initDragAndDrop();
         if (typeof window.showDocStep === "function") {
@@ -3620,10 +3966,15 @@
     const resCurrentStatus = state.documents.ResidenceProofCurrent?.status;
     const resPermStatus = state.documents.ResidenceProofPermanent?.status;
 
-    const aadhaarOk = ["User Confirmed", "Manually Entered"].includes(aadhaarStatus);
-    const panOk = ["User Confirmed", "Manually Entered"].includes(panStatus);
-    const resCurrentOk = ["User Confirmed", "Manually Entered"].includes(resCurrentStatus);
-    const resPermOk = state.sameAsCurrentAddress || ["User Confirmed", "Manually Entered"].includes(resPermStatus);
+    const panPhoto = hasDocPhoto("PAN");
+    const aadhaarPhoto = hasDocPhoto("Aadhaar");
+    const resCurrentPhoto = hasDocPhoto("ResidenceProofCurrent");
+    const resPermPhoto = state.sameAsCurrentAddress || hasDocPhoto("ResidenceProofPermanent");
+
+    const aadhaarOk = ["User Confirmed", "Manually Entered"].includes(aadhaarStatus) && aadhaarPhoto;
+    const panOk = ["User Confirmed", "Manually Entered"].includes(panStatus) && panPhoto;
+    const resCurrentOk = ["User Confirmed", "Manually Entered"].includes(resCurrentStatus) && resCurrentPhoto;
+    const resPermOk = state.sameAsCurrentAddress || (["User Confirmed", "Manually Entered"].includes(resPermStatus) && resPermPhoto);
     const idTotal = state.sameAsCurrentAddress ? 3 : 4;
     const idDone = (panOk ? 1 : 0) + (aadhaarOk ? 1 : 0) + (resCurrentOk ? 1 : 0) + (!state.sameAsCurrentAddress && resPermOk ? 1 : 0);
     const idOk = idDone === idTotal;
@@ -3746,13 +4097,14 @@
     if (!state.documents) return false;
     const doc = state.documents[docType];
     const status = doc ? doc.status : "pending";
+    const hasPhoto = hasDocPhoto(docType);
 
     if (docType === "Aadhaar" || docType === "PAN" || docType === "ResidenceProofCurrent") {
-      return ["User Confirmed", "Manually Entered"].includes(status);
+      return ["User Confirmed", "Manually Entered"].includes(status) && hasPhoto;
     }
     if (docType === "ResidenceProofPermanent") {
       if (state.sameAsCurrentAddress) return true;
-      return ["User Confirmed", "Manually Entered"].includes(status);
+      return ["User Confirmed", "Manually Entered"].includes(status) && hasPhoto;
     }
     if (docType === "PassportPhoto1") {
       return status === "Uploaded";
@@ -3856,22 +4208,24 @@
     }
   }
 
-  function showDocStep(index, autoSpeak = true) {
+  function showDocStep(index, autoSpeak = true, shouldScroll = false) {
     if (index < 0) index = 0;
     if (index >= DOC_STEPS.length) index = DOC_STEPS.length - 1;
 
     state.currentDocStepIndex = index;
     sessionStorage.setItem("onb_doc_step", String(index));
 
-    // Scroll viewport smoothly to top of the page / document verification section
-    try {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      const targetHeader = $("docHeading") || $("docWizardUnifiedSection") || $("stageDocuments");
-      if (targetHeader && typeof targetHeader.scrollIntoView === "function") {
-        targetHeader.scrollIntoView({ behavior: "smooth", block: "start" });
+    // Scroll viewport smoothly to top only when requested (e.g. Continue/Back button navigation when a new document appears)
+    if (shouldScroll) {
+      try {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        const targetHeader = $("docHeading") || $("docWizardUnifiedSection") || $("stageDocuments");
+        if (targetHeader && typeof targetHeader.scrollIntoView === "function") {
+          targetHeader.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      } catch (e) {
+        window.scrollTo(0, 0);
       }
-    } catch (e) {
-      window.scrollTo(0, 0);
     }
 
     // Hide all document cards in the wizard
@@ -3969,28 +4323,30 @@
   }
   window.showDocStep = showDocStep;
 
-  function navigateDocWizard(delta) {
+  async function navigateDocWizard(delta) {
     hideGlobalAlert();
     const currentIndex = state.currentDocStepIndex || 0;
     const currentStep = DOC_STEPS[currentIndex];
 
     if (delta < 0) {
-      // Back button
+      // Back button: navigate to previous document and scroll to top
       if (currentIndex > 0) {
-        showDocStep(currentIndex - 1, true);
+        showDocStep(currentIndex - 1, true, true);
       }
       return;
     }
 
+    // Auto-confirm PassportPhoto1 if candidate has pending photo
+    if (currentStep.type === "PassportPhoto1" && state.documents.PassportPhoto1?.pendingFile && state.documents.PassportPhoto1?.status !== "Uploaded") {
+      await confirmPassportPhoto();
+    }
+
     // Continue button: validate current step
     if (!isDocumentStepSatisfied(currentStep.type)) {
-      try {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      } catch (e) {
-        window.scrollTo(0, 0);
-      }
       if (currentStep.type === "PassportPhoto1") {
         showGlobalAlert(t("msgUploadPhotoFirst"), true);
+      } else if (["PAN", "Aadhaar", "ResidenceProofCurrent", "ResidenceProofPermanent"].includes(currentStep.type) && !hasDocPhoto(currentStep.type)) {
+        showGlobalAlert(t("msgPhotoCompulsory", { doc: getDocumentTitle(currentStep.type) }), true);
       } else if (currentStep.type === "ResidenceProofPermanent" && !state.sameAsCurrentAddress) {
         showGlobalAlert(t("msgConfirmPermAddressFirst", null, t("msgConfirmDocToContinue")), true);
       } else {
@@ -4005,8 +4361,8 @@
       return;
     }
 
-    // Move to next document
-    showDocStep(currentIndex + 1, true);
+    // Move to next document: navigate to new document and scroll to top
+    showDocStep(currentIndex + 1, true, true);
   }
   window.navigateDocWizard = navigateDocWizard;
 
@@ -4018,10 +4374,15 @@
     // Enforce identity confirmed before allowing navigation to other categories
     if (cat !== "identity" && !isIdentityConfirmed()) {
       const missing = [];
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.PAN?.status)) missing.push(t("titlePAN"));
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.Aadhaar?.status)) missing.push(t("titleAadhaar"));
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofCurrent?.status)) missing.push(t("titleResidenceProofCurrent"));
-      if (!state.sameAsCurrentAddress && !["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofPermanent?.status)) missing.push(t("titleResidenceProofPermanent"));
+      const panPhoto = hasDocPhoto("PAN");
+      const aadhaarPhoto = hasDocPhoto("Aadhaar");
+      const resCurrentPhoto = hasDocPhoto("ResidenceProofCurrent");
+      const resPermPhoto = state.sameAsCurrentAddress || hasDocPhoto("ResidenceProofPermanent");
+
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.PAN?.status) || !panPhoto) missing.push(t("titlePAN"));
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.Aadhaar?.status) || !aadhaarPhoto) missing.push(t("titleAadhaar"));
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofCurrent?.status) || !resCurrentPhoto) missing.push(t("titleResidenceProofCurrent"));
+      if (!state.sameAsCurrentAddress && (!["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofPermanent?.status) || !resPermPhoto)) missing.push(t("titleResidenceProofPermanent"));
       showGlobalAlert(t("msgConfirmIdentityDocsFirstWithMissing", { missing: missing.join(", ") }), true);
       cat = "identity";
     }
@@ -4362,7 +4723,10 @@
           state.documents[type].status = d.extraction_status;
           state.documents[type].data = d.extracted_data || {};
           state.documents[type].doc_id = d.doc_id;
-          if (d.file_url) state.documents[type].file_url = d.file_url;
+          if (d.file_url) {
+            state.documents[type].file_url = d.file_url;
+            state.documents[type].hasPhoto = true;
+          }
 
           const badge = $("badge" + type);
           if (d.extraction_status === "Uploaded") {
@@ -4377,18 +4741,10 @@
               badge.className = "status-badge badge-confirmed";
             }
             renderExtractedResults(type, d.extracted_data || {});
-            const confirmActions = $("confirmActions" + type);
-            if (confirmActions) {
-              confirmActions.innerHTML = `
-                <div class="confirmed-check-row">
-                  <span class="confirmed-check-icon">&check;</span>
-                  <span class="confirmed-check-text">${t("detailsConfirmedCandidate")}</span>
-                  <button type="button" class="btn-link-sm btn-change-doc" onclick="retryDocument('${type}')">&#x21bb; ${t("btnChange")}</button>
-                </div>
-              `;
-            }
+            renderConfirmedCheckRow(type);
           } else if (d.extraction_status === "Extracted") {
             renderExtractedResults(type, d.extracted_data || {});
+            renderDocumentActionButtons(type);
             if (badge) {
               badge.innerText = t("badgeExtracted");
               badge.className = "status-badge badge-extracted";
@@ -4489,11 +4845,12 @@
     }
   };
 
-  window.openCameraModal = async function (docType) {
+  window.openCameraModal = async function (docType, fromManual = false) {
     state.activeCameraDoc = docType;
     state.cameraZoom = 1;
     state.torchOn = false;
     state.hasHardwareZoom = false;
+    state._cameraFromManual = !!fromManual;
 
     const modal = $("cameraModal");
     const video = $("cameraVideo");
@@ -4514,6 +4871,7 @@
       modal.classList.remove("camera-mode-card", "camera-mode-free");
       modal.classList.add(isIdentityCard ? "camera-mode-card" : "camera-mode-free");
       modal.style.display = "flex";
+      lockBodyScroll();
     }
 
     const zoomGroup = document.querySelector(".camera-zoom-group");
@@ -4701,6 +5059,9 @@
   }
 
   window.closeCameraModal = function () {
+    const fromManual = !!state._cameraFromManual;
+    state._cameraFromManual = false;
+
     const modal = $("cameraModal");
     if (modal) {
       modal.classList.remove("camera-mode-card", "camera-mode-free");
@@ -4742,6 +5103,14 @@
     if (snapshotContainer) snapshotContainer.style.display = "none";
     if (liveControls) liveControls.style.display = "flex";
     if (reviewControls) reviewControls.style.display = "none";
+
+    if (fromManual) {
+      const manualModal = $("manualEditModal");
+      if (manualModal) manualModal.style.display = "flex";
+      lockBodyScroll();
+    } else {
+      unlockBodyScroll();
+    }
   };
 
   window.captureSnapshot = function () {
@@ -4864,8 +5233,24 @@
     if (!state.capturedBlob || !state.activeCameraDoc) return;
     const docType = state.activeCameraDoc;
     const blob = state.capturedBlob;
+    const fromManual = !!state._cameraFromManual;
+    state._cameraFromManual = false;
     window.closeCameraModal();
-    processDocumentFile(docType, blob, `${docType.toLowerCase()}_camera.jpg`);
+
+    if (fromManual) {
+      ensureDocState(docType);
+      try {
+        const file = new File([blob], `${docType.toLowerCase()}_camera.jpg`, { type: "image/jpeg" });
+        state.documents[docType].pendingFile = file;
+      } catch (e) {
+        blob.name = `${docType.toLowerCase()}_camera.jpg`;
+        state.documents[docType].pendingFile = blob;
+      }
+      state.documents[docType].hasPhoto = true;
+      openManualCorrection(docType);
+    } else {
+      processDocumentFile(docType, blob, `${docType.toLowerCase()}_camera.jpg`);
+    }
   };
 
   // ============================================================
@@ -4886,6 +5271,7 @@
         badge.innerText = t("badgeExtracted");
         badge.className = "status-badge badge-extracted";
       }
+      renderDocumentActionButtons(docType);
       checkDocumentCompletion();
     }
 
@@ -4975,17 +5361,26 @@
 
     if (container) container.innerHTML = html;
     if (modal) modal.style.display = "flex";
+    lockBodyScroll();
   };
 
   window.closeManualModal = function () {
     const modal = $("manualEditModal");
     if (modal) modal.style.display = "none";
     state.activeEditDoc = null;
+    state._cameraFromManual = false;
+    unlockBodyScroll();
   };
 
   window.saveManualCorrection = async function () {
     const docType = state.activeEditDoc;
     if (!docType) return;
+
+    const isIdentityDoc = ["Aadhaar", "PAN", "ResidenceProofCurrent", "ResidenceProofPermanent"].includes(docType);
+    if (isIdentityDoc && !hasDocPhoto(docType)) {
+      showGlobalAlert(t("msgPhotoCompulsory", { doc: getDocumentTitle(docType) }), true);
+      return;
+    }
 
     let payload = {};
     if (docType === "Aadhaar") {
@@ -5040,43 +5435,42 @@
       };
     }
 
+    const formData = new FormData();
+    formData.append("doc_type", docType);
+    formData.append("manual_fields", JSON.stringify(payload));
+    if (state.documents[docType]?.pendingFile) {
+      const pFile = state.documents[docType].pendingFile;
+      formData.append("file", pFile, pFile.name || `${docType.toLowerCase()}_manual.jpg`);
+    }
+
     try {
       const res = await apiFetch("/api/method/employee_onboarding.api.onboarding.submit_manual_document", {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
           "X-Onboarding-Token": state.sessionToken
         },
-        body: JSON.stringify({
-          doc_type: docType,
-          manual_fields: payload
-        })
+        body: formData
       });
       const data = await res.json();
 
       if (data.message && data.message.success) {
         ensureDocState(docType);
-        state.documents[docType].status = "Manually Entered";
+        state.documents[docType].status = "User Confirmed";
         state.documents[docType].data = payload;
+        if (data.message.file_url) {
+          state.documents[docType].file_url = data.message.file_url;
+        }
+        state.documents[docType].pendingFile = null;
+        state.documents[docType].hasPhoto = true;
         window.closeManualModal();
 
         const badge = $("badge" + docType);
         if (badge) {
-          badge.innerText = t("badgeManuallyEntered");
+          badge.innerText = t("badgeVerified");
           badge.className = "status-badge badge-confirmed";
         }
         renderExtractedResults(docType, payload);
-
-        const confirmActions = $("confirmActions" + docType);
-        if (confirmActions) {
-          confirmActions.innerHTML = `
-            <div class="confirmed-check-row">
-              <span class="confirmed-check-icon">&check;</span>
-              <span class="confirmed-check-text">${t("detailsConfirmedCandidate")}</span>
-              <button type="button" class="btn-link-sm btn-change-doc" onclick="retryDocument('${docType}')">&#x21bb; ${t("btnChange")}</button>
-            </div>
-          `;
-        }
+        renderConfirmedCheckRow(docType);
         const errorEl = $("error" + docType);
         if (errorEl) errorEl.style.display = "none";
         const actionsEl = $("actions" + docType);
@@ -5106,10 +5500,15 @@
     if (!isIdentityConfirmed()) {
       switchDocCategory("identity");
       const missing = [];
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.PAN?.status)) missing.push(t("titlePAN"));
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.Aadhaar?.status)) missing.push(t("titleAadhaar"));
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofCurrent?.status)) missing.push(t("titleResidenceProofCurrent"));
-      if (!state.sameAsCurrentAddress && !["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofPermanent?.status)) missing.push(t("titleResidenceProofPermanent"));
+      const panPhoto = hasDocPhoto("PAN");
+      const aadhaarPhoto = hasDocPhoto("Aadhaar");
+      const resCurrentPhoto = hasDocPhoto("ResidenceProofCurrent");
+      const resPermPhoto = state.sameAsCurrentAddress || hasDocPhoto("ResidenceProofPermanent");
+
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.PAN?.status) || !panPhoto) missing.push(t("titlePAN"));
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.Aadhaar?.status) || !aadhaarPhoto) missing.push(t("titleAadhaar"));
+      if (!["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofCurrent?.status) || !resCurrentPhoto) missing.push(t("titleResidenceProofCurrent"));
+      if (!state.sameAsCurrentAddress && (!["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofPermanent?.status) || !resPermPhoto)) missing.push(t("titleResidenceProofPermanent"));
       showGlobalAlert(t("msgConfirmIdentityDocsFirstWithMissing", { missing: missing.join(", ") }), true);
       return;
     }
@@ -5650,7 +6049,10 @@
     if (docEl) docEl.innerText = docVal;
     if (candEl) candEl.innerText = candidateVal;
     if (reasonInput) reasonInput.value = "";
-    if (modal) modal.style.display = "flex";
+    if (modal) {
+      modal.style.display = "flex";
+      lockBodyScroll();
+    }
   }
 
   window.resolveDiscrepancy = function (choice) {
@@ -5672,6 +6074,7 @@
 
     const modal = $("discrepancyModal");
     if (modal) modal.style.display = "none";
+    unlockBodyScroll();
     state._currentDiscrepancy = null;
 
     advanceQuestion();

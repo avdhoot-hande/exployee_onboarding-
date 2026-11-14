@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token }}">
   <meta name="dev-mode" content="{{ dev_mode }}">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <script>
     window.csrf_token = "{{ csrf_token }}";
   </script>
@@ -12,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/employee_onboarding/css/onboarding_portal.css?v=33">
+  <link rel="stylesheet" href="/assets/employee_onboarding/css/onboarding_portal.css?v=36">
 </head>
 <body class="onboarding-page-body">
 
@@ -288,9 +291,6 @@
               </button>
               <input type="file" id="fileInputAadhaar" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('Aadhaar', this)">
             </div>
-            <div class="doc-manual-entry-trigger" id="manualTriggerAadhaar">
-              <button type="button" class="btn-link-sm" onclick="openManualCorrection('Aadhaar')" data-i18n="btnManualAadhaar">✏️ Enter Aadhaar Details Manually</button>
-            </div>
 
             <div class="doc-progress-container" id="progressAadhaar" style="display: none;" aria-live="polite">
               <div class="doc-progress-spinner" aria-hidden="true"></div>
@@ -325,7 +325,6 @@
                 <p id="errorMsgAadhaar"></p>
                 <div style="margin-top: 10px; display: flex; gap: 8px;">
                   <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('Aadhaar')" data-i18n="btnTryAgain">Try Again</button>
-                  <button type="button" class="btn-link-sm" onclick="openManualCorrection('Aadhaar')" data-i18n="btnEnterManually">Enter Manually</button>
                 </div>
               </div>
             </div>
@@ -353,9 +352,6 @@
                 <span aria-hidden="true">📷</span> <span data-i18n="btnTakePhoto">Take Photo</span>
               </button>
               <input type="file" id="fileInputPAN" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('PAN', this)">
-            </div>
-            <div class="doc-manual-entry-trigger" id="manualTriggerPAN">
-              <button type="button" class="btn-link-sm" onclick="openManualCorrection('PAN')" data-i18n="btnManualPAN">✏️ Enter PAN Details Manually</button>
             </div>
 
             <div class="doc-progress-container" id="progressPAN" style="display: none;" aria-live="polite">
@@ -391,7 +387,6 @@
                 <p id="errorMsgPAN"></p>
                 <div style="margin-top: 10px; display: flex; gap: 8px;">
                   <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('PAN')" data-i18n="btnTryAgain">Try Again</button>
-                  <button type="button" class="btn-link-sm" onclick="openManualCorrection('PAN')" data-i18n="btnEnterManually">Enter Manually</button>
                 </div>
               </div>
             </div>
@@ -419,9 +414,6 @@
                 <span aria-hidden="true">📷</span> <span data-i18n="btnTakePhoto">Take Photo</span>
               </button>
               <input type="file" id="fileInputResidenceProofCurrent" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('ResidenceProofCurrent', this)">
-            </div>
-            <div class="doc-manual-entry-trigger" id="manualTriggerResidenceProofCurrent">
-              <button type="button" class="btn-link-sm" onclick="openManualCorrection('ResidenceProofCurrent')" data-i18n="btnManualResidence">✏️ Enter Address Manually</button>
             </div>
 
             <div class="doc-progress-container" id="progressResidenceProofCurrent" style="display: none;" aria-live="polite">
@@ -457,7 +449,6 @@
                 <p id="errorMsgResidenceProofCurrent"></p>
                 <div style="margin-top: 10px; display: flex; gap: 8px;">
                   <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('ResidenceProofCurrent')" data-i18n="btnTryAgain">Try Again</button>
-                  <button type="button" class="btn-link-sm" onclick="openManualCorrection('ResidenceProofCurrent')" data-i18n="btnEnterManually">Enter Manually</button>
                 </div>
               </div>
             </div>
@@ -503,9 +494,6 @@
                 </button>
                 <input type="file" id="fileInputResidenceProofPermanent" style="display: none;" accept=".pdf,.jpg,.jpeg,.png" onchange="onFileSelected('ResidenceProofPermanent', this)">
               </div>
-              <div class="doc-manual-entry-trigger" id="manualTriggerResidenceProofPermanent">
-                <button type="button" class="btn-link-sm" onclick="openManualCorrection('ResidenceProofPermanent')" data-i18n="btnManualResidence">✏️ Enter Address Manually</button>
-              </div>
 
               <div class="doc-progress-container" id="progressResidenceProofPermanent" style="display: none;" aria-live="polite">
                 <div class="doc-progress-spinner" aria-hidden="true"></div>
@@ -540,7 +528,6 @@
                   <p id="errorMsgResidenceProofPermanent"></p>
                   <div style="margin-top: 10px; display: flex; gap: 8px;">
                     <button type="button" class="btn-secondary btn-sm" onclick="retryDocument('ResidenceProofPermanent')" data-i18n="btnTryAgain">Try Again</button>
-                    <button type="button" class="btn-link-sm" onclick="openManualCorrection('ResidenceProofPermanent')" data-i18n="btnEnterManually">Enter Manually</button>
                   </div>
                 </div>
               </div>
@@ -1107,6 +1094,6 @@
     </div>
   </div>
 
-  <script src="/assets/employee_onboarding/js/onboarding_portal.js?v=33"></script>
+  <script src="/assets/employee_onboarding/js/onboarding_portal.js?v=36"></script>
 </body>
 </html>
