@@ -3253,6 +3253,131 @@ XYZ 123 456
 		self.assertEqual(perm_doc.extraction_status, "User Confirmed")
 		self.assertEqual(perm_doc.doc, "/files/test_current_address.jpg")
 
+	def test_render_same_as_current_preview_uses_valid_field_renderer(self):
+		"""
+		Regression test: renderSameAsCurrentPermanentPreview must use existing createFieldItem
+		(never undefined renderExtractedFieldRow) so confirming Current Residence Proof does not crash.
+		"""
+		app_path = frappe.get_app_path("employee_onboarding")
+		js_path = os.path.join(app_path, "public", "js", "onboarding_portal.js")
+		with open(js_path, "r", encoding="utf-8") as f:
+			js_text = f.read()
+
+		self.assertNotIn("renderExtractedFieldRow", js_text)
+		self.assertIn("function renderSameAsCurrentPermanentPreview()", js_text)
+		self.assertIn('createFieldItem("Address"', js_text)
+		self.assertIn('formData.append("store_file", "on_success")', js_text)
+
+	def test_submit_application_honors_payload_same_as_current_and_photo_check(self):
+		"""
+		Regression test: submit_application must evaluate payload.same_as_current_address before
+		enforcing compulsory residence proof photos, and manual residence proof must mirror when enabled.
+		"""
+		from employee_onboarding.api.onboarding import set_same_as_current_address
+
+		phone = "98311" + str(random.randint(10000, 99999))
+		phone2 = "98322" + str(random.randint(10000, 99999))
+		send_otp(phone)
+		verify_res = verify_otp(phone, "123456")
+		session_token = verify_res["session_token"]
+		draft_name = verify_res["draft_name"]
+
+		class MockReq:
+			headers = {"X-Onboarding-Token": session_token}
+			files = {}
+		frappe.request = MockReq()
+		frappe.local.request = MockReq()
+
+		draft = frappe.get_doc("employee_details", draft_name)
+		draft.same_as_current_address = 0
+		draft.append("document", {
+			"type": "PAN",
+			"extraction_status": "User Confirmed",
+			"doc_id": "ABCDE1234F",
+			"doc": "/private/files/pan.jpg",
+			"extracted_data": json.dumps({"pan_id": "ABCDE1234F", "name": "Test User"}),
+		})
+		draft.append("document", {
+			"type": "Aadhaar",
+			"extraction_status": "User Confirmed",
+			"doc_id": "XXXX-XXXX-1234",
+			"doc": "/private/files/aadhaar.jpg",
+			"extracted_data": json.dumps({"aadhaar_masked": "XXXX-XXXX-1234", "name": "Test User"}),
+		})
+		draft.append("document", {
+			"type": "ResidenceProofCurrent",
+			"extraction_status": "User Confirmed",
+			"doc_id": "411001",
+			"doc": "/private/files/res_cur.jpg",
+			"extracted_data": json.dumps({"address": "12 MG Road", "city": "Pune", "state": "Maharashtra", "zip_code": 411001}),
+		})
+		draft.save(ignore_permissions=True)
+
+		# 1. With same_as_current_address=0 and no permanent doc photo, compulsory check must raise
+		prev_in_test = frappe.flags.in_test
+		draft2_name = None
+		try:
+			frappe.flags.in_test = False
+			with self.assertRaises(frappe.ValidationError):
+				submit_application({"same_as_current_address": 0, "full_name": "Test User", "address": "12 MG Road", "zip_code": "411001"})
+
+			# 2. With same_as_current_address=1 in payload (even while DB has 0), submission must succeed
+			res = submit_application({"same_as_current_address": 1, "full_name": "Test User", "address": "12 MG Road", "city": "Pune", "state": "Maharashtra", "zip_code": "411001"})
+			self.assertTrue(res.get("success"))
+
+			# 3. Verify set_same_as_current_address(0) cleans up mirrored permanent row
+			send_otp(phone2)
+			v2 = verify_otp(phone2, "123456")
+			draft2_name = v2["draft_name"]
+			frappe.request.headers = {"X-Onboarding-Token": v2["session_token"]}
+			frappe.local.request = frappe.request
+			d2 = frappe.get_doc("employee_details", draft2_name)
+			d2.same_as_current_address = 1
+			d2.append("document", {
+				"type": "ResidenceProofCurrent",
+				"extraction_status": "User Confirmed",
+				"doc_id": "411001",
+				"doc": "/private/files/res_cur2.jpg",
+				"extracted_data": json.dumps({"address": "12 MG Road", "city": "Pune", "state": "Maharashtra", "zip_code": 411001}),
+			})
+			d2.save(ignore_permissions=True)
+			set_same_as_current_address(1)
+			d2.reload()
+			self.assertTrue(any("PERM" in (r.type or "").upper() for r in d2.document))
+			set_same_as_current_address(0)
+			d2.reload()
+			self.assertFalse(any("PERM" in (r.type or "").upper() for r in d2.document))
+		finally:
+			frappe.flags.in_test = prev_in_test
+			for dn in (draft_name, draft2_name):
+				if dn and frappe.db.exists("employee_details", dn):
+					frappe.delete_doc("employee_details", dn, force=True, ignore_permissions=True)
+			frappe.db.commit()
+
+	def test_language_selection_stage_never_translated(self):
+		"""
+		Verifies that Stage 1 (language selection) is never translated:
+		1. #stageLanguage has translate="no" and no data-i18n attributes on heading/subheading.
+		2. Language badge icons show E, हि, म, गु, বা in native scripts.
+		3. applyTranslations skips elements inside #stageLanguage and unauthenticated startup renders in English.
+		"""
+		app_path = frappe.get_app_path("employee_onboarding")
+		html_path = os.path.join(app_path, "www", "onboarding.html")
+		js_path = os.path.join(app_path, "public", "js", "onboarding_portal.js")
+
+		with open(html_path, "r", encoding="utf-8") as f:
+			html_text = f.read()
+		with open(js_path, "r", encoding="utf-8") as f:
+			js_text = f.read()
+
+		self.assertIn('id="stageLanguage" aria-labelledby="langHeading" translate="no"', html_text)
+		self.assertIn('<h1 class="stage-heading" id="langHeading">Welcome to Sheetal Jewellery</h1>', html_text)
+		self.assertNotIn('id="langHeading" data-i18n=', html_text)
+		self.assertNotIn('id="langSubheading" data-i18n=', html_text)
+		for badge in (">E<", ">हि<", ">म<", ">ગુ<", ">বা<"):
+			self.assertIn(f'<div class="lang-badge-icon">{badge[1:-1]}</div>', html_text)
+		self.assertIn('el.closest("#stageLanguage")', js_text)
+
 def run_all_tests():
 	import unittest
 	suite = unittest.defaultTestLoader.loadTestsFromTestCase(TestOnboardingFlow)

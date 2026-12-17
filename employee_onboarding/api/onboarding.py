@@ -424,6 +424,36 @@ def check_discrepancy(field_name: str, candidate_val: str | int = None) -> dict:
 	}
 
 
+def _parse_bool_flag(val, default=0) -> int:
+	if val is None or val == "":
+		return 1 if default else 0
+	if isinstance(val, bool):
+		return 1 if val else 0
+	s = str(val).strip().lower()
+	if s in ("0", "false", "no", "off"):
+		return 0
+	if s in ("1", "true", "yes", "on"):
+		return 1
+	try:
+		return 1 if int(s) else 0
+	except Exception:
+		return 1 if default else 0
+
+
+def _is_residence_doc_type(doc_type: str) -> bool:
+	upper = (doc_type or "").strip().upper()
+	return any(k in upper for k in ("RESIDENCE", "ADDRESS", "VOTER", "EPIC"))
+
+
+def _find_residence_rows(documents):
+	cur_row = next(
+		(r for r in documents if "CURRENT" in (r.type or "").upper() or (_is_residence_doc_type(r.type) and "PERM" not in (r.type or "").upper())),
+		None,
+	)
+	perm_row = next((r for r in documents if "PERM" in (r.type or "").upper()), None)
+	return cur_row, perm_row
+
+
 @frappe.whitelist(allow_guest=True)
 def submit_manual_document(doc_type: str = None, manual_fields: str | dict = None) -> dict:
 	"""
@@ -476,8 +506,8 @@ def submit_manual_document(doc_type: str = None, manual_fields: str | dict = Non
 			draft.aadhaar_number = masked
 		else:
 			frappe.throw(_("Invalid Aadhaar number format. Must be a valid 12-digit number."), frappe.ValidationError)
-	elif "RESIDENCE" in doc_type.upper() or "ADDRESS" in doc_type.upper():
-		is_perm = "PERMANENT" in doc_type.upper()
+	elif _is_residence_doc_type(doc_type):
+		is_perm = "PERM" in doc_type.upper()
 		doc_id = fields.get("zip_code") or fields.get("city") or "Residence Proof"
 		for key, cur_field, perm_field in (
 			("address", "address", "permanent_address"),
@@ -514,6 +544,7 @@ def submit_manual_document(doc_type: str = None, manual_fields: str | dict = Non
 		target_row = draft.append("document", {"type": doc_type})
 
 	# If file uploaded upon manual entry, create File record and update target_row.doc
+	old_file_url_to_cleanup = None
 	req_files = getattr(getattr(frappe, "request", None), "files", None)
 	if req_files and "file" in req_files:
 		uploaded_file = req_files["file"]
@@ -533,11 +564,10 @@ def submit_manual_document(doc_type: str = None, manual_fields: str | dict = Non
 			old_file_url = target_row.doc if target_row.doc else None
 			target_row.doc = file_doc.file_url
 			if old_file_url and old_file_url != file_doc.file_url:
-				from employee_onboarding.api.ocr import cleanup_old_file_record
-				cleanup_old_file_record(session["draft_name"], old_file_url)
+				old_file_url_to_cleanup = old_file_url
 
 	upper_dt = doc_type.upper()
-	is_identity = (upper_dt.startswith("PAN") or upper_dt.startswith("AADHAAR") or "RESIDENCE" in upper_dt or "ADDRESS" in upper_dt)
+	is_identity = (upper_dt.startswith("PAN") or upper_dt.startswith("AADHAAR") or _is_residence_doc_type(upper_dt))
 	if not frappe.flags.in_test and is_identity and not target_row.doc:
 		frappe.throw(_("Photo upload is compulsory for {0}. Please upload your document photo.").format(doc_type), frappe.ValidationError)
 
@@ -561,7 +591,21 @@ def submit_manual_document(doc_type: str = None, manual_fields: str | dict = Non
 	target_row.extracted_data = json.dumps(fields)
 	target_row.failure_reason = None
 
+	is_perm = "PERM" in upper_dt
+	if not is_perm and _is_residence_doc_type(upper_dt) and draft.same_as_current_address:
+		perm_row = next((r for r in draft.document if "PERM" in (r.type or "").upper()), None)
+		if not perm_row:
+			perm_row = draft.append("document", {"type": "ResidenceProofPermanent"})
+		perm_row.is_manually_entered = 1
+		perm_row.extraction_status = "Manually Entered"
+		perm_row.doc_id = target_row.doc_id
+		perm_row.doc = target_row.doc
+		perm_row.extracted_data = target_row.extracted_data
+
 	draft.save(ignore_permissions=True)
+	if old_file_url_to_cleanup:
+		from employee_onboarding.api.ocr import cleanup_old_file_record
+		cleanup_old_file_record(session["draft_name"], old_file_url_to_cleanup)
 
 	return {
 		"success": True,
@@ -596,23 +640,26 @@ def set_same_as_current_address(same_as_current: int = 1) -> dict:
 	frappe.local.flags.ignore_csrf = True
 	session = get_authenticated_session()
 	draft = frappe.get_doc("employee_details", session["draft_name"])
-	val = 1 if int(same_as_current) else 0
+	val = _parse_bool_flag(same_as_current, default=1)
 	draft.same_as_current_address = val
+	cur_row, perm_row = _find_residence_rows(draft.document)
 	if val:
 		draft.permanent_address = draft.address
 		draft.permanent_city = draft.city
 		draft.permanent_state = draft.state
 		draft.permanent_zip_code = draft.zip_code
 
-		cur_row = next((r for r in draft.document if "CURRENT" in (r.type or "").upper() or ("RESIDENCE" in (r.type or "").upper() and "PERM" not in (r.type or "").upper())), None)
 		if cur_row and cur_row.extraction_status in ("User Confirmed", "Manually Entered"):
-			perm_row = next((r for r in draft.document if "PERM" in (r.type or "").upper()), None)
 			if not perm_row:
 				perm_row = draft.append("document", {"type": "ResidenceProofPermanent"})
 			perm_row.extraction_status = cur_row.extraction_status
 			perm_row.doc_id = cur_row.doc_id
 			perm_row.doc = cur_row.doc
 			perm_row.extracted_data = cur_row.extracted_data
+			perm_row.failure_reason = None
+	else:
+		if perm_row and cur_row and perm_row.doc and perm_row.doc == cur_row.doc:
+			draft.document = [r for r in draft.document if r is not perm_row]
 	draft.save(ignore_permissions=True)
 	frappe.db.commit()
 	return {"success": True, "same_as_current_address": draft.same_as_current_address}
@@ -635,6 +682,37 @@ def submit_application(payload: dict | str = None) -> dict:
 	if draft.emp_detail_status == "Submitted":
 		frappe.throw(_("This application has already been reviewed and finalized by HR."), frappe.ValidationError)
 
+	data = json.loads(payload) if isinstance(payload, str) else (payload or {})
+	if isinstance(data, dict) and "payload" in data and isinstance(data["payload"], (dict, str)):
+		inner = data["payload"]
+		data = json.loads(inner) if isinstance(inner, str) else inner
+
+	if not data and hasattr(frappe, "local") and hasattr(frappe.local, "form_dict"):
+		fd = frappe.local.form_dict.copy()
+		fd.pop("cmd", None)
+		if fd:
+			data = fd
+
+	from employee_onboarding.utils.translator import translate_field
+	for k in list(data.keys()):
+		if isinstance(data[k], str):
+			data[k] = translate_field(k, data[k])
+
+	is_same_addr = _parse_bool_flag(data.get("same_as_current_address"), default=draft.same_as_current_address)
+
+	# If permanent address matches current address, mirror current residence proof onto permanent row
+	# before validating document statuses so stale unconfirmed permanent rows do not block submission.
+	if is_same_addr:
+		cur_row, perm_row = _find_residence_rows(draft.document)
+		if cur_row and cur_row.extraction_status in ("User Confirmed", "Manually Entered"):
+			if not perm_row:
+				perm_row = draft.append("document", {"type": "ResidenceProofPermanent"})
+			perm_row.extraction_status = cur_row.extraction_status
+			perm_row.doc_id = cur_row.doc_id
+			perm_row.doc = cur_row.doc
+			perm_row.extracted_data = cur_row.extracted_data
+			perm_row.failure_reason = None
+
 	# 1. Enforce Unconfirmed Document Invariant
 	# Prune phantom/empty rows (no file, no doc_id, and no extracted_data)
 	active_docs = []
@@ -656,13 +734,22 @@ def submit_application(payload: dict | str = None) -> dict:
 	if not frappe.flags.in_test:
 		doc_map = {(d.type or "").strip().lower(): d for d in active_docs}
 		req_docs = ["pan", "aadhaar", "residenceproofcurrent"]
-		if not draft.same_as_current_address:
+		if not is_same_addr:
 			req_docs.append("residenceproofpermanent")
 
 		for req_t in req_docs:
 			matched = doc_map.get(req_t)
+			if not matched and req_t == "residenceproofcurrent":
+				matched = next((d for d in active_docs if _is_residence_doc_type(d.type) and "perm" not in (d.type or "").lower()), None)
+			elif not matched and req_t == "residenceproofpermanent":
+				matched = next((d for d in active_docs if _is_residence_doc_type(d.type) and "perm" in (d.type or "").lower()), None)
 			if not matched or not matched.doc:
-				label = "Residence Proof" if "residence" in req_t else req_t.upper()
+				if req_t == "residenceproofcurrent":
+					label = "Current Residence Proof"
+				elif req_t == "residenceproofpermanent":
+					label = "Permanent Residence Proof"
+				else:
+					label = req_t.upper()
 				frappe.throw(
 					_("Photo is compulsory for {0}. Please upload and confirm your document photo before submitting.").format(label),
 					frappe.ValidationError,
@@ -670,22 +757,6 @@ def submit_application(payload: dict | str = None) -> dict:
 
 	if len(active_docs) != len(draft.document):
 		draft.document = active_docs
-
-	data = json.loads(payload) if isinstance(payload, str) else (payload or {})
-	if isinstance(data, dict) and "payload" in data and isinstance(data["payload"], (dict, str)):
-		inner = data["payload"]
-		data = json.loads(inner) if isinstance(inner, str) else inner
-
-	if not data and hasattr(frappe, "local") and hasattr(frappe.local, "form_dict"):
-		fd = frappe.local.form_dict.copy()
-		fd.pop("cmd", None)
-		if fd:
-			data = fd
-
-	from employee_onboarding.utils.translator import translate_field
-	for k in list(data.keys()):
-		if isinstance(data[k], str):
-			data[k] = translate_field(k, data[k])
 
 	# 2. Populate Full Name safely (user explicit input, falling back to PAN confirmed name as single source of truth)
 	pan_confirmed_name = None
@@ -735,20 +806,13 @@ def submit_application(payload: dict | str = None) -> dict:
 		draft.zip_code = 0
 
 	# 3b. Permanent Address
-	is_same_addr = data.get("same_as_current_address")
-	if is_same_addr is None:
-		is_same_addr = draft.same_as_current_address
-	else:
-		is_same_addr = 1 if int(is_same_addr) else 0
-
 	if is_same_addr:
 		draft.same_as_current_address = 1
 		draft.permanent_address = draft.address
 		draft.permanent_city = draft.city
 		draft.permanent_state = draft.state
 		draft.permanent_zip_code = draft.zip_code
-		cur_row = next((r for r in draft.document if "CURRENT" in (r.type or "").upper() or ("RESIDENCE" in (r.type or "").upper() and "PERM" not in (r.type or "").upper())), None)
-		perm_row = next((r for r in draft.document if "PERM" in (r.type or "").upper()), None)
+		cur_row, perm_row = _find_residence_rows(draft.document)
 		if cur_row:
 			if not perm_row:
 				perm_row = draft.append("document", {"type": "ResidenceProofPermanent"})

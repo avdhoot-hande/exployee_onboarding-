@@ -2150,15 +2150,18 @@
     }
   }
 
-  function applyTranslations(lang) {
+  function applyTranslations(lang, persist = true) {
     if (!lang) lang = state.language || "en";
     state.language = lang;
-    sessionStorage.setItem("onb_lang", lang);
-    localStorage.setItem("onb_lang", lang);
+    if (persist) {
+      sessionStorage.setItem("onb_lang", lang);
+      localStorage.setItem("onb_lang", lang);
+    }
     document.documentElement.lang = lang;
 
-    // 1. Static text elements via [data-i18n]
+    // 1. Static text elements via [data-i18n] (never translate the initial language-selection page)
     document.querySelectorAll("[data-i18n]").forEach(el => {
+      if (el.closest && el.closest("#stageLanguage")) return;
       const key = el.getAttribute("data-i18n");
       if (key) {
         const trans = t(key);
@@ -2171,6 +2174,7 @@
 
     // 2. HTML text elements via [data-i18n-html]
     document.querySelectorAll("[data-i18n-html]").forEach(el => {
+      if (el.closest && el.closest("#stageLanguage")) return;
       const key = el.getAttribute("data-i18n-html");
       if (key) {
         el.innerHTML = t(key);
@@ -2179,6 +2183,7 @@
 
     // 3. Placeholder attributes via [data-i18n-placeholder]
     document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+      if (el.closest && el.closest("#stageLanguage")) return;
       const key = el.getAttribute("data-i18n-placeholder");
       if (key) {
         el.placeholder = t(key);
@@ -2187,6 +2192,7 @@
 
     // 4. Accessibility aria-label attributes via [data-i18n-aria]
     document.querySelectorAll("[data-i18n-aria]").forEach(el => {
+      if (el.closest && el.closest("#stageLanguage")) return;
       const key = el.getAttribute("data-i18n-aria");
       if (key) {
         el.setAttribute("aria-label", t(key));
@@ -2347,11 +2353,12 @@
     state.ttsAvailable = hasVoice;
 
     if (note) {
+      const enDict = TRANSLATIONS.en || {};
       if (!hasVoice) {
-        note.innerHTML = `<span>${t("ttsUnsupported")}</span>`;
+        note.innerHTML = `<span>${enDict.ttsUnsupported || ""}</span>`;
         note.style.display = "block";
       } else {
-        note.innerHTML = `<span>${t("ttsSupported")}</span>`;
+        note.innerHTML = `<span>${enDict.ttsSupported || ""}</span>`;
         note.style.display = "block";
       }
     }
@@ -2410,8 +2417,11 @@
 
   window.showLanguageSelection = function () {
     state.previousStageBeforeLanguageChange = state.currentStageId || (state.sessionToken ? "stageDocuments" : "stageAuth");
+    const prevLang = state.language;
     updateStepper(1, "step1");
     showStage("stageLanguage");
+    applyTranslations("en", false);
+    state.language = prevLang;
   };
 
   // ============================================================
@@ -2700,7 +2710,7 @@
     const formData = new FormData();
     formData.append("file", uploadFile, uploadFile.name || isBlobFilename);
     formData.append("doc_type", docType);
-    formData.append("store_file", "0");
+    formData.append("store_file", "on_success");
 
     const doUpload = async () => {
       try {
@@ -2740,6 +2750,8 @@
           docState.retryCount = msg.retry_count || 1;
           if (msg.file_url) {
             docState.file_url = msg.file_url;
+            docState.pendingFile = null;
+            docState.hasPhoto = true;
           }
           // Outdated data is replaced by new successful result
           delete docState._backupData;
@@ -2756,6 +2768,8 @@
             }
           } else if (msg.extraction_status === "Uploaded") {
             docState.file_url = msg.file_url;
+            docState.pendingFile = null;
+            docState.hasPhoto = Boolean(msg.file_url);
             try {
               renderUploadedFileBox(docType, msg.doc_id || t("uploadedFileDefault"), msg.file_url);
             } catch (renderErr) {
@@ -2766,6 +2780,8 @@
               badge.className = "status-badge badge-confirmed";
             }
           } else {
+            docState.pendingFile = null;
+            docState.hasPhoto = Boolean(docState.file_url);
             renderExtractionFailure(docType, msg.failure_reason, msg.extracted_data);
             if (badge) {
               badge.innerText = t("badgeNeedsReupload");
@@ -2773,11 +2789,17 @@
             }
           }
         } else {
+          state.documents[docType].pendingFile = null;
+          state.documents[docType].hasPhoto = Boolean(state.documents[docType].file_url);
           const err = extractErrorMessage(data, "docProcessFail");
           renderExtractionFailure(docType, err, {});
         }
       } catch (err) {
         if (progressEl) progressEl.style.display = "none";
+        if (state.documents[docType]) {
+          state.documents[docType].pendingFile = null;
+          state.documents[docType].hasPhoto = Boolean(state.documents[docType].file_url);
+        }
         console.error("Document upload processing exception:", err);
         renderExtractionFailure(docType, "Document processing error: " + err.message, {});
       } finally {
@@ -2891,10 +2913,10 @@
     }
 
     container.innerHTML = `
-      ${renderExtractedFieldRow(t("lblAddress"), curData.address || t("tagNotDetected"), "read", false, false)}
-      ${renderExtractedFieldRow(t("lblCity"), curData.city || t("tagNotDetected"), "read", false, false)}
-      ${renderExtractedFieldRow(t("lblState"), curData.state || t("tagNotDetected"), "read", false, false)}
-      ${renderExtractedFieldRow(t("lblZipCode"), curData.zip_code || t("tagNotDetected"), "read", false, false)}
+      ${createFieldItem("Address", curData.address || t("tagNotDetected"))}
+      ${createFieldItem("City / District", curData.city || t("tagNotDetected"))}
+      ${createFieldItem("State", curData.state || t("tagNotDetected"))}
+      ${createFieldItem("PIN Code", curData.zip_code || t("tagNotDetected"))}
     `;
   }
   window.renderSameAsCurrentPermanentPreview = renderSameAsCurrentPermanentPreview;
@@ -3201,6 +3223,10 @@
     }
 
     state.documents[docType].status = "pending";
+    if (docType === "ResidenceProofCurrent" && state.sameAsCurrentAddress) {
+      state.documents.ResidenceProofPermanent = { status: "pending", data: {}, hasPhoto: false, file_url: null, pendingFile: null };
+      renderSameAsCurrentPermanentPreview();
+    }
     initDragAndDrop();
     if (typeof window.showDocStep === "function") {
       window.showDocStep(state.currentDocStepIndex || 0, false);
@@ -3365,7 +3391,7 @@
           state.documents[docType].file_url = data.message.file_url;
         }
         state.documents[docType].pendingFile = null;
-        state.documents[docType].hasPhoto = true;
+        state.documents[docType].hasPhoto = Boolean(state.documents[docType].file_url);
         const badge = $("badge" + docType);
         if (badge) {
           badge.innerText = t("badgeVerified");
@@ -3380,7 +3406,7 @@
           state.documents.ResidenceProofPermanent.data = Object.assign({}, docData);
           state.documents.ResidenceProofPermanent.doc_id = state.documents.ResidenceProofCurrent.doc_id;
           state.documents.ResidenceProofPermanent.file_url = state.documents.ResidenceProofCurrent.file_url;
-          state.documents.ResidenceProofPermanent.hasPhoto = true;
+          state.documents.ResidenceProofPermanent.hasPhoto = Boolean(state.documents.ResidenceProofPermanent.file_url);
           renderSameAsCurrentPermanentPreview();
         }
 
@@ -3650,11 +3676,11 @@
         state.documents.ResidenceProofPermanent.data = Object.assign({}, curData);
         state.documents.ResidenceProofPermanent.doc_id = state.documents.ResidenceProofCurrent?.doc_id || curData.zip_code || "";
         state.documents.ResidenceProofPermanent.file_url = state.documents.ResidenceProofCurrent?.file_url || null;
-        state.documents.ResidenceProofPermanent.hasPhoto = true;
+        state.documents.ResidenceProofPermanent.hasPhoto = hasDocPhoto("ResidenceProofCurrent");
         renderSameAsCurrentPermanentPreview();
       } else {
         if (guidance) guidance.style.display = "flex";
-        const isConfirmed = state.documents.ResidenceProofPermanent?.status === "User Confirmed";
+        const isConfirmed = ["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofPermanent?.status);
         if (badge) {
           badge.innerText = isConfirmed ? t("badgeConfirmed") : t("badgeNotUploaded");
           badge.className = isConfirmed ? "status-badge badge-confirmed" : "status-badge badge-pending";
@@ -3861,7 +3887,7 @@
       state.documents.ResidenceProofPermanent.data = Object.assign({}, curData);
       state.documents.ResidenceProofPermanent.doc_id = state.documents.ResidenceProofCurrent?.doc_id || curData.zip_code || "";
       state.documents.ResidenceProofPermanent.file_url = state.documents.ResidenceProofCurrent?.file_url || null;
-      state.documents.ResidenceProofPermanent.hasPhoto = true;
+      state.documents.ResidenceProofPermanent.hasPhoto = hasDocPhoto("ResidenceProofCurrent");
       renderSameAsCurrentPermanentPreview();
     } else {
       if (!state.documents.ResidenceProofPermanent.file_url || state.documents.ResidenceProofPermanent.file_url === state.documents.ResidenceProofCurrent?.file_url) {
@@ -3874,7 +3900,7 @@
     }
 
     if (state.sessionToken) {
-      apiFetch("/api/method/employee_onboarding.api.onboarding.set_same_as_current_address", {
+      state._sameAddrPromise = apiFetch("/api/method/employee_onboarding.api.onboarding.set_same_as_current_address", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Onboarding-Token": state.sessionToken },
         body: JSON.stringify({ same_as_current: state.sameAsCurrentAddress ? 1 : 0 })
@@ -3920,17 +3946,8 @@
           applyTranslations(state.language);
         }
 
-        const hasSeparatePermDoc = Boolean(data.message.documents && data.message.documents.some(d => {
-          const u = (d.type || "").toUpperCase();
-          return u.includes("PERM") && d.file_url;
-        }));
-
         if (data.message.same_as_current_address !== undefined && data.message.same_as_current_address !== null) {
-          if (hasSeparatePermDoc) {
-            state.sameAsCurrentAddress = !!data.message.same_as_current_address;
-          } else {
-            state.sameAsCurrentAddress = (data.message.same_as_current_address === 0 && data.message.permanent_address && data.message.permanent_address !== data.message.address) ? false : true;
-          }
+          state.sameAsCurrentAddress = Boolean(data.message.same_as_current_address);
         } else {
           state.sameAsCurrentAddress = true;
         }
@@ -3989,11 +4006,17 @@
             renderExtractedResults(type, d.extracted_data || {});
             renderConfirmedCheckRow(type);
           } else if (d.extraction_status === "Extracted") {
-            renderExtractedResults(type, d.extracted_data || {});
-            renderDocumentActionButtons(type);
-            if (badge) {
-              badge.innerText = t("badgeExtracted");
-              badge.className = "status-badge badge-extracted";
+            if (["Aadhaar", "PAN", "ResidenceProofCurrent", "ResidenceProofPermanent"].includes(type) && !d.file_url && !state.documents[type]?.pendingFile) {
+              state.documents[type].status = "pending";
+              state.documents[type].hasPhoto = false;
+              resetDocumentCard(type);
+            } else {
+              renderExtractedResults(type, d.extracted_data || {});
+              renderDocumentActionButtons(type);
+              if (badge) {
+                badge.innerText = t("badgeExtracted");
+                badge.className = "status-badge badge-extracted";
+              }
             }
           }
         });
@@ -4006,7 +4029,7 @@
             state.documents.ResidenceProofPermanent.data = Object.assign({}, cur.data);
             state.documents.ResidenceProofPermanent.doc_id = cur.doc_id;
             state.documents.ResidenceProofPermanent.file_url = cur.file_url;
-            state.documents.ResidenceProofPermanent.hasPhoto = true;
+            state.documents.ResidenceProofPermanent.hasPhoto = Boolean(cur.file_url || cur.pendingFile || cur.hasPhoto);
           }
           const badgePerm = $("badgeResidenceProofPermanent");
           if (badgePerm) {
@@ -4728,7 +4751,7 @@
           state.documents[docType].file_url = data.message.file_url;
         }
         state.documents[docType].pendingFile = null;
-        state.documents[docType].hasPhoto = true;
+        state.documents[docType].hasPhoto = Boolean(state.documents[docType].file_url);
         window.closeManualModal();
 
         const badge = $("badge" + docType);
@@ -4743,7 +4766,7 @@
           state.documents.ResidenceProofPermanent.data = Object.assign({}, payload);
           state.documents.ResidenceProofPermanent.doc_id = state.documents.ResidenceProofCurrent.doc_id;
           state.documents.ResidenceProofPermanent.file_url = state.documents.ResidenceProofCurrent.file_url;
-          state.documents.ResidenceProofPermanent.hasPhoto = true;
+          state.documents.ResidenceProofPermanent.hasPhoto = Boolean(state.documents.ResidenceProofPermanent.file_url);
           renderSameAsCurrentPermanentPreview();
         }
 
@@ -5507,6 +5530,10 @@
     btn.disabled = true;
     btn.innerText = t("btnFinalSubmitting");
 
+    if (state._sameAddrPromise) {
+      try { await state._sameAddrPromise; } catch (e) {}
+    }
+
     const cleanedAnswers = Object.assign({}, state.answers);
     if (cleanedAnswers.email_id) {
       const candHint = (state.answers && (state.answers.full_name || state.answers.name)) || (state.ocrContext && (state.ocrContext.candidate_name || state.ocrContext.name));
@@ -5635,18 +5662,23 @@
   document.addEventListener("DOMContentLoaded", function () {
     checkSecureConnection();
 
-    const savedLang = sessionStorage.getItem("onb_lang") || localStorage.getItem("onb_lang");
-    if (savedLang && ["en", "mr", "hi", "gu", "bn"].includes(savedLang)) {
-      state.language = savedLang;
-    }
-    applyTranslations(state.language);
-    initSpeechSynthesis();
-    initDragAndDrop();
-
     const token = sessionStorage.getItem("onb_token");
     const draft = sessionStorage.getItem("onb_draft");
     const stage = sessionStorage.getItem("onb_stage");
     const docStep = sessionStorage.getItem("onb_doc_step");
+
+    if (token) {
+      const savedLang = sessionStorage.getItem("onb_lang") || localStorage.getItem("onb_lang");
+      if (savedLang && ["en", "mr", "hi", "gu", "bn"].includes(savedLang)) {
+        state.language = savedLang;
+      }
+      applyTranslations(state.language);
+    } else {
+      state.language = "en";
+      applyTranslations("en", false);
+    }
+    initSpeechSynthesis();
+    initDragAndDrop();
 
     if (token) {
       state.sessionToken = token;
@@ -5668,6 +5700,7 @@
       clearSessionState();
       updateStepper(1, "step1");
       showStage("stageLanguage");
+      applyTranslations("en", false);
     }
   });
 

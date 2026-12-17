@@ -1935,7 +1935,8 @@ def upload_and_process_document() -> dict:
 	file_bytes = uploaded_file.read()
 
 	store_file_param = frappe.local.form_dict.get("store_file")
-	should_store_file = str(store_file_param).lower() not in ("0", "false")
+	store_mode = str(store_file_param or "").strip().lower()
+	should_store_file = store_mode not in ("0", "false")
 
 	# 1. Non-OCR Documents (Appointment Letter, Relieving Letter, Payslips, Educational Certificates, Photographs):
 	# Save file directly without running CPU-heavy OCR extraction.
@@ -2038,6 +2039,9 @@ def upload_and_process_document() -> dict:
 		failure_reason = "" if success else reason
 
 	extracted_json = json.dumps(extracted) if extracted else None
+
+	if store_mode == "on_success":
+		should_store_file = bool(success)
 
 	file_url = None
 	if should_store_file:
@@ -2184,6 +2188,7 @@ def confirm_document_fields(doc_type: str = None, confirmed_data: str | dict = N
 		frappe.throw(_("Document {0} not found on your application.").format(doc_type_clean), frappe.DoesNotExistError)
 
 	# If file uploaded upon confirmation, create File record and update target_row.doc
+	old_file_url_to_cleanup = None
 	req_files = getattr(getattr(frappe, "request", None), "files", None)
 	if req_files and "file" in req_files:
 		uploaded_file = req_files["file"]
@@ -2203,7 +2208,7 @@ def confirm_document_fields(doc_type: str = None, confirmed_data: str | dict = N
 			old_file_url = target_row.doc if target_row.doc else None
 			target_row.doc = file_doc.file_url
 			if old_file_url and old_file_url != file_doc.file_url:
-				cleanup_old_file_record(draft_name, old_file_url)
+				old_file_url_to_cleanup = old_file_url
 
 	# Compulsory photo check for identity documents
 	is_identity = (upper_dt.startswith("PAN") or upper_dt.startswith("AADHAAR") or any(k in upper_dt for k in ("RESIDENCE", "ADDRESS", "VOTER", "EPIC")))
@@ -2362,6 +2367,8 @@ def confirm_document_fields(doc_type: str = None, confirmed_data: str | dict = N
 	target_row.failure_reason = None
 
 	parent_doc.save(ignore_permissions=True)
+	if old_file_url_to_cleanup:
+		cleanup_old_file_record(draft_name, old_file_url_to_cleanup)
 
 	return {
 		"success": True,
