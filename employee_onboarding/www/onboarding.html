@@ -823,34 +823,6 @@
           Continue &rarr;
         </button>
       </nav>
-
-      <!-- Backward-compatibility hooks for automated test runners and assertions -->
-      <div style="display: none;" aria-hidden="true">
-        <div class="doc-category-pane active" id="paneIdentity"></div>
-        <div class="doc-category-pane" id="paneEmployment">
-          <span data-i18n="paneEmploymentTitle">Previous Employment Records (Optional)</span>
-        </div>
-        <div class="doc-category-pane" id="paneEducation">
-          <span data-i18n="paneEducationTitle">Education &amp; Qualifications (Optional)</span>
-        </div>
-        <div class="doc-category-pane" id="paneAdditional"></div>
-        <span data-i18n="paneIdentityTitle">Identity &amp; Residence Documents (Automated OCR)</span>
-        <span data-i18n="paneIdentityDesc">Original PAN card, Aadhaar card, and Residence Proof are required for your onboarding application.</span>
-        <span class="status-badge" id="badgeAllPhotos" data-i18n="badgeAllPhotosInitial">0 of 1 Uploaded</span>
-        <p class="stage-footer-note" id="docCompletionHint" data-i18n="docCompletionPhotoHint">Please upload your photograph before proceeding to the questionnaire.</p>
-        <button type="button" id="btnNextEmployment" onclick="goToEmployment()">Next: Employment Documents &rarr;</button>
-        <button type="button" id="btnContinueToQuestions" onclick="proceedToQuestions()">Continue to Questionnaire &rarr;</button>
-        <button type="button" id="btnBackIdentity" onclick="switchDocCategory('identity')">&larr; Back: Identity</button>
-        <button type="button" id="btnNextEducation" onclick="switchDocCategory('education')">Next: Education &rarr;</button>
-        <button type="button" id="btnBackEmployment" onclick="switchDocCategory('employment')">&larr; Back: Employment</button>
-        <button type="button" id="btnNextAdditional" onclick="switchDocCategory('additional')">Next: Additional &rarr;</button>
-        <button type="button" id="btnBackEducation" onclick="switchDocCategory('education')">&larr; Back: Education</button>
-        <span id="docWizardCategoryName"></span>
-        <span id="docWizardCategoryIcon"></span>
-        <div id="docWizardProgressBar"><div id="docWizardFill"></div></div>
-        <span id="titleAadhaar"></span>
-        <span id="descAadhaar"></span>
-      </div>
     </section>
 
 

@@ -2,6 +2,7 @@
 # For license information, please see license.txt
 
 import json
+import os
 import re
 import frappe
 from frappe import _
@@ -54,10 +55,9 @@ def get_onboarding_context() -> dict:
 		if (d.type or "").strip().lower() == "aadhaar":
 			if doc_id_val:
 				doc_id_val = mask_aadhaar_number(doc_id_val)
-			if "aadhaar_full" in doc_ext:
-				doc_ext["aadhaar_full"] = mask_aadhaar_number(doc_ext["aadhaar_full"])
-			if "aadhaar_id" in doc_ext:
-				doc_ext["aadhaar_id"] = mask_aadhaar_number(doc_ext["aadhaar_id"])
+			for key in ("aadhaar_full", "aadhaar_id"):
+				if key in doc_ext:
+					doc_ext[key] = mask_aadhaar_number(doc_ext[key])
 
 		documents.append({
 			"type": d.type,
@@ -479,33 +479,19 @@ def submit_manual_document(doc_type: str = None, manual_fields: str | dict = Non
 	elif "RESIDENCE" in doc_type.upper() or "ADDRESS" in doc_type.upper():
 		is_perm = "PERMANENT" in doc_type.upper()
 		doc_id = fields.get("zip_code") or fields.get("city") or "Residence Proof"
-		if fields.get("address"):
-			addr_str = str(fields["address"]).strip()
-			if is_perm:
-				draft.permanent_address = addr_str
-			else:
-				draft.address = addr_str
-				if draft.same_as_current_address:
-					draft.permanent_address = addr_str
-		if fields.get("city"):
-			city_str = str(fields["city"]).strip()
-			if is_perm:
-				draft.permanent_city = city_str
-			else:
-				draft.city = city_str
-				if draft.same_as_current_address:
-					draft.permanent_city = city_str
-		if fields.get("state"):
-			state_str = str(fields["state"]).strip()
-			if is_perm:
-				draft.permanent_state = state_str
-			else:
-				draft.state = state_str
-				if draft.same_as_current_address:
-					draft.permanent_state = state_str
+		for key, cur_field, perm_field in (
+			("address", "address", "permanent_address"),
+			("city", "city", "permanent_city"),
+			("state", "state", "permanent_state"),
+		):
+			if fields.get(key):
+				val_str = str(fields[key]).strip()
+				setattr(draft, perm_field if is_perm else cur_field, val_str)
+				if not is_perm and draft.same_as_current_address:
+					setattr(draft, perm_field, val_str)
 		if fields.get("zip_code"):
 			raw_pin = re.sub(r"\D", "", str(fields["zip_code"]))
-			if raw_pin and len(raw_pin) == 6:
+			if len(raw_pin) == 6:
 				pin_int = int(raw_pin)
 				if is_perm:
 					draft.permanent_zip_code = pin_int
@@ -515,7 +501,7 @@ def submit_manual_document(doc_type: str = None, manual_fields: str | dict = Non
 						draft.permanent_zip_code = pin_int
 				doc_id = str(pin_int)
 	else:
-		doc_id = fields.get("doc_id") or filename if "filename" in locals() else doc_type
+		doc_id = fields.get("doc_id") or doc_type
 
 	# Find or create child row
 	target_row = None
@@ -558,7 +544,6 @@ def submit_manual_document(doc_type: str = None, manual_fields: str | dict = Non
 	target_row.is_manually_entered = 1
 	target_row.extraction_status = "Manually Entered"
 	target_row.doc_id = doc_id
-	target_row.extracted_data = json.dumps(fields)
 
 	# Sync manual entry fields to parent profile
 	if fields.get("name"):
@@ -697,7 +682,7 @@ def submit_application(payload: dict | str = None) -> dict:
 		if fd:
 			data = fd
 
-	from employee_onboarding.utils.translator import translate_field, translate_name
+	from employee_onboarding.utils.translator import translate_field
 	for k in list(data.keys()):
 		if isinstance(data[k], str):
 			data[k] = translate_field(k, data[k])
@@ -899,7 +884,6 @@ def update_website_context(context):
 
 def sync_web_page():
 	"""Syncs www/onboarding.html into the Web Page document in DB for consistent rendering."""
-	import os
 	app_path = frappe.get_app_path("employee_onboarding")
 	html_path = os.path.join(app_path, "www", "onboarding.html")
 	if os.path.exists(html_path) and frappe.db.exists("Web Page", "onboarding"):

@@ -84,26 +84,6 @@
   }
   window.isIdentityConfirmed = isIdentityConfirmed;
 
-  window.goToEmployment = function () {
-    hideGlobalAlert();
-    if (!isIdentityConfirmed()) {
-      const missing = [];
-      const panPhoto = hasDocPhoto("PAN");
-      const aadhaarPhoto = hasDocPhoto("Aadhaar");
-      const resCurrentPhoto = hasDocPhoto("ResidenceProofCurrent");
-      const resPermPhoto = state.sameAsCurrentAddress || hasDocPhoto("ResidenceProofPermanent");
-
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.PAN?.status) || !panPhoto) missing.push(t("titlePAN"));
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.Aadhaar?.status) || !aadhaarPhoto) missing.push(t("titleAadhaar"));
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofCurrent?.status) || !resCurrentPhoto) missing.push(t("titleResidenceProofCurrent"));
-      if (!state.sameAsCurrentAddress && (!["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofPermanent?.status) || !resPermPhoto)) missing.push(t("titleResidenceProofPermanent"));
-      showGlobalAlert(t("msgConfirmIdentityDocsFirstWithMissing", { missing: missing.join(", ") }), true);
-      switchDocCategory("identity");
-      return;
-    }
-    switchDocCategory("employment");
-  };
-
   function getDocumentTitle(docType) {
     if (!docType) return t("cameraModalTitle");
     const clean = String(docType).trim();
@@ -211,7 +191,6 @@
   const TRANSLATIONS = {
   "en": {
     "pageTitle": "Employee Onboarding — Sheetal Jewellery",
-    "portalBrand": "Sheetal Jewellery",
     "btnChangeLang": "Change Language",
     "ariaChangeLang": "Change language",
     "ariaOnboardingProgress": "Onboarding Progress",
@@ -231,7 +210,6 @@
     "authSubheading": "Enter your mobile number to securely begin your employee onboarding.",
     "lblPhoneInput": "10-Digit Mobile Number",
     "phonePlaceholder": "9876543210",
-    "phoneHint": "Enter Indian mobile number without leading zero or +91.",
     "btnSendOtp": "Send Verification Code →",
     "btnSendingOtp": "Sending Code...",
     "tagDevMode": "DEVELOPMENT MODE",
@@ -249,25 +227,15 @@
     "badgeComingSoon": "Available in Phase 2",
     "digilockerDesc": "Direct government credential verification via DigiLocker will be enabled once production API credentials are authorized. Mobile OTP is required for Phase 1.",
     "docHeading": "Identity & Document Verification",
-    "docSubheading": "Upload your documents securely. We'll automatically extract and verify information from your identity and residence documents.",
-    "docTipPrefix": "Tip:",
-    "docTip": "Position documents flat, avoid flash glare, and ensure all corners and text are sharp and readable.",
     "titleAadhaar": "Original Aadhaar Card",
     "descAadhaar": "Front side showing your photo, name, date of birth, gender, and Aadhaar number.",
     "titlePAN": "Original PAN Card",
     "descPAN": "Upload your original PAN card. Our OCR extracts your 10-character PAN number and full name for verification.",
-    "docAccepted": "Accepted:",
-    "docAcceptedFormats": "Accepted: <strong>JPG, PNG, PDF</strong>",
-    "docMaxSize": "Max Size: 15 MB",
-    "btnUploadFileText": "Upload File",
-    "btnTakePhotoText": "Take Photo",
     "ariaUploadAadhaar": "Upload Aadhaar file from device",
     "ariaCameraAadhaar": "Take Aadhaar photo with camera",
     "ariaUploadPAN": "Upload PAN file from device",
     "ariaCameraPAN": "Take PAN photo with camera",
     "progressUploading": "Uploading & analyzing document...",
-    "resultsHeading": "Extracted Information",
-    "resultsSubtext": "Please review carefully. A checksum or extraction match is not legal proof of identity.",
     "resultsSubtextPAN": "Please verify that all characters match your physical card.",
     "fieldAadhaarNumber": "Aadhaar Number",
     "fieldPANNumber": "PAN Number",
@@ -279,18 +247,12 @@
     "tagMissing": "Missing",
     "tagUncertain": "Needs Review",
     "tagConfirmed": "Confirmed",
-    "tagUserEdited": "User Edited",
     "tagNotDetected": "[Not Detected]",
     "uncertaintyWarning": "⚠️ Some details could not be detected with full certainty. Please review carefully or use Edit Values to update them before confirming.",
     "btnConfirmDetails": "✔ Confirm These Details",
     "btnEditValues": "✏️ Edit Values",
-    "btnReupload": "Re-upload",
-    "errorTitleExtraction": "Extraction Incomplete",
     "btnTryAgain": "Try Again",
-    "btnEnterManually": "Enter Manually",
     "btnContinueToQuestions": "Continue to Questionnaire →",
-    "docCompletionHint": "Both Aadhaar and PAN documents must be confirmed before proceeding.",
-    "docCompletionReady": "✓ Both documents confirmed! Ready to continue.",
     "badgeNotUploaded": "Not Uploaded",
     "badgeExtracted": "Extracted",
     "badgeNeedsReupload": "Needs Re-upload",
@@ -322,7 +284,6 @@
     "lblDOB": "Date of Birth (DD/MM/YYYY)",
     "lblGender": "Gender",
     "lblFatherName": "Father's Name",
-    "optSelect": "-- Select --",
     "optMale": "Male",
     "optFemale": "Female",
     "optOther": "Other",
@@ -350,13 +311,10 @@
     "discrepancyReasonPlaceholder": "e.g. Typo in old identity card",
     "reviewHeading": "Review Your Application",
     "reviewSubheading": "Please verify that your identity details and answered questions are correct before final submission.",
-    "secIdentityDocs": "🪪 Identity Documents",
-    "secResponses": "📋 Onboarding Responses",
     "personalDetails": "👤 Personal Details",
     "candidateName": "Candidate Name",
     "contactInfo": "📞 Contact & Additional Information",
     "mobileNumber": "Mobile Number",
-    "btnEdit": "Edit",
     "btnFinalSubmit": "✔ Submit Application",
     "btnFinalSubmitting": "Submitting...",
     "statusPendingBadge": "Status: Application Submitted",
@@ -368,11 +326,8 @@
     "ttsSupported": "🔊 Voice narration enabled.",
     "invalidFileType": "Please upload a valid image (JPG, PNG) or PDF document.",
     "fileTooLarge": "File exceeds maximum size limit of 15 MB.",
-    "docProcessSuccess": "Document processed successfully.",
     "docProcessFail": "Document extraction incomplete. Please review details or retry.",
-    "bothDocsRequired": "Both Aadhaar and PAN documents must be confirmed before proceeding.",
     "sessionExpired": "Your session has expired or is invalid. Please sign in again.",
-    "cameraDenied": "Camera permission was denied. Please allow camera access in browser settings.",
     "msgValidPhone": "Please enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9.",
     "msgValidOtp": "Please enter the complete 6-digit numeric verification code.",
     "msgInvalidOtp": "Invalid verification code. Please check and retry.",
@@ -415,22 +370,17 @@
     "copyReference": "Copy Reference",
     "referenceCopied": "Copied!",
     "resendInSeconds": "Resend code in {seconds}s",
-    "dragDropText": "Drag & drop files here, or",
-    "dropToUpload": "Drop file to upload",
     "secIdentityResidence": "Identity & Residence Proof (Automated OCR)",
     "titleResidenceProofCurrent": "Current Residence Proof",
     "descResidenceProofCurrent": "Electricity bill, Gas bill, Water bill, Bank statement, or Voter ID showing your current residential address.",
     "chkSameAsCurrent": "Permanent address is the same as current residential address",
     "titleResidenceProofPermanent": "Permanent Residence Proof",
     "descResidenceProofPermanent": "Government document, Voter ID, or utility bill showing your permanent residence address.",
-    "resultsSubtextResidence": "Please verify that the address, city, state, and 6-digit PIN code are correct.",
     "fieldHolderName": "Document Holder Name",
     "fieldAddress": "Street / Premises Address",
     "fieldCity": "City / District",
     "fieldState": "State",
     "fieldPinCode": "PIN Code",
-    "secEmploymentDocs": "Previous Employment Documents",
-    "secEmploymentDesc": "Appointment letter, relieving letter, and last 3 months pay slips from your previous employer.",
     "titleAppointmentLetter": "Appointment Letter",
     "descAppointmentLetter": "Appointment or offer letter issued by previous organization.",
     "titleRelievingLetter": "Relieving Letter",
@@ -440,30 +390,14 @@
     "titlePaySlip1": "Pay Slip — Month 1",
     "titlePaySlip2": "Pay Slip — Month 2",
     "titlePaySlip3": "Pay Slip — Month 3",
-    "secEducationPhotos": "Educational Certificates & Photographs",
-    "secEducationPhotosDesc": "Educational mark sheets and 3 passport-size photographs.",
     "titleEducationCert": "Educational Certificates & Mark Sheets",
     "descEducationCert": "Highest qualification degree certificate, diploma, or mark sheets.",
-    "secPassportPhotos": "Passport-size Photograph",
     "descPassportPhotos": "One recent front-facing passport-size photograph with light background.",
     "titlePassportPhoto1": "Employee Photograph",
     "titlePassportPhoto2": "Photograph 2",
     "titlePassportPhoto3": "Photograph 3",
     "badgeUploaded": "Uploaded",
-    "uploadedSuccess": "File uploaded successfully",
     "btnReplaceFile": "Replace Document",
-    "secReferences": "Professional References",
-    "secReferencesDesc": "Contact details of reporting managers from previous organizations.",
-    "secReferenceItem": "Reporting Manager",
-    "lblManagerName": "Reporting Manager Name",
-    "lblCompany": "Organization / Company",
-    "lblDesignation": "Manager's Designation",
-    "lblPhone": "Phone Number",
-    "lblEmail": "Email Address",
-    "lblRelationship": "Reporting Relationship",
-    "btnAddReference": "+ Add Reference",
-    "btnRemoveReference": "Remove",
-    "noReferencesYet": "No professional references added yet. Click '+ Add Reference' to add a reporting manager.",
     "secResidenceAddress": "Residence Addresses",
     "lblCurrentAddress": "Current Residential Address",
     "lblPermanentAddress": "Permanent Residential Address",
@@ -473,41 +407,16 @@
     "catIdentity": "Identity Documents",
     "catEmployment": "Employment Documents",
     "catEducation": "Education & Qualifications",
-    "catReferences": "References",
-    "paneIdentityTitle": "Identity & Residence Documents (Automated OCR)",
-    "paneIdentityDesc": "Original PAN card, Aadhaar card, and Residence Proof are required for your onboarding application. Our automated OCR extracts and verifies your information.",
-    "paneEmploymentTitle": "Previous Employment Records (Optional)",
-    "paneEmploymentDesc": "Appointment letter, relieving letter, and last 3 months pay slips from your previous employer.",
-    "paneEducationTitle": "Education & Qualifications (Optional)",
-    "paneEducationDesc": "Educational mark sheets and 3 passport-size photographs for your employee file.",
-    "paneReferencesTitle": "Professional References",
-    "paneReferencesDesc": "Provide contact details of reporting managers from previous organizations for verification.",
-    "btnNextEmployment": "Next: Employment Documents →",
-    "btnBackIdentity": "← Back: Identity Documents",
-    "btnNextEducation": "Next: Education & Qualifications →",
-    "btnBackEmployment": "← Back: Employment Documents",
-    "btnNextReferences": "Next: References",
-    "btnBackEducation": "← Back: Education & Qualifications",
-    "secPaySlipsDesc": "Monthly salary slips from the last 3 months of previous employment.",
     "descPaySlip1": "Most recent monthly salary slip",
     "descPaySlip2": "Second month salary slip",
     "descPaySlip3": "Third month salary slip",
-    "btnUpload": "Upload",
-    "btnCamera": "Camera",
-    "tagAutomatedOCR": "Automated OCR",
-    "tagDirectUpload": "Direct File Upload",
-    "tagDirectPhoto": "Direct Photo Upload",
     "guideAcceptedDocs": "Accepted: <strong>JPG, PNG, PDF</strong>",
     "guideMaxSize": "Max Size: 15 MB",
     "guideAcceptedDocsWithMax": "Accepted: <strong>JPG, PNG, PDF</strong> &bull; Max Size: 15 MB",
     "btnUploadDoc": "Upload Document",
     "btnTakePhoto": "Take Photo",
     "btnUploadCert": "Upload Certificate",
-    "btnManualPAN": "✏️ Enter PAN Details Manually",
-    "btnManualAadhaar": "✏️ Enter Aadhaar Details Manually",
-    "btnManualResidence": "✏️ Enter Address Manually",
     "btnUploadShort": "Upload",
-    "btnPhotoShort": "Photo",
     "btnCameraShort": "Camera",
     "btnRetry": "Retry",
     "btnReuploadRetake": "🔄 Re-upload / Retake",
@@ -524,14 +433,8 @@
     "headingPermanentSamePreview": "Current Address Used for Permanent Address",
     "msgPermanentWillMatchCurrent": "Your permanent address will automatically match your verified current address once confirmed.",
     "tagSameAsCurrent": "Same as Current",
-    "secPaySlipsTitle": "Pay Slips (Last 3 Months)",
-    "paneAdditionalTitle": "Additional Details: Employee Photograph",
-    "paneAdditionalDesc": "Please upload one recent passport-size photograph with a light background for your employee record before proceeding to the questionnaire.",
-    "secPassportPhotoTitle": "Passport-Size Photograph (1 Required)",
     "descPassportPhotoStudio": "One recent front-facing passport-size photograph with light background.",
-    "docCompletionPhotoHint": "Please upload your photograph before proceeding to the questionnaire.",
     "btnAddEducationCert": "+ Upload Additional Certificate",
-    "btnNextAdditional": "Next: Additional Details →",
     "docProcessing": "Uploading & analyzing document with OCR...",
     "docUploading": "Uploading document...",
     "certUploading": "Uploading certificate...",
@@ -556,17 +459,10 @@
     "btnChangeReplace": "🔄 Change / Replace",
     "fileAttachedSuccess": "✓ Uploaded & Attached to Onboarding Application",
     "btnViewFile": "👁️ View",
-    "overallDocsCompletion": "Overall Document Completion",
-    "overallDocsCount": "{uploaded} documents uploaded ({done}/{total} required completed)",
-    "overallDocsPill": "{pct}% Completed",
-    "overallDocsReady": "Required Documents Ready ✓",
-    "overallDocsHint": "Identity Verification: Aadhaar, PAN, and Residence Proof undergo automated OCR verification.",
     "badgeOptionalEmp": "{done}/5 (Optional)",
     "badgeUploadedOptional": "{count} Uploaded (Optional)",
     "badgePhotoCount": "{done}/1 Photo",
     "badgeAllPhotosStatus": "{done} of 1 Uploaded",
-    "msgIdAndPhotoDone": "✓ Required identity documents and photograph completed. You can proceed to the questionnaire.",
-    "msgIdRequiredBeforeProceed": "Identity documents must be uploaded and confirmed before proceeding.",
     "btnBackDocs": "Back: Documents",
     "placeholderAnswer": "Type or speak your answer...",
     "certAdditionalSaved": "✓ Additional Qualification Saved",
@@ -591,26 +487,14 @@
     "msgNetRequestFailed": "Network request failed. Please check your internet connection.",
     "tagMasked": "[Masked]",
     "catAdditional": "Additional Details",
-    "tagRequired": "Required",
-    "tagOptional": "Optional",
-    "tagCompleted": "Completed",
-    "tagPending": "Pending",
-    "tagPhoto": "Photo",
-    "tagDocsReady": "Documents Ready",
     "badgeProcessing": "Processing...",
-    "uploadFailed": "Upload Failed",
-    "uploadSuccessful": "Upload Successful",
-    "btnReplaceDoc": "Replace Document",
-    "btnRemoveDoc": "Remove Document",
     "btnContinue": "Continue",
-    "btnPrevious": "Previous",
     "btnSaveContinue": "Save and Continue",
     "ariaUploadResidenceCurrent": "Upload Current Residence Proof from device",
     "ariaCameraResidenceCurrent": "Take Residence Proof photo with camera",
     "ariaUploadResidencePerm": "Upload Permanent Residence Proof from device",
     "ariaCameraResidencePerm": "Take photo with camera",
     "docWizardStep": "Document {current} of {total}",
-    "docWizardProgress": "Document wizard progress",
     "btnListenAgain": "Listen",
     "ariaListenAgain": "Listen to instruction aloud",
     "msgConfirmDocToContinue": "Please complete and confirm the details for this document before proceeding.",
@@ -618,7 +502,6 @@
     "msgPermanentAddressSameNote": "Your permanent address will match your verified current residential address. No separate document upload is required.",
     "tagDocStepMandatory": "Mandatory",
     "tagDocStepOptional": "Optional",
-    "tagDocStepConfirmed": "Confirmed",
     "catResidence": "Residence Verification",
     "voice_Aadhaar": "Please upload your Aadhaar Card. Take a clear photo or upload a file.",
     "voice_PAN": "Please upload your PAN Card. Make sure the details are clearly visible.",
@@ -632,20 +515,16 @@
     "voice_EducationCert": "Please upload your Educational Certificates or mark sheets, if available. This step is optional.",
     "voice_PassportPhoto1": "Please upload your passport-size photograph with a light background.",
     "ariaCameraPreview": "Camera live preview",
-    "lblDocPhotoCompulsory": "Document Photo (Compulsory)",
-    "hintDocPhotoCompulsory": "A clear photo of your document must be uploaded even when entering details manually.",
     "msgPhotoCompulsory": "Photo upload is compulsory for {doc}. Please upload or capture a photo.",
     "badgePhotoAttached": "✓ Photo Attached",
     "badgePhotoMissing": "⚠️ Photo Required",
     "btnConfirmPhoto": "✓ Confirm Photograph",
     "btnRetakePhoto": "🔄 Retake / Change",
-    "btnUploadPhoto": "Upload Photo",
     "badgePendingConfirm": "Photo Ready — Confirm Below",
     "photoReadyToUpload": "Photo ready — will be uploaded when you confirm."
   },
   "mr": {
     "pageTitle": "कर्मचारी ऑनबोर्डिंग — शीतल ज्वेलरी",
-    "portalBrand": "शीतल ज्वेलरी",
     "btnChangeLang": "भाषा बदला",
     "ariaChangeLang": "भाषा बदला",
     "ariaOnboardingProgress": "ऑनबोर्डिंग प्रगती",
@@ -665,7 +544,6 @@
     "authSubheading": "आपली कर्मचारी ऑनबोर्डिंग सुरक्षितपणे सुरू करण्यासाठी आपला मोबाईल क्रमांक प्रविष्ट करा.",
     "lblPhoneInput": "१०-अंकी मोबाइल क्रमांक",
     "phonePlaceholder": "9876543210",
-    "phoneHint": "शून्य किंवा +९१ शिवाय भारतीय मोबाइल नंबर टाका.",
     "btnSendOtp": "पडताळणी कोड पाठवा →",
     "btnSendingOtp": "कोड पाठवत आहे...",
     "tagDevMode": "डेव्हलपमेंट मोड",
@@ -683,25 +561,15 @@
     "badgeComingSoon": "टप्पा २ मध्ये उपलब्ध",
     "digilockerDesc": "डिजीलॉकरद्वारे थेट पडताळणी उत्पादन एपीआय क्रेडेंशियल अधिकृत झाल्यावर सक्षम केली जाईल. टप्पा १ साठी मोबाइल OTP आवश्यक आहे.",
     "docHeading": "ओळख आणि दस्तऐवज पडताळणी",
-    "docSubheading": "तुमची कागदपत्रे सुरक्षितपणे अपलोड करा. आम्ही तुमच्या ओळख आणि रहिवासी कागदपत्रांमधून आपोआप माहिती वाचून पडताळू.",
-    "docTipPrefix": "टीप:",
-    "docTip": "कागदपत्र सपाट ठेवा, प्रकाशाची चमक टाळा आणि सर्व कोपरे व मजकूर स्पष्ट असल्याची खात्री करा.",
     "titleAadhaar": "मूळ आधार कार्ड",
     "descAadhaar": "समोरची बाजू ज्यावर तुमचा फोटो, नाव, जन्मतारीख, लिंग आणि आधार क्रमांक स्पष्ट दिसत असेल.",
     "titlePAN": "मूळ पॅन कार्ड",
     "descPAN": "तुमचे मूळ पॅन कार्ड अपलोड करा. आमचे OCR पडताळणीसाठी तुमचा १०-अक्षरी पॅन क्रमांक आणि पूर्ण नाव वाचून घेते.",
-    "docAccepted": "स्वीकार्य फाईल स्वरूप:",
-    "docAcceptedFormats": "स्वीकार्य फाईल स्वरूप: <strong>JPG, PNG, PDF</strong>",
-    "docMaxSize": "कमाल फाईल आकार: १५ MB",
-    "btnUploadFileText": "फाईल निवडा",
-    "btnTakePhotoText": "फोटो घ्या",
     "ariaUploadAadhaar": "डिव्हाइसवरून आधार फाईल अपलोड करा",
     "ariaCameraAadhaar": "कॅमेऱ्याने आधार फोटो काढा",
     "ariaUploadPAN": "डिव्हाइसवरून पॅन फाईल अपलोड करा",
     "ariaCameraPAN": "कॅमेऱ्याने पॅन फोटो काढा",
     "progressUploading": "कागदपत्र अपलोड आणि तपासणी सुरू आहे...",
-    "resultsHeading": "प्राप्त झालेली माहिती",
-    "resultsSubtext": "कृपया माहितीची काळजीपूर्वक खात्री करा.",
     "resultsSubtextPAN": "सर्व अक्षरे तुमच्या प्रत्यक्ष पॅन कार्डशी जुळत असल्याची खात्री करा.",
     "fieldAadhaarNumber": "आधार क्रमांक",
     "fieldPANNumber": "पॅन क्रमांक",
@@ -713,18 +581,12 @@
     "tagMissing": "अनुपलब्ध",
     "tagUncertain": "तपासणी आवश्यक",
     "tagConfirmed": "पुष्टीकृत",
-    "tagUserEdited": "दुरुस्त केलेले",
     "tagNotDetected": "[मिळाले नाही]",
     "uncertaintyWarning": "⚠️ काही तपशील पूर्णपणे वाचता आले नाहीत. कृपया खात्री करा किंवा 'माहिती दुरुस्त करा' वर क्लिक करून अपडेट करा.",
     "btnConfirmDetails": "✔ या तपशीलांची पुष्टी करा",
     "btnEditValues": "✏️ मूल्ये बदला",
-    "btnReupload": "पुन्हा अपलोड करा",
-    "errorTitleExtraction": "माहिती अपूर्ण वाचली गेली",
     "btnTryAgain": "पुन्हा प्रयत्न करा",
-    "btnEnterManually": "स्वतः प्रविष्ट करा",
     "btnContinueToQuestions": "प्रश्नावलीवर पुढे जा →",
-    "docCompletionHint": "पुढे जाण्यापूर्वी आधार आणि पॅन दोन्ही कागदपत्रांची खात्री करणे आवश्यक आहे.",
-    "docCompletionReady": "✓ दोन्ही कागदपत्रांची खात्री झाली! पुढे जाण्यास सज्ज.",
     "badgeNotUploaded": "अपलोड केले नाही",
     "badgeExtracted": "माहिती प्राप्त",
     "badgeNeedsReupload": "पुन्हा अपलोड करा",
@@ -756,7 +618,6 @@
     "lblDOB": "जन्मतारीख (DD/MM/YYYY)",
     "lblGender": "लिंग",
     "lblFatherName": "वडिलांचे नाव",
-    "optSelect": "-- निवडा --",
     "optMale": "पुरुष",
     "optFemale": "स्त्री",
     "optOther": "इतर",
@@ -784,13 +645,10 @@
     "discrepancyReasonPlaceholder": "उदा. जुन्या ओळखपत्रावरील चुकीचे स्पेलिंग",
     "reviewHeading": "अर्जाचे पुनरावलोकन करा",
     "reviewSubheading": "कृपया अंतिम सबमिशन करण्यापूर्वी तुमची सर्व माहिती आणि उत्तरे तपासा.",
-    "secIdentityDocs": "🪪 ओळखपत्र कागदपत्रे",
-    "secResponses": "📋 प्रश्नावली उत्तरे",
     "personalDetails": "👤 वैयक्तिक तपशील",
     "candidateName": "उमेदवाराचे नाव",
     "contactInfo": "📞 संपर्क आणि अतिरिक्त माहिती",
     "mobileNumber": "मोबाइल नंबर",
-    "btnEdit": "बदला",
     "btnFinalSubmit": "✔ अर्ज सबमिट करा",
     "btnFinalSubmitting": "सबमिट होत आहे...",
     "statusPendingBadge": "स्थिती: अर्ज यशस्वीरीत्या सबमिट झाला",
@@ -802,11 +660,8 @@
     "ttsSupported": "🔊 व्हॉइस सहाय्य सक्रिय आहे.",
     "invalidFileType": "कृपया वैध फाईल निवडा (JPG, PNG किंवा PDF).",
     "fileTooLarge": "फाईलचा आकार १५ MB पेक्षा जास्त आहे.",
-    "docProcessSuccess": "कागदपत्र यशस्वीरीत्या तपासले गेले.",
     "docProcessFail": "कागदपत्र स्पष्ट वाचता आले नाही. कृपया दुरुस्त करा किंवा पुन्हा फोटो घ्या.",
-    "bothDocsRequired": "पुढे जाण्यापूर्वी आधार आणि पॅन दोन्ही कागदपत्रांची खात्री करणे आवश्यक आहे.",
     "sessionExpired": "तुमचे सत्र संपले आहे. कृपया पुन्हा साइन इन करा.",
-    "cameraDenied": "कॅमेरा परवानगी नाकारली गेली. कृपया ब्राउझर सेटिंग्जमध्ये कॅमेऱ्याची परवानगी द्या.",
     "msgValidPhone": "कृपया ६, ७, ८ किंवा ९ ने सुरू होणारा वैध १० अंकी भारतीय मोबाइल क्रमांक प्रविष्ट करा.",
     "msgValidOtp": "कृपया संपूर्ण ६-अंकी पडताळणी कोड प्रविष्ट करा.",
     "msgInvalidOtp": "अवैध पडताळणी कोड. कृपया तपासून पुन्हा प्रयत्न करा.",
@@ -849,22 +704,17 @@
     "copyReference": "संदर्भ क्रमांक कॉपी करा",
     "referenceCopied": "कॉपी झाले!",
     "resendInSeconds": "{seconds} सेकंदात कोड पुन्हा पाठवा",
-    "dragDropText": "फाइल येथे ड्रॅग आणि ड्रॉप करा, किंवा",
-    "dropToUpload": "अपलोड करण्यासाठी फाइल ड्रॉप करा",
     "secIdentityResidence": "ओळख आणि निवास पुरावा (स्वयंचलित OCR)",
     "titleResidenceProofCurrent": "सध्याचा रहिवासी पुरावा",
     "descResidenceProofCurrent": "वीज बिल, गॅस बिल, पाणी बिल, बँक स्टेटमेंट किंवा मतदार ओळखपत्र ज्यावर तुमचा सध्याचा निवासी पत्ता असेल.",
     "chkSameAsCurrent": "कायमचा पत्ता सध्याच्या निवासी पत्त्यासारखाच आहे",
     "titleResidenceProofPermanent": "कायमचा रहिवासी पुरावा",
     "descResidenceProofPermanent": "सरकारी दस्तऐवज, मतदार ओळखपत्र किंवा युटिलिटी बिल ज्यावर तुमचा कायमचा पत्ता असेल.",
-    "resultsSubtextResidence": "कृपया पत्ता, शहर, राज्य आणि ६-अंकी पिन कोड तपासा.",
     "fieldHolderName": "कागदपत्र धारकाचे नाव",
     "fieldAddress": "पत्ता / परिसर",
     "fieldCity": "शहर / जिल्हा",
     "fieldState": "राज्य",
     "fieldPinCode": "पिन कोड",
-    "secEmploymentDocs": "मागील नोकरीची कागदपत्रे",
-    "secEmploymentDesc": "मागील कंपनीचे नियुक्ती पत्र, रिलीव्हिंग पत्र आणि मागील ३ महिन्यांचे पे-स्लिप्स.",
     "titleAppointmentLetter": "नियुक्ती पत्र",
     "descAppointmentLetter": "मागील कंपनीकडून मिळालेले नियुक्ती किंवा ऑफर पत्र.",
     "titleRelievingLetter": "कार्यमुक्ती पत्र",
@@ -874,30 +724,14 @@
     "titlePaySlip1": "पगार स्लिप — महिना १",
     "titlePaySlip2": "पगार स्लिप — महिना २",
     "titlePaySlip3": "पगार स्लिप — महिना ३",
-    "secEducationPhotos": "शैक्षणिक प्रमाणपत्रे आणि छायाचित्रे",
-    "secEducationPhotosDesc": "शैक्षणिक गुणपत्रिका आणि ३ पासपोर्ट आकाराची छायाचित्रे.",
     "titleEducationCert": "शैक्षणिक प्रमाणपत्रे व गुणपत्रिका",
     "descEducationCert": "उच्चतम पदवी प्रमाणपत्र, डिप्लोमा किंवा गुणपत्रिका.",
-    "secPassportPhotos": "पासपोर्ट आकाराचे छायाचित्र",
     "descPassportPhotos": "अलीकडील १ पासपोर्ट आकाराचे छायाचित्र.",
     "titlePassportPhoto1": "कर्मचाऱ्याचे छायाचित्र",
     "titlePassportPhoto2": "छायाचित्र २",
     "titlePassportPhoto3": "छायाचित्र ३",
     "badgeUploaded": "अपलोड केले",
-    "uploadedSuccess": "फाइल यशस्वीरित्या अपलोड झाली",
     "btnReplaceFile": "दस्तऐवज बदला",
-    "secReferences": "व्यावसायिक संदर्भ",
-    "secReferencesDesc": "मागील संस्थांमधील रिपोर्टिंग मॅनेजर्सचे संपर्क तपशील.",
-    "secReferenceItem": "रिपोर्टिंग मॅनेजर",
-    "lblManagerName": "मॅनेजरचे नाव",
-    "lblCompany": "संस्था / कंपनी",
-    "lblDesignation": "पद",
-    "lblPhone": "फोन नंबर",
-    "lblEmail": "ईमेल पत्ता",
-    "lblRelationship": "रिपोर्टिंग नाते (उदा. थेट मॅनेजर)",
-    "btnAddReference": "+ संदर्भ जोडा",
-    "btnRemoveReference": "हटवा",
-    "noReferencesYet": "अद्याप संदर्भ जोडलेले नाहीत. रिपोर्टिंग मॅनेजर जोडण्यासाठी '+ संदर्भ जोडा' वर क्लिक करा.",
     "secResidenceAddress": "निवासाचा पत्ता",
     "lblCurrentAddress": "सध्याचा पत्ता",
     "lblPermanentAddress": "कायमचा पत्ता",
@@ -907,41 +741,16 @@
     "catIdentity": "ओळख दस्तऐवज",
     "catEmployment": "रोजगार दस्तऐवज",
     "catEducation": "शिक्षण आणि पात्रता",
-    "catReferences": "व्यावसायिक संदर्भ",
-    "paneIdentityTitle": "ओळख आणि रहिवासी दस्तऐवज (स्वयंचलित OCR)",
-    "paneIdentityDesc": "तुमच्या ऑनबोर्डिंग अर्जासाठी मूळ पॅन कार्ड, आधार कार्ड आणि रहिवासी पुरावा आवश्यक आहे. आमची स्वयंचलित OCR प्रणाली तुमची माहिती वाचून पडताळते.",
-    "paneEmploymentTitle": "मागील नोकरीचे रेकॉर्ड (पर्यायी)",
-    "paneEmploymentDesc": "मागील नियोक्त्याकडून नियुक्ती पत्र, कार्यमुक्त पत्र आणि मागील ३ महिन्यांच्या पगार स्लिप्स.",
-    "paneEducationTitle": "शिक्षण आणि पात्रता (पर्यायी)",
-    "paneEducationDesc": "कर्मचारी रेकॉर्डसाठी शैक्षणिक गुणपत्रिका आणि ३ पासपोर्ट आकाराची छायाचित्रे.",
-    "paneReferencesTitle": "व्यावसायिक संदर्भ",
-    "paneReferencesDesc": "पडताळणीसाठी मागील संस्थांमधील रिपोर्टिंग मॅनेजर्सचे संपर्क तपशील प्रदान करा.",
-    "btnNextEmployment": "पुढे: रोजगार दस्तऐवज →",
-    "btnBackIdentity": "← मागे: ओळख दस्तऐवज",
-    "btnNextEducation": "पुढे: शिक्षण आणि पात्रता →",
-    "btnBackEmployment": "← मागे: रोजगार दस्तऐवज",
-    "btnNextReferences": "पुढे: संदर्भ",
-    "btnBackEducation": "← मागे: शिक्षण आणि पात्रता",
-    "secPaySlipsDesc": "मागील रोजगाराच्या शेवटच्या ३ महिन्यांच्या मासिक पगार स्लिप्स.",
     "descPaySlip1": "सर्वात अलीकडील महिन्याची पगार स्लिप",
     "descPaySlip2": "दुसऱ्या महिन्याची पगार स्लिप",
     "descPaySlip3": "तिसऱ्या महिन्याची पगार स्लिप",
-    "btnUpload": "अपलोड",
-    "btnCamera": "कॅमेरा",
-    "tagAutomatedOCR": "स्वयंचलित OCR",
-    "tagDirectUpload": "थेट फाइल अपलोड",
-    "tagDirectPhoto": "थेट फोटो अपलोड",
     "guideAcceptedDocs": "स्वीकार्य फाईल स्वरूप: <strong>JPG, PNG, PDF</strong>",
     "guideMaxSize": "कमाल फाईल आकार: १५ MB",
     "guideAcceptedDocsWithMax": "स्वीकार्य फाईल स्वरूप: <strong>JPG, PNG, PDF</strong> &bull; कमाल फाईल आकार: १५ MB",
     "btnUploadDoc": "दस्तऐवज अपलोड करा",
     "btnTakePhoto": "फोटो काढा",
     "btnUploadCert": "प्रमाणपत्र अपलोड करा",
-    "btnManualPAN": "✏️ पॅन तपशील स्वतः प्रविष्ट करा",
-    "btnManualAadhaar": "✏️ आधार तपशील स्वतः प्रविष्ट करा",
-    "btnManualResidence": "✏️ पत्ता स्वतः प्रविष्ट करा",
     "btnUploadShort": "अपलोड",
-    "btnPhotoShort": "फोटो",
     "btnCameraShort": "कॅमेरा",
     "btnRetry": "पुन्हा प्रयत्न करा",
     "btnReuploadRetake": "🔄 पुन्हा अपलोड / पुन्हा फोटो घ्या",
@@ -958,14 +767,8 @@
     "headingPermanentSamePreview": "कायमच्या पत्त्यासाठी वापरलेला सध्याचा पत्ता",
     "msgPermanentWillMatchCurrent": "पडताळणी झाल्यानंतर तुमचा कायमचा पत्ता आपोआप सध्याच्या पत्त्याशी जुळेल.",
     "tagSameAsCurrent": "सध्याच्या पत्त्यासारखाच",
-    "secPaySlipsTitle": "पगार पावत्या (मागील ३ महिने)",
-    "paneAdditionalTitle": "अतिरिक्त तपशील: कर्मचारी छायाचित्र",
-    "paneAdditionalDesc": "प्रश्नावलीवर जाण्यापूर्वी कृपया कर्मचारी नोंदीसाठी हलक्या पार्श्वभूमीसह एक अलीकडील पासपोर्ट आकाराचा फोटो अपलोड करा.",
-    "secPassportPhotoTitle": "पासपोर्ट आकाराचे छायाचित्र (१ आवश्यक)",
     "descPassportPhotoStudio": "हलक्या पार्श्वभूमीसह एक अलीकडील समोरून काढलेला पासपोर्ट आकाराचा फोटो.",
-    "docCompletionPhotoHint": "प्रश्नावलीवर जाण्यापूर्वी कृपया तुमचा फोटो अपलोड करा.",
     "btnAddEducationCert": "+ अतिरिक्त प्रमाणपत्र अपलोड करा",
-    "btnNextAdditional": "पुढे: अतिरिक्त तपशील →",
     "docProcessing": "दस्तऐवज अपलोड आणि ओसीआरने विश्लेषण होत आहे...",
     "docUploading": "दस्तऐवज अपलोड होत आहे...",
     "certUploading": "प्रमाणपत्र अपलोड होत आहे...",
@@ -990,17 +793,10 @@
     "btnChangeReplace": "🔄 बदला / पुनर्स्थित करा",
     "fileAttachedSuccess": "✓ अपलोड केले आणि ऑनबोर्डिंग अर्जासोबत जोडले",
     "btnViewFile": "👁️ पहा",
-    "overallDocsCompletion": "एकूण दस्तऐवज पूर्णता",
-    "overallDocsCount": "{uploaded} दस्तऐवज अपलोड केले ({done}/{total} आवश्यक पूर्ण)",
-    "overallDocsPill": "{pct}% पूर्ण",
-    "overallDocsReady": "आवश्यक दस्तऐवज तयार आहेत ✓",
-    "overallDocsHint": "ओळख पडताळणी: आधार, पॅन आणि रहिवासी पुराव्याची स्वयंचलित OCR पडताळणी केली जाते.",
     "badgeOptionalEmp": "{done}/5 (पर्यायी)",
     "badgeUploadedOptional": "{count} अपलोड केले (पर्यायी)",
     "badgePhotoCount": "{done}/1 फोटो",
     "badgeAllPhotosStatus": "1 पैकी {done} अपलोड केले",
-    "msgIdAndPhotoDone": "✓ आवश्यक ओळख दस्तऐवज आणि छायाचित्र पूर्ण झाले आहेत. आपण प्रश्नावलीकडे जाऊ शकता.",
-    "msgIdRequiredBeforeProceed": "पुढे जाण्यापूर्वी ओळख दस्तऐवज अपलोड आणि पुष्टी करणे आवश्यक आहे.",
     "btnBackDocs": "मागे: कागदपत्रे",
     "placeholderAnswer": "तुमचे उत्तर टाइप करा किंवा बोला...",
     "certAdditionalSaved": "✓ अतिरिक्त पात्रता जतन केली",
@@ -1025,26 +821,14 @@
     "msgNetRequestFailed": "नेटवर्क विनंती अयशस्वी. कृपया तुमचे इंटरनेट कनेक्शन तपासा.",
     "tagMasked": "[लपवलेला]",
     "catAdditional": "अतिरिक्त तपशील",
-    "tagRequired": "आवश्यक",
-    "tagOptional": "पर्यायी",
-    "tagCompleted": "पूर्ण",
-    "tagPending": "प्रलंबित",
-    "tagPhoto": "फोटो",
-    "tagDocsReady": "दस्तऐवज तयार आहेत",
     "badgeProcessing": "प्रक्रिया सुरू आहे...",
-    "uploadFailed": "अपलोड अयशस्वी",
-    "uploadSuccessful": "अपलोड यशस्वी",
-    "btnReplaceDoc": "दस्तऐवज बदला",
-    "btnRemoveDoc": "दस्तऐवज काढून टाका",
     "btnContinue": "पुढे जा",
-    "btnPrevious": "मागील",
     "btnSaveContinue": "जतन करा आणि पुढे जा",
     "ariaUploadResidenceCurrent": "डिव्हाइसवरून सध्याचा रहिवासी पुरावा अपलोड करा",
     "ariaCameraResidenceCurrent": "कॅमेऱ्याने रहिवासी पुराव्याचा फोटो काढा",
     "ariaUploadResidencePerm": "डिव्हाइसवरून कायमचा रहिवासी पुरावा अपलोड करा",
     "ariaCameraResidencePerm": "कॅमेऱ्याने फोटो काढा",
     "docWizardStep": "दस्तऐवज {current} / {total}",
-    "docWizardProgress": "दस्तऐवज विझार्ड प्रगती",
     "btnListenAgain": "पुन्हा ऐका",
     "ariaListenAgain": "सूचना मोठ्याने ऐका",
     "msgConfirmDocToContinue": "कृपया पुढे जाण्यापूर्वी या दस्तऐवजाचे तपशील पूर्ण करा आणि पुष्टी करा.",
@@ -1052,7 +836,6 @@
     "msgPermanentAddressSameNote": "तुमचा कायमचा पत्ता तुमच्या पडताळलेल्या सध्याच्या पत्त्याप्रमाणेच राहील. वेगळा दस्तऐवज आवश्यक नाही.",
     "tagDocStepMandatory": "अनिवार्य",
     "tagDocStepOptional": "ऐच्छिक",
-    "tagDocStepConfirmed": "पुष्टी केली",
     "catResidence": "पत्त्याची पडताळणी",
     "voice_Aadhaar": "कृपया तुमचे आधार कार्ड अपलोड करा. स्पष्ट फोटो काढा किंवा फाईल अपलोड करा.",
     "voice_PAN": "कृपया तुमचे पॅन कार्ड अपलोड करा. सर्व माहिती स्पष्ट दिसू द्या.",
@@ -1066,20 +849,16 @@
     "voice_EducationCert": "कृपया तुमची शैक्षणिक प्रमाणपत्रे किंवा गुणपत्रिका उपलब्ध असल्यास अपलोड करा. हे ऐच्छिक आहे.",
     "voice_PassportPhoto1": "कृपया फिक्या पार्श्वभूमीवर असलेला तुमचा पासपोर्ट आकाराचा फोटो अपलोड करा.",
     "ariaCameraPreview": "कॅमेरा थेट पूर्वावलोकन",
-    "lblDocPhotoCompulsory": "कागदपत्राचे छायाचित्र (अनिवार्य)",
-    "hintDocPhotoCompulsory": "तपशील स्वतः नोंदवतानाही कागदपत्राचा स्पष्ट फोटो अपलोड करणे अनिवार्य आहे.",
     "msgPhotoCompulsory": "{doc} साठी फोटो अपलोड करणे अनिवार्य आहे. कृपया फोटो अपलोड करा किंवा काढा.",
     "badgePhotoAttached": "✓ फोटो जोडला आहे",
     "badgePhotoMissing": "⚠️ फोटो आवश्यक आहे",
     "btnConfirmPhoto": "✓ छायाचित्र निश्चित करा",
     "btnRetakePhoto": "🔄 पुन्हा घ्या / बदला",
-    "btnUploadPhoto": "फोटो अपलोड करा",
     "badgePendingConfirm": "फोटो तयार आहे — खाली निश्चित करा",
     "photoReadyToUpload": "फोटो तयार आहे — तुम्ही निश्चित केल्यावर अपलोड केला जाईल."
   },
   "hi": {
     "pageTitle": "कर्मचारी ऑनबोर्डिंग — शीतल ज्वैलरी",
-    "portalBrand": "शीतल ज्वैलरी",
     "btnChangeLang": "भाषा बदलें",
     "ariaChangeLang": "भाषा बदलें",
     "ariaOnboardingProgress": "ऑनबोर्डिंग प्रगति",
@@ -1099,7 +878,6 @@
     "authSubheading": "अपनी कर्मचारी ऑनबोर्डिंग सुरक्षित रूप से शुरू करने के लिए अपना मोबाइल नंबर दर्ज करें।",
     "lblPhoneInput": "10-अंकों का मोबाइल नंबर",
     "phonePlaceholder": "9876543210",
-    "phoneHint": "बिना शून्य या +91 के भारतीय मोबाइल नंबर दर्ज करें।",
     "btnSendOtp": "सत्यापन कोड भेजें →",
     "btnSendingOtp": "कोड भेजा जा रहा है...",
     "tagDevMode": "डेवलपमेंट मोड",
@@ -1117,25 +895,15 @@
     "badgeComingSoon": "चरण 2 में उपलब्ध",
     "digilockerDesc": "डिजिलॉकर के माध्यम से सीधा सत्यापन उत्पादन API क्रेडेंशियल अधिकृत होने पर सक्षम किया जाएगा। चरण 1 के लिए मोबाइल OTP आवश्यक है।",
     "docHeading": "पहचान और दस्तावेज़ सत्यापन",
-    "docSubheading": "अपने दस्तावेज़ सुरक्षित रूप से अपलोड करें। हम आपके पहचान और निवास दस्तावेज़ों से जानकारी स्वचालित रूप से पढ़कर सत्यापित करेंगे।",
-    "docTipPrefix": "सुझाव:",
-    "docTip": "दस्तावेज़ को समतल रखें, चकाचौंध से बचें और सुनिश्चित करें कि सभी कोने और पाठ स्पष्ट हैं।",
     "titleAadhaar": "मूल आधार कार्ड",
     "descAadhaar": "सामने का भाग जिसमें आपका फोटो, नाम, जन्म तिथि, लिंग और आधार नंबर दिखाई दे रहा हो।",
     "titlePAN": "मूल पैन कार्ड",
     "descPAN": "अपना मूल पैन कार्ड अपलोड करें। हमारा OCR सत्यापन के लिए आपका 10-वर्णों का पैन नंबर और पूरा नाम निकालता है।",
-    "docAccepted": "स्वीकार्य फ़ाइल प्रारूप:",
-    "docAcceptedFormats": "स्वीकार्य फ़ाइल प्रारूप: <strong>JPG, PNG, PDF</strong>",
-    "docMaxSize": "अधिकतम फ़ाइल आकार: 15 MB",
-    "btnUploadFileText": "फ़ाइल चुनें",
-    "btnTakePhotoText": "फोटो लें",
     "ariaUploadAadhaar": "डिवाइस से आधार फ़ाइल अपलोड करें",
     "ariaCameraAadhaar": "कैमरे से आधार फोटो लें",
     "ariaUploadPAN": "डिवाइस से पैन फ़ाइल अपलोड करें",
     "ariaCameraPAN": "कैमरे से पैन फोटो लें",
     "progressUploading": "दस्तावेज़ अपलोड और विश्लेषण जारी है...",
-    "resultsHeading": "निकाला गया विवरण",
-    "resultsSubtext": "कृपया विवरण की सावधानीपूर्वक पुष्टि करें।",
     "resultsSubtextPAN": "कृपया सत्यापित करें कि सभी अक्षर आपके वास्तविक कार्ड से मेल खाते हैं।",
     "fieldAadhaarNumber": "आधार नंबर",
     "fieldPANNumber": "पैन नंबर",
@@ -1147,18 +915,12 @@
     "tagMissing": "अनुपलब्ध",
     "tagUncertain": "समीक्षा आवश्यक",
     "tagConfirmed": "पुष्टीकृत",
-    "tagUserEdited": "संपादित",
     "tagNotDetected": "[प्राप्त नहीं हुआ]",
     "uncertaintyWarning": "⚠️ कुछ विवरण पूरी सटीकता से नहीं पढ़े जा सके। पुष्टि करने से पहले 'मान सुधारें' से जांच लें।",
     "btnConfirmDetails": "✔ इन विवरणों की पुष्टि करें",
     "btnEditValues": "✏️ मान सुधारें",
-    "btnReupload": "पुनः अपलोड करें",
-    "errorTitleExtraction": "विवरण अधूरा रहा",
     "btnTryAgain": "पुनः प्रयास करें",
-    "btnEnterManually": "स्वयं दर्ज करें",
     "btnContinueToQuestions": "प्रश्नावली पर आगे बढ़ें →",
-    "docCompletionHint": "आगे बढ़ने से पहले आधार और पैन दोनों दस्तावेज़ों की पुष्टि करना अनिवार्य है।",
-    "docCompletionReady": "✓ दोनों दस्तावेज़ पुष्टीकृत हैं! आगे बढ़ने के लिए तैयार।",
     "badgeNotUploaded": "अपलोड नहीं हुआ",
     "badgeExtracted": "निकाला गया",
     "badgeNeedsReupload": "पुनः अपलोड आवश्यक",
@@ -1190,7 +952,6 @@
     "lblDOB": "जन्म तिथि (DD/MM/YYYY)",
     "lblGender": "लिंग",
     "lblFatherName": "पिता का नाम",
-    "optSelect": "-- चुनें --",
     "optMale": "पुरुष",
     "optFemale": "महिला",
     "optOther": "अन्य",
@@ -1218,13 +979,10 @@
     "discrepancyReasonPlaceholder": "उदा. पुराने पहचान पत्र में गलती",
     "reviewHeading": "अपने आवेदन की समीक्षा करें",
     "reviewSubheading": "अंतिम रूप से जमा करने से पहले कृपया अपनी पहचान और प्रश्नों के उत्तर जांच लें।",
-    "secIdentityDocs": "🪪 पहचान दस्तावेज़",
-    "secResponses": "📋 प्रश्नोत्तरी उत्तर",
     "personalDetails": "👤 व्यक्तिगत विवरण",
     "candidateName": "उम्मीदवार का नाम",
     "contactInfo": "📞 संपर्क और अतिरिक्त जानकारी",
     "mobileNumber": "मोबाइल नंबर",
-    "btnEdit": "संपादित करें",
     "btnFinalSubmit": "✔ आवेदन जमा करें",
     "btnFinalSubmitting": "जमा हो रहा है...",
     "statusPendingBadge": "स्थिति: आवेदन सफलतापूर्वक जमा हुआ",
@@ -1236,11 +994,8 @@
     "ttsSupported": "🔊 वॉइस कथन सक्षम है।",
     "invalidFileType": "कृपया एक मान्य फ़ाइल (JPG, PNG) या PDF दस्तावेज़ अपलोड करें।",
     "fileTooLarge": "फ़ाइल का आकार 15 MB की अधिकतम सीमा से अधिक है।",
-    "docProcessSuccess": "दस्तावेज़ सफलतापूर्वक संसाधित हो गया।",
     "docProcessFail": "दस्तावेज़ पढ़ने में असमर्थ। कृपया विवरण सुधारें या दोबारा प्रयास करें।",
-    "bothDocsRequired": "आगे बढ़ने से पहले आधार और पैन दोनों दस्तावेज़ों की पुष्टि करना अनिवार्य है।",
     "sessionExpired": "आपका सत्र समाप्त हो गया है। कृपया पुनः साइन इन करें।",
-    "cameraDenied": "कैमरा अनुमति अस्वीकृत कर दी गई थी। कृपया ब्राउज़र सेटिंग्स में कैमरा एक्सेस की अनुमति दें।",
     "msgValidPhone": "कृपया 6, 7, 8 या 9 से शुरू होने वाला मान्य 10 अंकों का भारतीय मोबाइल नंबर दर्ज करें।",
     "msgValidOtp": "कृपया पूरा 6-अंकों का सत्यापन कोड दर्ज करें।",
     "msgInvalidOtp": "अमान्य सत्यापन कोड। कृपया जांचें और पुनः प्रयास करें।",
@@ -1283,22 +1038,17 @@
     "copyReference": "संदर्भ कॉपी करें",
     "referenceCopied": "कॉपी हो गया!",
     "resendInSeconds": "{seconds} सेकंड में कोड पुनः भेजें",
-    "dragDropText": "फ़ाइल यहाँ खींचें और छोड़ें, या",
-    "dropToUpload": "अपलोड करने के लिए फ़ाइल छोड़ें",
     "secIdentityResidence": "पहचान और निवास प्रमाण (स्वचालित ओसीआर)",
     "titleResidenceProofCurrent": "वर्तमान निवास प्रमाण",
     "descResidenceProofCurrent": "बिजली बिल, गैस बिल, पानी बिल, बैंक स्टेटमेंट या मतदाता पहचान पत्र जिसमें आपका वर्तमान आवासीय पता दिखाई दे रहा हो।",
     "chkSameAsCurrent": "स्थायी पता वर्तमान आवासीय पते के समान है",
     "titleResidenceProofPermanent": "स्थायी निवास प्रमाण",
     "descResidenceProofPermanent": "सरकारी दस्तावेज़, मतदाता पहचान पत्र या उपयोगिता बिल जिसमें आपका स्थायी आवासीय पता दिखाई दे रहा हो।",
-    "resultsSubtextResidence": "कृपया पता, शहर, राज्य और 6-अंकीय पिन कोड सत्यापित करें।",
     "fieldHolderName": "दस्तावेज़ धारक का नाम",
     "fieldAddress": "सड़क / परिसर का पता",
     "fieldCity": "शहर / ज़िला",
     "fieldState": "राज्य",
     "fieldPinCode": "पिन कोड",
-    "secEmploymentDocs": "पूर्व रोज़गार दस्तावेज़",
-    "secEmploymentDesc": "पूर्व नियोक्ता से नियुक्ति पत्र, रिलीविंग पत्र और पिछले 3 महीनों की वेतन पर्ची।",
     "titleAppointmentLetter": "नियुक्ति पत्र",
     "descAppointmentLetter": "पूर्व संस्थान द्वारा जारी नियुक्ति या प्रस्ताव पत्र।",
     "titleRelievingLetter": "कार्यमुक्ति पत्र",
@@ -1308,30 +1058,14 @@
     "titlePaySlip1": "वेतन पर्ची — माह 1",
     "titlePaySlip2": "वेतन पर्ची — माह 2",
     "titlePaySlip3": "वेतन पर्ची — माह 3",
-    "secEducationPhotos": "शैक्षणिक प्रमाण पत्र और तस्वीरें",
-    "secEducationPhotosDesc": "शैक्षणिक अंक पत्र और 3 पासपोर्ट आकार की तस्वीरें।",
     "titleEducationCert": "शैक्षणिक प्रमाण पत्र और अंकतालिकाएं",
     "descEducationCert": "उच्चतम योग्यता डिग्री, डिप्लोमा या अंक तालिका।",
-    "secPassportPhotos": "पासपोर्ट आकार की तस्वीर",
     "descPassportPhotos": "हाल ही की एक पासपोर्ट आकार की तस्वीर।",
     "titlePassportPhoto1": "कर्मचारी का फोटो",
     "titlePassportPhoto2": "तस्वीर 2",
     "titlePassportPhoto3": "तस्वीर 3",
     "badgeUploaded": "अपलोड हुआ",
-    "uploadedSuccess": "फ़ाइल सफलतापूर्वक अपलोड हो गई",
     "btnReplaceFile": "दस्तावेज़ बदलें",
-    "secReferences": "व्यावसायिक संदर्भ",
-    "secReferencesDesc": "पिछले संस्थानों के रिपोर्टिंग प्रबंधकों के संपर्क विवरण।",
-    "secReferenceItem": "रिपोर्टिंग प्रबंधक",
-    "lblManagerName": "प्रबंधक का नाम",
-    "lblCompany": "संस्थान / कंपनी",
-    "lblDesignation": "पद",
-    "lblPhone": "फ़ोन नंबर",
-    "lblEmail": "ईमेल पता",
-    "lblRelationship": "रिपोर्टिंग संबंध (जैसे प्रत्यक्ष प्रबंधक)",
-    "btnAddReference": "+ संदर्भ जोड़ें",
-    "btnRemoveReference": "हटाएं",
-    "noReferencesYet": "अभी तक कोई संदर्भ नहीं जोड़ा गया। रिपोर्टिंग प्रबंधक जोड़ने के लिए '+ संदर्भ जोड़ें' पर क्लिक करें।",
     "secResidenceAddress": "निवास का पता",
     "lblCurrentAddress": "वर्तमान पता",
     "lblPermanentAddress": "स्थायी पता",
@@ -1341,41 +1075,16 @@
     "catIdentity": "पहचान संबंधी दस्तावेज़",
     "catEmployment": "रोजगार संबंधी दस्तावेज़",
     "catEducation": "शिक्षा और योग्यताएँ",
-    "catReferences": "व्यावसायिक संदर्भ",
-    "paneIdentityTitle": "पहचान और निवास दस्तावेज़ (स्वचालित OCR)",
-    "paneIdentityDesc": "मूल पैन कार्ड, आधार कार्ड और निवास प्रमाण आपके ऑनबोर्डिंग आवेदन के लिए अनिवार्य हैं। हमारा स्वचालित OCR आपकी जानकारी को निकालता और सत्यापित करता है।",
-    "paneEmploymentTitle": "पूर्व रोज़गार रिकॉर्ड (वैकल्पिक)",
-    "paneEmploymentDesc": "पिछले नियोक्ता से नियुक्ति पत्र, कार्यमुक्ति पत्र और पिछले 3 महीनों की वेतन पर्चियां।",
-    "paneEducationTitle": "शिक्षा और योग्यताएं (वैकल्पिक)",
-    "paneEducationDesc": "कर्मचारी रिकॉर्ड के लिए शैक्षिक अंकतालिका और 3 पासपोर्ट आकार की तस्वीरें।",
-    "paneReferencesTitle": "व्यावसायिक संदर्भ",
-    "paneReferencesDesc": "सत्यापन के लिए पिछले संगठनों के रिपोर्टिंग प्रबंधकों के संपर्क विवरण प्रदान करें।",
-    "btnNextEmployment": "आगे बढ़ें: रोजगार संबंधी दस्तावेज़ →",
-    "btnBackIdentity": "← पीछे: पहचान संबंधी दस्तावेज़",
-    "btnNextEducation": "आगे बढ़ें: शिक्षा और योग्यताएँ →",
-    "btnBackEmployment": "← पीछे: रोजगार संबंधी दस्तावेज़",
-    "btnNextReferences": "आगे: संदर्भ",
-    "btnBackEducation": "← पीछे: शिक्षा और योग्यताएँ",
-    "secPaySlipsDesc": "पिछले रोज़गार के पिछले 3 महीनों की मासिक वेतन पर्चियां।",
     "descPaySlip1": "हाल ही के महीने की वेतन पर्ची",
     "descPaySlip2": "दूसरे महीने की वेतन पर्ची",
     "descPaySlip3": "तीसरे महीने की वेतन पर्ची",
-    "btnUpload": "अपलोड",
-    "btnCamera": "कैमरा",
-    "tagAutomatedOCR": "स्वचालित OCR",
-    "tagDirectUpload": "सीधा फ़ाइल अपलोड",
-    "tagDirectPhoto": "सीधा फोटो अपलोड",
     "guideAcceptedDocs": "स्वीकार्य फ़ाइल प्रारूप: <strong>JPG, PNG, PDF</strong>",
     "guideMaxSize": "अधिकतम फ़ाइल आकार: 15 MB",
     "guideAcceptedDocsWithMax": "स्वीकार्य फ़ाइल प्रारूप: <strong>JPG, PNG, PDF</strong> &bull; अधिकतम फ़ाइल आकार: 15 MB",
     "btnUploadDoc": "दस्तावेज़ अपलोड करें",
     "btnTakePhoto": "फोटो लें",
     "btnUploadCert": "प्रमाणपत्र अपलोड करें",
-    "btnManualPAN": "✏️ पैन विवरण स्वयं दर्ज करें",
-    "btnManualAadhaar": "✏️ आधार विवरण स्वयं दर्ज करें",
-    "btnManualResidence": "✏️ पता स्वयं दर्ज करें",
     "btnUploadShort": "अपलोड",
-    "btnPhotoShort": "फोटो",
     "btnCameraShort": "कैमरा",
     "btnRetry": "पुनः प्रयास करें",
     "btnReuploadRetake": "🔄 पुनः अपलोड / पुनः खींचें",
@@ -1392,14 +1101,8 @@
     "headingPermanentSamePreview": "स्थायी पते के लिए उपयोग किया गया वर्तमान पता",
     "msgPermanentWillMatchCurrent": "सत्यापित होने के बाद आपका स्थायी पता स्वचालित रूप से वर्तमान पते से मेल खाएगा।",
     "tagSameAsCurrent": "वर्तमान पते के समान",
-    "secPaySlipsTitle": "वेतन पर्चियां (पिछले 3 माह)",
-    "paneAdditionalTitle": "अतिरिक्त विवरण: कर्मचारी का फोटो",
-    "paneAdditionalDesc": "प्रश्नावली पर जाने से पहले कृपया कर्मचारी रिकॉर्ड के लिए हल्के बैकग्राउंड वाली एक हालिया पासपोर्ट साइज फोटो अपलोड करें।",
-    "secPassportPhotoTitle": "पासपोर्ट आकार का फोटो (1 आवश्यक)",
     "descPassportPhotoStudio": "हल्के बैकग्राउंड वाली सामने से ली गई एक हालिया पासपोर्ट साइज फोटो।",
-    "docCompletionPhotoHint": "प्रश्नावली पर जाने से पहले कृपया अपना फोटो अपलोड करें।",
     "btnAddEducationCert": "+ अतिरिक्त प्रमाण पत्र अपलोड करें",
-    "btnNextAdditional": "आगे बढ़ें: अतिरिक्त जानकारी →",
     "docProcessing": "दस्तावेज़ अपलोड और ओसीआर विश्लेषण हो रहा है...",
     "docUploading": "दस्तावेज़ अपलोड हो रहा है...",
     "certUploading": "प्रमाणपत्र अपलोड हो रहा है...",
@@ -1424,17 +1127,10 @@
     "btnChangeReplace": "🔄 बदलें / पुनः अपलोड करें",
     "fileAttachedSuccess": "✓ अपलोड किया गया और ऑनबोर्डिंग आवेदन से संलग्न है",
     "btnViewFile": "👁️ देखें",
-    "overallDocsCompletion": "दस्तावेज़ अपलोड की कुल स्थिति",
-    "overallDocsCount": "{uploaded} दस्तावेज़ अपलोड किए गए ({done}/{total} अनिवार्य पूर्ण)",
-    "overallDocsPill": "{pct}% पूर्ण",
-    "overallDocsReady": "अनिवार्य दस्तावेज़ तैयार हैं ✓",
-    "overallDocsHint": "पहचान सत्यापन: आधार, पैन और निवास प्रमाण का स्वचालित OCR सत्यापन होता है।",
     "badgeOptionalEmp": "{done}/5 (वैकल्पिक)",
     "badgeUploadedOptional": "{count} अपलोड हुआ (वैकल्पिक)",
     "badgePhotoCount": "{done}/1 फोटो",
     "badgeAllPhotosStatus": "1 में से {done} अपलोड हुआ",
-    "msgIdAndPhotoDone": "✓ आवश्यक पहचान दस्तावेज़ और फोटो पूर्ण हो चुके हैं। आप प्रश्नावली पर आगे बढ़ सकते हैं।",
-    "msgIdRequiredBeforeProceed": "आगे बढ़ने से पहले पहचान दस्तावेज़ अपलोड और पुष्टि किए जाने चाहिए।",
     "btnBackDocs": "पीछे: दस्तावेज़",
     "placeholderAnswer": "अपना उत्तर टाइप करें या बोलें...",
     "certAdditionalSaved": "✓ अतिरिक्त योग्यता सहेजी गई",
@@ -1459,26 +1155,14 @@
     "msgNetRequestFailed": "नेटवर्क अनुरोध विफल रहा। कृपया अपना इंटरनेट कनेक्शन जांचें।",
     "tagMasked": "[छिपाया गया]",
     "catAdditional": "अतिरिक्त जानकारी",
-    "tagRequired": "अनिवार्य",
-    "tagOptional": "वैकल्पिक",
-    "tagCompleted": "पूर्ण",
-    "tagPending": "लंबित",
-    "tagPhoto": "फोटो",
-    "tagDocsReady": "दस्तावेज़ तैयार हैं",
     "badgeProcessing": "प्रोसेसिंग...",
-    "uploadFailed": "अपलोड विफल",
-    "uploadSuccessful": "अपलोड सफल",
-    "btnReplaceDoc": "दस्तावेज़ बदलें",
-    "btnRemoveDoc": "दस्तावेज़ हटाएं",
     "btnContinue": "जारी रखें",
-    "btnPrevious": "पिछला",
     "btnSaveContinue": "सहेजें और जारी रखें",
     "ariaUploadResidenceCurrent": "डिवाइस से वर्तमान निवास प्रमाण अपलोड करें",
     "ariaCameraResidenceCurrent": "कैमरे से वर्तमान निवास प्रमाण फोटो लें",
     "ariaUploadResidencePerm": "डिवाइस से स्थायी निवास प्रमाण अपलोड करें",
     "ariaCameraResidencePerm": "कैमरे से फोटो लें",
     "docWizardStep": "दस्तावेज़ {current} / {total}",
-    "docWizardProgress": "दस्तावेज़ विज़ार्ड प्रगति",
     "btnListenAgain": "पुनः सुनें",
     "ariaListenAgain": "निर्देश को बोलकर सुनें",
     "msgConfirmDocToContinue": "कृपया आगे बढ़ने से पहले इस दस्तावेज़ के विवरण की पुष्टि करें।",
@@ -1486,7 +1170,6 @@
     "msgPermanentAddressSameNote": "आपका स्थायी पता आपके सत्यापित वर्तमान आवासीय पते के समान रहेगा। अलग दस्तावेज़ की आवश्यकता नहीं है।",
     "tagDocStepMandatory": "अनिवार्य",
     "tagDocStepOptional": "वैकल्पिक",
-    "tagDocStepConfirmed": "पुष्टीकृत",
     "catResidence": "निवास सत्यापन",
     "voice_Aadhaar": "कृपया अपना आधार कार्ड अपलोड करें। साफ़ फोटो लें या फ़ाइल अपलोड करें।",
     "voice_PAN": "कृपया अपना पैन कार्ड अपलोड करें। सुनिश्चित करें कि विवरण स्पष्ट दिखाई दे रहे हैं।",
@@ -1500,20 +1183,16 @@
     "voice_EducationCert": "कृपया अपने शैक्षणिक प्रमाण पत्र या अंकतालिका उपलब्ध होने पर अपलोड करें। यह वैकल्पिक है।",
     "voice_PassportPhoto1": "कृपया हल्के बैकग्राउंड वाला अपना पासपोर्ट आकार का फोटो अपलोड करें।",
     "ariaCameraPreview": "कैमरा लाइव पूर्वावलोकन",
-    "lblDocPhotoCompulsory": "दस्तावेज़ का फोटो (अनिवार्य)",
-    "hintDocPhotoCompulsory": "विवरण स्वयं दर्ज करते समय भी दस्तावेज़ का स्पष्ट फोटो अपलोड करना अनिवार्य है।",
     "msgPhotoCompulsory": "{doc} के लिए फोटो अपलोड अनिवार्य है। कृपया फोटो अपलोड करें या खींचें।",
     "badgePhotoAttached": "✓ फोटो संलग्न है",
     "badgePhotoMissing": "⚠️ फोटो आवश्यक है",
     "btnConfirmPhoto": "✓ फोटो की पुष्टि करें",
     "btnRetakePhoto": "🔄 पुनः लें / बदलें",
-    "btnUploadPhoto": "फोटो अपलोड करें",
     "badgePendingConfirm": "फोटो तैयार है — नीचे पुष्टि करें",
     "photoReadyToUpload": "फोटो तैयार है — पुष्टि करने पर अपलोड किया जाएगा।"
   },
   "gu": {
     "pageTitle": "કર્મચારી ઓનબોર્ડિંગ — શીતલ જ્વેલરી",
-    "portalBrand": "શીતલ જ્વેલરી",
     "btnChangeLang": "ભાષા બદલો",
     "ariaChangeLang": "ભાષા બદલો",
     "ariaOnboardingProgress": "ઓનબોર્ડિંગ પ્રગતિ",
@@ -1533,7 +1212,6 @@
     "authSubheading": "તમારી કર્મચારી ઓનબોર્ડિંગ સુરક્ષિત રીતે શરૂ કરવા માટે તમારો મોબાઇલ નંબર દાખલ કરો.",
     "lblPhoneInput": "૧૦-અંકનો મોબાઇલ નંબર",
     "phonePlaceholder": "9876543210",
-    "phoneHint": "શૂન્ય અથવા +૯૧ વિના ભારતીય મોબાઇલ નંબર દાખલ કરો.",
     "btnSendOtp": "વેરિફિકેશન કોડ મોકલો →",
     "btnSendingOtp": "કોડ મોકલી રહ્યાં છીએ...",
     "tagDevMode": "ડેવલપમેન્ટ મોડ",
@@ -1551,25 +1229,15 @@
     "badgeComingSoon": "તબક્કા ૨ માં ઉપલબ્ધ",
     "digilockerDesc": "ડિજીલોકર દ્વારા સીધી સરકારી ઓળખપત્ર ચકાસણી ઉત્પાદન API ઓળખપત્રો અધિકૃત થયા પછી સક્ષમ થશે. તબક્કા ૧ માટે મોબાઇલ OTP જરૂરી છે.",
     "docHeading": "ઓળખ અને દસ્તાવેજ ચકાસણી",
-    "docSubheading": "તમારા દસ્તાવેજો સુરક્ષિત રીતે અપલોડ કરો. અમે તમારા ઓળખ અને રહેઠાણ દસ્તાવેજોમાંથી માહિતી આપમેળે વાંચીને ચકાસીશું.",
-    "docTipPrefix": "સૂચના:",
-    "docTip": "દસ્તાવેજ સપાટ રાખો, ઝગઝગાટ ટાળો અને તમામ ખૂણાઓ અને લખાણ સ્પષ્ટ છે તેની ખાતરી કરો.",
     "titleAadhaar": "મૂળ આધાર કાર્ડ",
     "descAadhaar": "આગળની બાજુ જેમાં તમારો ફોટો, નામ, જન્મ તારીખ, લિંગ અને આધાર નંબર દેખાતો હોય.",
     "titlePAN": "મૂળ પાન કાર્ડ",
     "descPAN": "તમારું મૂળ પાન કાર્ડ અપલોડ કરો. અમારું OCR ચકાસણી માટે તમારો 10-અક્ષરોનો પાન નંબર અને પૂરું નામ વાંચે છે.",
-    "docAccepted": "સ્વીકાર્ય ફાઇલ પ્રકાર:",
-    "docAcceptedFormats": "સ્વીકાર્ય ફાઇલ પ્રકાર: <strong>JPG, PNG, PDF</strong>",
-    "docMaxSize": "મહત્તમ ફાઇલ કદ: 15 MB",
-    "btnUploadFileText": "ફાઇલ પસંદ કરો",
-    "btnTakePhotoText": "ફોટો લો",
     "ariaUploadAadhaar": "ડિવાઇસમાંથી આધાર ફાઇલ અપલોડ કરો",
     "ariaCameraAadhaar": "કેમેરાથી આધાર ફોટો લો",
     "ariaUploadPAN": "ડિવાઇસમાંથી પાન ફાઇલ અપલોડ કરો",
     "ariaCameraPAN": "કેમેરાથી પાન ફોટો લો",
     "progressUploading": "દસ્તાવેજ અપલોડ અને ચકાસણી થઈ રહી છે...",
-    "resultsHeading": "વાંચવામાં આવેલી વિગતો",
-    "resultsSubtext": "કૃપા કરીને વિગતોની કાળજીપૂર્વક ચકાસણી કરો.",
     "resultsSubtextPAN": "ખાતરી કરો કે બધા અક્ષરો તમારા અસલ પાન કાર્ડ સાથે મેળ ખાય છે.",
     "fieldAadhaarNumber": "આધાર નંબર",
     "fieldPANNumber": "પાન નંબર",
@@ -1581,18 +1249,12 @@
     "tagMissing": "ગેરહાજર",
     "tagUncertain": "ચકાસણી જરૂરી",
     "tagConfirmed": "પુષ્ટિ થયેલ",
-    "tagUserEdited": "સુધારેલ",
     "tagNotDetected": "[મળ્યું નથી]",
     "uncertaintyWarning": "⚠️ કેટલીક વિગતો સંપૂર્ણ સ્પષ્ટતાથી વાંચી શકાઈ નથી. પુષ્ટિ કરતા પહેલાં 'વિગતો સુધારો' નો ઉપયોગ કરો.",
     "btnConfirmDetails": "✔ આ વિગતોની પુષ્ટિ કરો",
     "btnEditValues": "✏️ મૂલ્યો સંપાદિત કરો",
-    "btnReupload": "ફરીથી અપલોડ કરો",
-    "errorTitleExtraction": "અધૂરી વિગત",
     "btnTryAgain": "ફરી પ્રયાસ કરો",
-    "btnEnterManually": "જાતે દાખલ કરો",
     "btnContinueToQuestions": "પ્રશ્નાવલી પર આગળ વધો →",
-    "docCompletionHint": "આગળ વધતા પહેલા આધાર અને પાન બંને દસ્તાવેજોની પુષ્ટિ કરવી જરૂરી છે.",
-    "docCompletionReady": "✓ બંને દસ્તાવેજોની પુષ્ટિ થઈ ગઈ છે! આગળ વધવા માટે તૈયાર.",
     "badgeNotUploaded": "અપલોડ કરેલ નથી",
     "badgeExtracted": "વિગતો મળી",
     "badgeNeedsReupload": "ફરી અપલોડ જરૂરી",
@@ -1624,7 +1286,6 @@
     "lblDOB": "જન્મ તારીખ (DD/MM/YYYY)",
     "lblGender": "જાતિ",
     "lblFatherName": "પિતાનું નામ",
-    "optSelect": "-- પસંદ કરો --",
     "optMale": "પુરુષ",
     "optFemale": "સ્ત્રી",
     "optOther": "અન્ય",
@@ -1652,13 +1313,10 @@
     "discrepancyReasonPlaceholder": "દા.ત. જૂના કાર્ડમાં જોડણી ભૂલ",
     "reviewHeading": "તમારી અરજીની સમીક્ષા કરો",
     "reviewSubheading": "આખરી સબમિશન કરતાં પહેલાં તમારી વિગતો અને જવાબો ચકાસી લો.",
-    "secIdentityDocs": "🪪 ઓળખ દસ્તાવેજો",
-    "secResponses": "📋 પ્રશ્નાવલી જવાબો",
     "personalDetails": "👤 વ્યક્તિગત વિગતો",
     "candidateName": "ઉમેદવારનું નામ",
     "contactInfo": "📞 સંપર્ક અને વધારાની માહિતી",
     "mobileNumber": "મોબાઇલ નંબર",
-    "btnEdit": "સુધારો",
     "btnFinalSubmit": "✔ અરજી સબમિટ કરો",
     "btnFinalSubmitting": "સબમિટ થઈ રહ્યું છે...",
     "statusPendingBadge": "સ્થિતિ: અરજી સફળતાપૂર્વક સબમિટ થઈ",
@@ -1670,11 +1328,8 @@
     "ttsSupported": "🔊 વૉઇસ સહાય ઉપલબ્ધ છે.",
     "invalidFileType": "કૃપા કરીને માન્ય ફાઇલ (JPG, PNG) અથવા PDF દસ્તાવેજ અપલોડ કરો.",
     "fileTooLarge": "ફાઇલ ૧૫ MB ની મહત્તમ કદ મર્યાદા કરતાં વધી ગઈ છે.",
-    "docProcessSuccess": "દસ્તાવેજ સફળતાપૂર્વક વાંચવામાં આવ્યો.",
     "docProcessFail": "દસ્તાવેજ સ્પષ્ટ વાંચી શકાયો નથી. કૃપા કરીને ફરીથી પ્રયાસ કરો.",
-    "bothDocsRequired": "આગળ વધતા પહેલા આધાર અને પાન બંને દસ્તાવેજોની પુષ્ટિ કરવી જરૂરી છે.",
     "sessionExpired": "તમારું સત્ર સમાપ્ત થઈ ગયું છે. કૃપા કરીને ફરી સાઇન ઇન કરો.",
-    "cameraDenied": "કેમેરા પરવાનગી નકારી દેવામાં આવી હતી. કૃપા કરીને બ્રાઉઝર સેટિંગ્સમાં કેમેરાની મંજૂરી આપો.",
     "msgValidPhone": "કૃપા કરીને 6, 7, 8 અથવા 9 થી શરૂ થતો માન્ય 10 અંકનો ભારતીય મોબાઇલ નંબર દાખલ કરો.",
     "msgValidOtp": "કૃપા કરીને સંપૂર્ણ 6-અંકનો ચકાસણી કોડ દાખલ કરો.",
     "msgInvalidOtp": "અમાન્ય ચકાસણી કોડ. કૃપા કરીને ચકાસો અને ફરી પ્રયાસ કરો.",
@@ -1717,22 +1372,17 @@
     "copyReference": "સંદર્ભ કૉપિ કરો",
     "referenceCopied": "કૉપિ થઈ ગયું!",
     "resendInSeconds": "{seconds} સેકન્ડમાં કોડ ફરી મોકલો",
-    "dragDropText": "ફાઇલ અહીં ખેંચો અને મૂકો, અથવા",
-    "dropToUpload": "અપલોડ કરવા માટે ફાઇલ મૂકો",
     "secIdentityResidence": "ઓળખ અને રહેઠાણ પુરાવો (ઓટોમેટેડ OCR)",
     "titleResidenceProofCurrent": "હાલનો રહેઠાણ પુરાવો",
     "descResidenceProofCurrent": "લાઇટ બિલ, ગેસ બિલ, પાણીનું બિલ, બેંક સ્ટેટમેન્ટ અથવા મતદાર ઓળખપત્ર જેમાં તમારું હાલનું રહેઠાણનું સરનામું હોય.",
     "chkSameAsCurrent": "કાયમી સરનામું હાલના રહેઠાણના સરનામા જેવું જ છે",
     "titleResidenceProofPermanent": "કાયમી રહેઠાણ પુરાવો",
     "descResidenceProofPermanent": "સરકારી દસ્તાવેજ, મતદાર ઓળખપત્ર અથવા યુટિલિટી બિલ જેમાં તમારું કાયમી રહેઠાણનું સરનામું હોય.",
-    "resultsSubtextResidence": "કૃપા કરીને સરનામું, શહેર, રાજ્ય અને ૬-અંકનો પિન કોડ ચકાસો.",
     "fieldHolderName": "દસ્તાવેજ ધારકનું નામ",
     "fieldAddress": "સરનામું",
     "fieldCity": "શહેર / જિલ્લો",
     "fieldState": "રાજ્ય",
     "fieldPinCode": "પિન કોડ",
-    "secEmploymentDocs": "અગાઉના રોજગાર દસ્તાવેજો",
-    "secEmploymentDesc": "અગાઉના એમ્પ્લોયર તરફથી નિમણૂક પત્ર, મુક્તિ પત્ર અને છેલ્લા ૩ મહિનાની પે-સ્લિપ.",
     "titleAppointmentLetter": "નિમણૂક પત્ર",
     "descAppointmentLetter": "અગાઉની સંસ્થા તરફથી અપાયેલ નિમણૂક અથવા ઑફર લેટર.",
     "titleRelievingLetter": "મુક્તિ પત્ર",
@@ -1742,30 +1392,14 @@
     "titlePaySlip1": "પગાર સ્લિપ — મહિનો ૧",
     "titlePaySlip2": "પગાર સ્લિપ — મહિનો ૨",
     "titlePaySlip3": "પગાર સ્લિપ — મહિનો ૩",
-    "secEducationPhotos": "શૈક્ષણિક પ્રમાણપત્રો અને ફોટોગ્રાફ્સ",
-    "secEducationPhotosDesc": "શૈક્ષણિક માર્કશીટ્સ અને ૩ પાસપોર્ટ સાઇઝના ફોટા.",
     "titleEducationCert": "શૈક્ષણિક પ્રમાણપત્રો અને માર્કશીટ",
     "descEducationCert": "સૌથી ઊંચી લાયકાતની ડિગ્રી અથવા માર્કશીટ.",
-    "secPassportPhotos": "પાસપોર્ટ સાઇઝનો ફોટો",
     "descPassportPhotos": "તાજેતરનો ૧ પાસપોર્ટ સાઇઝનો ફોટો.",
     "titlePassportPhoto1": "કર્મચારીનો ફોટો",
     "titlePassportPhoto2": "ફોટો ૨",
     "titlePassportPhoto3": "ફોટો ૩",
     "badgeUploaded": "અપલોડ થયું",
-    "uploadedSuccess": "ફાઇલ સફળતાપૂર્વક અપલોડ થઈ",
     "btnReplaceFile": "દસ્તાવેજ બદલો",
-    "secReferences": "વ્યવસાયિક સંદર્ભો",
-    "secReferencesDesc": "અગાઉની સંસ્થાઓના રિપોર્ટિંગ મેનેજરોના સંપર્ક વિગતો.",
-    "secReferenceItem": "રિપોર્ટિંગ મેનેજર",
-    "lblManagerName": "મેનેજરનું નામ",
-    "lblCompany": "સંસ્થા / કંપની",
-    "lblDesignation": "હોદ્દો",
-    "lblPhone": "ફોન નંબર",
-    "lblEmail": "ઇમેઇલ સરનામું",
-    "lblRelationship": "સંબંધ (દા.ત. ડાયરેક્ટ મેનેજર)",
-    "btnAddReference": "+ સંદર્ભ ઉમેરો",
-    "btnRemoveReference": "દૂર કરો",
-    "noReferencesYet": "હજી સુધી કોઈ સંદર્ભ ઉમેર્યો નથી. રિપોર્ટિંગ મેનેજર ઉમેરવા માટે '+ સંદર્ભ ઉમેરો' પર ક્લિક કરો.",
     "secResidenceAddress": "રહેઠાણનું સરનામું",
     "lblCurrentAddress": "હાલનું સરનામું",
     "lblPermanentAddress": "કાયમી સરનામું",
@@ -1775,41 +1409,16 @@
     "catIdentity": "ઓળખ દસ્તાવેજો",
     "catEmployment": "રોજગાર દસ્તાવેજો",
     "catEducation": "શિક્ષણ અને લાયકાત",
-    "catReferences": "વ્યવસાયિક સંદર્ભ",
-    "paneIdentityTitle": "ઓળખ અને રહેઠાણ દસ્તાવેજો (સ્વચાલિત OCR)",
-    "paneIdentityDesc": "તમારી ઓનબોર્ડિંગ અરજી માટે મૂળ પાન કાર્ડ, આધાર કાર્ડ અને રહેઠાણનો પુરાવો જરૂરી છે. અમારું ઓટોમેટેડ OCR તમારી માહિતી વાંચીને ચકાસે છે.",
-    "paneEmploymentTitle": "અગાઉના રોજગાર રેકોર્ડ્સ (વૈકલ્પિક)",
-    "paneEmploymentDesc": "અગાઉના એમ્પ્લોયર તરફથી નિમણૂક પત્ર, મુક્તિ પત્ર અને છેલ્લા 3 મહિનાની પગાર સ્લિપ.",
-    "paneEducationTitle": "શિક્ષણ અને લાયકાતો (વૈકલ્પિક)",
-    "paneEducationDesc": "કર્મચારી રેકોર્ડ માટે શૈક્ષણિક માર્કશીટ અને 3 પાસપોર્ટ સાઇઝના ફોટોગ્રાફ્સ.",
-    "paneReferencesTitle": "વ્યવસાયિક સંદર્ભ",
-    "paneReferencesDesc": "ચકાસણી માટે અગાઉના સંગઠનોના રિપોર્ટિંગ મેનેજરોના સંપર્ક વિગતો આપો.",
-    "btnNextEmployment": "આગળ: રોજગાર દસ્તાવેજો →",
-    "btnBackIdentity": "← પાછળ: ઓળખ દસ્તાવેજો",
-    "btnNextEducation": "આગળ: શિક્ષણ અને લાયકાત →",
-    "btnBackEmployment": "← પાછળ: રોજગાર દસ્તાવેજો",
-    "btnNextReferences": "આગળ: સંદર્ભ",
-    "btnBackEducation": "← પાછળ: શિક્ષણ અને લાયકાત",
-    "secPaySlipsDesc": "અગાઉની નોકરીના છેલ્લા 3 મહિનાની માસિક પગાર સ્લિપ.",
     "descPaySlip1": "સૌથી તાજેતરના મહિનાની પગાર સ્લિપ",
     "descPaySlip2": "બીજા મહિનાની પગાર સ્લિપ",
     "descPaySlip3": "ત્રીજા મહિનાની પગાર સ્લિપ",
-    "btnUpload": "અપલોડ",
-    "btnCamera": "કેમેરા",
-    "tagAutomatedOCR": "સ્વચાલિત OCR",
-    "tagDirectUpload": "સીધી ફાઇલ અપલોડ",
-    "tagDirectPhoto": "સીધો ફોટો અપલોડ",
     "guideAcceptedDocs": "સ્વીકાર્ય ફાઇલ પ્રકાર: <strong>JPG, PNG, PDF</strong>",
     "guideMaxSize": "મહત્તમ ફાઇલ કદ: 15 MB",
     "guideAcceptedDocsWithMax": "સ્વીકાર્ય ફાઇલ પ્રકાર: <strong>JPG, PNG, PDF</strong> &bull; મહત્તમ ફાઇલ કદ: 15 MB",
     "btnUploadDoc": "દસ્તાવેજ અપલોડ કરો",
     "btnTakePhoto": "ફોટો લો",
     "btnUploadCert": "પ્રમાણપત્ર અપલોડ કરો",
-    "btnManualPAN": "✏️ પાન વિગતો જાતે દાખલ કરો",
-    "btnManualAadhaar": "✏️ આધાર વિગતો જાતે દાખલ કરો",
-    "btnManualResidence": "✏️ સરનામું જાતે દાખલ કરો",
     "btnUploadShort": "અપલોડ",
-    "btnPhotoShort": "ફોટો",
     "btnCameraShort": "કેમેરા",
     "btnRetry": "ફરી પ્રયાસ કરો",
     "btnReuploadRetake": "🔄 ફરીથી અપલોડ / ફરીથી ફોટો લો",
@@ -1826,14 +1435,8 @@
     "headingPermanentSamePreview": "કાયમી સરનામા માટે વપરાયેલ વર્તમાન સરનામું",
     "msgPermanentWillMatchCurrent": "ચકાસણી થયા પછી તમારું કાયમી સરનામું આપમેળે વર્તમાન સરનામા સાથે મેળ ખાશે.",
     "tagSameAsCurrent": "વર્તમાન સરનામા જેવું જ",
-    "secPaySlipsTitle": "પગાર સ્લિપ (છેલ્લા 3 મહિના)",
-    "paneAdditionalTitle": "વધારાની વિગતો: કર્મચારી ફોટોગ્રાફ",
-    "paneAdditionalDesc": "પ્રશ્નાવલી પર આગળ વધતા પહેલાં કૃપા કરીને કર્મચારી રેકોર્ડ માટે આછા બેકગ્રાઉન્ડ વાળો તાજેતરનો પાસપોર્ટ સાઇઝ ફોટો અપલોડ કરો.",
-    "secPassportPhotoTitle": "પાસપોર્ટ સાઇઝ ફોટોગ્રાફ (1 જરૂરી)",
     "descPassportPhotoStudio": "આછા બેકગ્રાઉન્ડ સાથે સામેથી લીધેલ તાજેતરનો પાસપોર્ટ સાઇઝ ફોટો.",
-    "docCompletionPhotoHint": "પ્રશ્નાવલી પર આગળ વધતા પહેલાં કૃપા કરીને તમારો ફોટો અપલોડ કરો.",
     "btnAddEducationCert": "+ વધારાનું પ્રમાણપત્ર અપલોડ કરો",
-    "btnNextAdditional": "આગળ: વધારાની વિગતો →",
     "docProcessing": "દસ્તાવેજ અપલોડ અને ઓસીઆર વિશ્લેષણ થઈ રહ્યું છે...",
     "docUploading": "દસ્તાવેજ અપલોડ થઈ રહ્યો છે...",
     "certUploading": "પ્રમાણપત્ર અપલોડ થઈ રહ્યું છે...",
@@ -1858,17 +1461,10 @@
     "btnChangeReplace": "🔄 બદલો / ફરીથી અપલોડ કરો",
     "fileAttachedSuccess": "✓ અપલોડ કરેલ અને ઓનબોર્ડિંગ અરજી સાથે જોડાયેલ છે",
     "btnViewFile": "👁️ જુઓ",
-    "overallDocsCompletion": "કુલ દસ્તાવેજ પૂર્ણતા",
-    "overallDocsCount": "{uploaded} દસ્તાવેજો અપલોડ કર્યા ({done}/{total} જરૂરી પૂર્ણ)",
-    "overallDocsPill": "{pct}% પૂર્ણ",
-    "overallDocsReady": "જરૂરી દસ્તાવેજો તૈયાર છે ✓",
-    "overallDocsHint": "ઓળખ ચકાસણી: આધાર, પાન અને રહેઠાણ પુરાવાનું સ્વચાલિત OCR ચકાસણી થાય છે.",
     "badgeOptionalEmp": "{done}/5 (વૈકલ્પિક)",
     "badgeUploadedOptional": "{count} અપલોડ થયેલ (વૈકલ્પિક)",
     "badgePhotoCount": "{done}/1 ફોટો",
     "badgeAllPhotosStatus": "1 માંથી {done} અપલોડ થયેલ",
-    "msgIdAndPhotoDone": "✓ જરૂરી ઓળખ દસ્તાવેજો અને ફોટો પૂર્ણ થયા છે. તમે પ્રશ્નાવલી પર આગળ વધી શકો છો.",
-    "msgIdRequiredBeforeProceed": "આગળ વધતા પહેલાં ઓળખ દસ્તાવેજો અપલોડ અને પુષ્ટિ કરવા આવશ્યક છે.",
     "btnBackDocs": "પાછળ: દસ્તાવેજો",
     "placeholderAnswer": "તમારો જવાબ લખો અથવા બોલો...",
     "certAdditionalSaved": "✓ વધારાની લાયકાત સાચવી",
@@ -1893,26 +1489,14 @@
     "msgNetRequestFailed": "નેટવર્ક વિનંતી નિષ્ફળ રહી. કૃપા કરીને તમારું ઇન્ટરનેટ કનેક્શન તપાસો.",
     "tagMasked": "[માસ્ક કરેલ]",
     "catAdditional": "વધારાની વિગતો",
-    "tagRequired": "જરૂરી",
-    "tagOptional": "વૈકલ્પિક",
-    "tagCompleted": "પૂર્ણ",
-    "tagPending": "બાકી",
-    "tagPhoto": "ફોટો",
-    "tagDocsReady": "દસ્તાવેજો તૈયાર છે",
     "badgeProcessing": "પ્રોસેસિંગ...",
-    "uploadFailed": "અપલોડ નિષ્ફળ",
-    "uploadSuccessful": "અપલોડ સફળ",
-    "btnReplaceDoc": "દસ્તાવેજ બદલો",
-    "btnRemoveDoc": "દસ્તાવેજ દૂર કરો",
     "btnContinue": "આગળ વધો",
-    "btnPrevious": "પાછલું",
     "btnSaveContinue": "સાચવો અને આગળ વધો",
     "ariaUploadResidenceCurrent": "ડિવાઇસમાંથી હાલનો રહેઠાણ પુરાવો અપલોડ કરો",
     "ariaCameraResidenceCurrent": "કેમેરાથી રહેઠાણ પુરાવાનો ફોટો લો",
     "ariaUploadResidencePerm": "ડિવાઇસમાંથી કાયમી રહેઠાણ પુરાવો અપલોડ કરો",
     "ariaCameraResidencePerm": "કેમેરાથી ફોટો લો",
     "docWizardStep": "દસ્તાવેજ {current} / {total}",
-    "docWizardProgress": "દસ્તાવેજ વિઝાર્ડ પ્રગતિ",
     "btnListenAgain": "ફરીથી સાંભળો",
     "ariaListenAgain": "સૂચના મોટેથી સાંભળો",
     "msgConfirmDocToContinue": "કૃપા કરીને આગળ વધતા પહેલા આ દસ્તાવેજની વિગતો પૂર્ણ કરો અને પુષ્ટિ કરો.",
@@ -1920,7 +1504,6 @@
     "msgPermanentAddressSameNote": "તમારું કાયમી સરનામું તમારા ચકાસાયેલ વર્તમાન સરનામા જેવું જ રહેશે. અલગ દસ્તાવેજની જરૂર નથી.",
     "tagDocStepMandatory": "ફરજિયાત",
     "tagDocStepOptional": "વૈકલ્પિક",
-    "tagDocStepConfirmed": "પુષ્ટિ થયેલ",
     "catResidence": "સરનામું ચકાસણી",
     "voice_Aadhaar": "કૃપા કરીને તમારું આધાર કાર્ડ અપલોડ કરો. સ્પષ્ટ ફોટો લો અથવા ફાઇલ અપલોડ કરો.",
     "voice_PAN": "કૃપા કરીને તમારું પાન કાર્ડ અપલોડ કરો. વિગતો સ્પષ્ટ દેખાય તેની ખાતરી કરો.",
@@ -1934,20 +1517,16 @@
     "voice_EducationCert": "જો ઉપલબ્ધ હોય તો કૃપા કરીને તમારા શૈક્ષણિક પ્રમાણપત્રો અથવા માર્કશીટ અપલોડ કરો. આ વૈકલ્પિક છે.",
     "voice_PassportPhoto1": "કૃપા કરીને આછા બેકગ્રાઉન્ડ સાથે તમારો પાસપોર્ટ સાઇઝનો ફોટો અપલોડ કરો.",
     "ariaCameraPreview": "કેમેરા લાઇવ પૂર્વાવલોકન",
-    "lblDocPhotoCompulsory": "દસ્તાવેજનો ફોટો (ફરજિયાત)",
-    "hintDocPhotoCompulsory": "વિગતો જાતે દાખલ કરતી વખતે પણ દસ્તાવેજનો સ્પષ્ટ ફોટો અપલોડ કરવો ફરજિયાત છે.",
     "msgPhotoCompulsory": "{doc} માટે ફોટો અપલોડ ફરજિયાત છે. કૃપા કરીને ફોટો અપલોડ કરો અથવા પાડો.",
     "badgePhotoAttached": "✓ ફોટો જોડાયેલ છે",
     "badgePhotoMissing": "⚠️ ફોટો જરૂરી છે",
     "btnConfirmPhoto": "✓ ફોટો કન્ફર્મ કરો",
     "btnRetakePhoto": "🔄 ફરીથી પાડો / બદલો",
-    "btnUploadPhoto": "ફોટો અપલોડ કરો",
     "badgePendingConfirm": "ફોટો તૈયાર છે — નીચે કન્ફર્મ કરો",
     "photoReadyToUpload": "ફોટો તૈયાર છે — કન્ફર્મ કરશો ત્યારે અપલોડ થશે."
   },
   "bn": {
     "pageTitle": "কর্মচারী অনবোর্ডিং — শীতল জুয়েলারি",
-    "portalBrand": "শীতল জুয়েলারি",
     "btnChangeLang": "ভাষা পরিবর্তন করুন",
     "ariaChangeLang": "ভাষা পরিবর্তন করুন",
     "ariaOnboardingProgress": "অনবোর্ডিং অগ্রগতি",
@@ -1967,7 +1546,6 @@
     "authSubheading": "আপনার কর্মচারী অনবোর্ডিং নিরাপদে শুরু করতে আপনার মোবাইল নম্বর লিখুন।",
     "lblPhoneInput": "১০-সংখ্যার মোবাইল নম্বর",
     "phonePlaceholder": "9876543210",
-    "phoneHint": "শূন্য বা +৯১ ছাড়া ভারতীয় মোবাইল নম্বর লিখুন।",
     "btnSendOtp": "যাচাইকরণ কোড পাঠান →",
     "btnSendingOtp": "কোড পাঠানো হচ্ছে...",
     "tagDevMode": "ডেভেলপমেন্ট মোড",
@@ -1985,25 +1563,15 @@
     "badgeComingSoon": "পর্যায় ২-এ উপলব্ধ",
     "digilockerDesc": "ডিজিলকারের মাধ্যমে সরাসরি সরকারি শংসাপত্র যাচাইকরণ অনুমোদন পেলে সক্ষম করা হবে। পর্যায় ১-এর জন্য মোবাইল OTP আবশ্যক।",
     "docHeading": "পরিচয় ও নথি যাচাইকরণ",
-    "docSubheading": "আপনার নথিগুলি নিরাপদে আপলোড করুন। আমরা স্বয়ংক্রিয়ভাবে আপনার পরিচয় এবং আবাসিক নথি থেকে তথ্য সংগ্রহ ও যাচাই করব।",
-    "docTipPrefix": "পরামর্শ:",
-    "docTip": "নথিটি সমতল রাখুন, আলোর ঝলকানি এড়িয়ে চলুন এবং নিশ্চিত করুন যে সব কোণ ও লেখা স্পষ্ট।",
     "titleAadhaar": "মূল আধার કાર્ડ",
     "descAadhaar": "সামনের দিক যাতে আপনার ছবি, নাম, জন্ম তারিখ, লিঙ্গ এবং আধার নম্বর দৃশ্যমান থাকে।",
     "titlePAN": "মূল প্যান কার্ড",
     "descPAN": "আপনার মূল প্যান কার্ড আপলোড করুন। আমাদের OCR যাচাইয়ের জন্য আপনার ১০-সংখ্যার প্যান নম্বর এবং পুরো নাম সংগ্রহ করে।",
-    "docAccepted": "গ্রহণযোগ্য ফাইল ফরম্যাট:",
-    "docAcceptedFormats": "গ্রহণযোগ্য ফাইল ফরম্যাট: <strong>JPG, PNG, PDF</strong>",
-    "docMaxSize": "সর্বোচ্চ ফাইল সাইজ: 15 MB",
-    "btnUploadFileText": "ফাইল বেছে নিন",
-    "btnTakePhotoText": "ছবি তুলুন",
     "ariaUploadAadhaar": "ডিভাইস থেকে আধার ফাইল আপলোড করুন",
     "ariaCameraAadhaar": "ক্যামেরা দিয়ে আধার ছবি তুলুন",
     "ariaUploadPAN": "ডিভাইস থেকে প্যান ফাইল আপলোড করুন",
     "ariaCameraPAN": "ক্যামেরা দিয়ে প্যান ছবি তুলুন",
     "progressUploading": "নথি আপলোড ও বিশ্লেষণ করা হচ্ছে...",
-    "resultsHeading": "প্রাপ্ত তথ্য",
-    "resultsSubtext": "দয়া করে সতর্কতার সাথে বিবরণ পর্যালোচনা করুন।",
     "resultsSubtextPAN": "নিশ্চিত করুন যে সমস্ত অক্ষর আপনার কার্ডের সাথে মিলছে।",
     "fieldAadhaarNumber": "আধার নম্বর",
     "fieldPANNumber": "প্যান নম্বর",
@@ -2015,18 +1583,12 @@
     "tagMissing": "অনুপস্থিত",
     "tagUncertain": "পর্যালোচনা প্রয়োজন",
     "tagConfirmed": "নিশ্চিতকৃত",
-    "tagUserEdited": "সংশোধিত",
     "tagNotDetected": "[পাওয়া যায়নি]",
     "uncertaintyWarning": "⚠️ কিছু তথ্য সম্পূর্ণ স্পষ্টতায় সনাক্ত করা যায়নি। নিশ্চিত করার আগে দয়া করে 'তথ্য সংশোধন করুন' ব্যবহার করুন।",
     "btnConfirmDetails": "✔ এই বিবরণগুলি নিশ্চিত করুন",
     "btnEditValues": "✏️ মান সম্পাদনা করুন",
-    "btnReupload": "পুনরায় আপলোড করুন",
-    "errorTitleExtraction": "তথ্য অপূর্ণ রয়েছে",
     "btnTryAgain": "পুনরায় চেষ্টা করুন",
-    "btnEnterManually": "ম্যানুয়ালি প্রবেশ করান",
     "btnContinueToQuestions": "প্রশ্নাবলীতে এগিয়ে যান →",
-    "docCompletionHint": "এগিয়ে যাওয়ার আগে আধার এবং প্যান উভয় নথির নিশ্চিতকরণ প্রয়োজন।",
-    "docCompletionReady": "✓ উভয় নথি নিশ্চিত করা হয়েছে! এগিয়ে যেতে প্রস্তুত।",
     "badgeNotUploaded": "আপলোড করা হয়নি",
     "badgeExtracted": "তথ্য প্রাপ্ত",
     "badgeNeedsReupload": "পুনরায় আপলোড প্রয়োজন",
@@ -2058,7 +1620,6 @@
     "lblDOB": "জন্ম তারিখ (DD/MM/YYYY)",
     "lblGender": "লিঙ্গ",
     "lblFatherName": "পিতার নাম",
-    "optSelect": "-- নির্বাচন করুন --",
     "optMale": "পুরুষ",
     "optFemale": "মহিলা",
     "optOther": "অন্যান্য",
@@ -2086,13 +1647,10 @@
     "discrepancyReasonPlaceholder": "যেমন: পুরনো পরিচয়পত্রে বানান ভুল",
     "reviewHeading": "আপনার আবেদন পর্যালোচনা করুন",
     "reviewSubheading": "চূড়ান্তভাবে জমা দেওয়ার আগে দয়া করে আপনার বিবরণ ও উত্তর যাচাই করে নিন।",
-    "secIdentityDocs": "🪪 পরিচয় নথি",
-    "secResponses": "📋 প্রশ্নাবলী উত্তর",
     "personalDetails": "👤 ব্যক্তিগত বিবরণ",
     "candidateName": "প্রার্থীর নাম",
     "contactInfo": "📞 যোগাযোগ ও অতিরিক্ত তথ্য",
     "mobileNumber": "মোবাইল নম্বর",
-    "btnEdit": "সম্পাদনা",
     "btnFinalSubmit": "✔ আবেদন জমা দিন",
     "btnFinalSubmitting": "জমা দেওয়া হচ্ছে...",
     "statusPendingBadge": "স্থিতি: আবেদন সফলভাবে জমা হয়েছে",
@@ -2104,11 +1662,8 @@
     "ttsSupported": "🔊 ভয়েস সহায়তা সক্রিয় রয়েছে।",
     "invalidFileType": "অনুগ্রহ করে একটি সঠিক ফাইল (JPG, PNG) বা PDF নথি আপলোড করুন।",
     "fileTooLarge": "ফাইলের আকার ১৫ MB এর সীমা অতিক্রম করেছে।",
-    "docProcessSuccess": "নথি সফলভাবে প্রক্রিয়া করা হয়েছে।",
     "docProcessFail": "নথি স্পষ্ট পড়া যায়নি। দয়া করে পুনরায় আপলোড করুন।",
-    "bothDocsRequired": "এগিয়ে যাওয়ার আগে আধার এবং প্যান উভয় নথির নিশ্চিতকরণ প্রয়োজন।",
     "sessionExpired": "আপনার সেশনের মেয়াদ শেষ হয়েছে। অনুগ্রহ করে পুনরায় সাইন ইন করুন।",
-    "cameraDenied": "ক্যামেরার অনুমতি অস্বীকার করা হয়েছে। অনুগ্রহ করে ব্রাউজার সেটিংসে ক্যামেরা অ্যাক্সেস সক্ষম করুন।",
     "msgValidPhone": "অনুগ্রহ করে ৬, ৭, ৮ বা ৯ দিয়ে শুরু হওয়া একটি সঠিক ১০ সংখ্যার ভারতীয় মোবাইল নম্বর লিখুন।",
     "msgValidOtp": "অনুগ্রহ করে সম্পূর্ণ ৬-সংখ্যার যাচাইকরণ কোডটি লিখুন।",
     "msgInvalidOtp": "ভুল যাচাইকরণ কোড। অনুগ্রহ করে দেখে আবার চেষ্টা করুন।",
@@ -2151,22 +1706,17 @@
     "copyReference": "রেফারেন্স কপি করুন",
     "referenceCopied": "কপি হয়েছে!",
     "resendInSeconds": "{seconds} সেকেন্ডে কোড পুনরায় পাঠান",
-    "dragDropText": "ফাইল এখানে টেনে আনুন এবং ড্রপ করুন, অথবা",
-    "dropToUpload": "আপলোড করতে ফাইল ড্রপ করুন",
     "secIdentityResidence": "পরিচয় ও বাসস্থানের প্রমাণ (স্বয়ংক্রিয় OCR)",
     "titleResidenceProofCurrent": "বর্তমান আবাসিক প্রমাণ",
     "descResidenceProofCurrent": "বিদ্যুৎ বিল, গ্যাস বিল, পানির বিল, ব্যাঙ্ক স্টেটমেন্ট বা ভোটার আইডি যাতে আপনার বর্তমান আবাসিক ঠিকানা দৃশ্যমান থাকে।",
     "chkSameAsCurrent": "স্থায়ী ঠিকানা বর্তমান আবাসিক ঠিকানার অনুরূপ",
     "titleResidenceProofPermanent": "স্থায়ী আবাসিক প্রমাণ",
     "descResidenceProofPermanent": "সরকারি নথি, ভোটার আইডি বা ইউটিলিটি বিল যাতে আপনার স্থায়ী আবাসিক ঠিকানা দৃশ্যমান থাকে।",
-    "resultsSubtextResidence": "দয়া করে ঠিকানা, শহর, রাজ্য এবং ৬-সংখ্যার পিন কোড যাচাই করুন।",
     "fieldHolderName": "নথির ধারকের নাম",
     "fieldAddress": "ঠিকানা",
     "fieldCity": "শহর / জেলা",
     "fieldState": "রাজ্য",
     "fieldPinCode": "পিন কোড",
-    "secEmploymentDocs": "পূর্ববর্তী কর্মসংস্থানের নথি",
-    "secEmploymentDesc": "পূর্ববর্তী নিয়োগকর্তার কাছ থেকে নিয়োগপত্র, অব্যাহতির চিঠি এবং শেষ ৩ মাসের পে-স্লিপ।",
     "titleAppointmentLetter": "নিয়োগপত্র",
     "descAppointmentLetter": "পূর্ববর্তী সংস্থা দ্বারা প্রদত্ত নিয়োগপত্র।",
     "titleRelievingLetter": "অব্যাহতির চিঠি",
@@ -2176,30 +1726,14 @@
     "titlePaySlip1": "পে-স্লিপ — মাস ১",
     "titlePaySlip2": "পে-স্লিপ — মাস ২",
     "titlePaySlip3": "পে-স্লিপ — মাস ৩",
-    "secEducationPhotos": "শিক্ষাগত শংসাপত্র ও ছবি",
-    "secEducationPhotosDesc": "শিক্ষাগত মার্কশিট এবং ৩টি পাসপোর্ট সাইজের ছবি।",
     "titleEducationCert": "শিক্ষাগত শংসাপত্র এবং মার্কশিট",
     "descEducationCert": "সর্বোচ্চ যোগ্যতার ডিগ্রি বা মার্কশিট।",
-    "secPassportPhotos": "পাসপোর্ট আকারের ছবি",
     "descPassportPhotos": "সাম্প্রতিক ১টি পাসপোর্ট আকারের ছবি।",
     "titlePassportPhoto1": "কর্মচারীর ছবি",
     "titlePassportPhoto2": "ছবি ২",
     "titlePassportPhoto3": "ছবি ৩",
     "badgeUploaded": "আপলোড হয়েছে",
-    "uploadedSuccess": "ফাইল সফলভাবে আপলোড হয়েছে",
     "btnReplaceFile": "নথি পরিবর্তন করুন",
-    "secReferences": "পেশাদার রেফারেন্স",
-    "secReferencesDesc": "পূর্ববর্তী সংস্থার রিপোর্টিং ম্যানেজারদের যোগাযোগের বিবরণ।",
-    "secReferenceItem": "রিপোর্টিং ম্যানেজার",
-    "lblManagerName": "ম্যানেজারের নাম",
-    "lblCompany": "সংস্থা / কোম্পানি",
-    "lblDesignation": "পদবী",
-    "lblPhone": "ফোন নম্বর",
-    "lblEmail": "ইমেল ঠিকানা",
-    "lblRelationship": "রিপোর্টিং সম্পর্ক",
-    "btnAddReference": "+ রেফারেন্স যোগ করুন",
-    "btnRemoveReference": "মুছে ফেলুন",
-    "noReferencesYet": "এখনও কোনও রেফারেন্স যোগ করা হয়নি। রিপোর্টিং ম্যানেজার যোগ করতে '+ রেফারেন্স যোগ করুন'-এ ক্লিক করুন।",
     "secResidenceAddress": "বাসস্থানের ঠিকানা",
     "lblCurrentAddress": "বর্তমান ঠিকানা",
     "lblPermanentAddress": "স্থায়ী ঠিকানা",
@@ -2209,41 +1743,16 @@
     "catIdentity": "পরিচয় নথি",
     "catEmployment": "কর্মসংস্থান নথি",
     "catEducation": "শিক্ষা ও योग्यता",
-    "catReferences": "পেশাদার রেফারেন্স",
-    "paneIdentityTitle": "পরিচয় ও আবাসিক নথি (স্বয়ংক্রিয় OCR)",
-    "paneIdentityDesc": "আপনার অনবোর্ডিং আবেদনের জন্য মূল প্যান কার্ড, আধার কার্ড এবং আবাসিক প্রমাণ বাধ্যতামূলক। আমাদের স্বয়ংক্রিয় OCR আপনার তথ্য সংগ্রহ ও যাচাই করে।",
-    "paneEmploymentTitle": "পূর্ববর্তী কর্মসংস্থানের রেকর্ড (ঐচ্ছিক)",
-    "paneEmploymentDesc": "পূর্ববর্তী নিয়োগকর্তার কাছ থেকে নিয়োগপত্র, অবমুক্তি পত্র এবং শেষ ৩ মাসের বেতন স্লিপ।",
-    "paneEducationTitle": "শিক্ষা ও যোগ্যতা (ঐচ্ছিক)",
-    "paneEducationDesc": "কর্মচারী রেকর্ডের জন্য শিক্ষাগত মার্কশিট এবং ৩টি পাসপোর্ট সাইজের ছবি।",
-    "paneReferencesTitle": "পেশাদার রেফারেন্স",
-    "paneReferencesDesc": "যাচাইকরণের জন্য পূর্ববর্তী সংস্থার রিপোর্টিং ম্যানেজারদের যোগাযোগের বিশদ প্রদান করুন।",
-    "btnNextEmployment": "পরবর্তী: কর্মসংস্থান নথি →",
-    "btnBackIdentity": "← পেছনে: পরিচয় নথি",
-    "btnNextEducation": "পরবর্তী: শিক্ষা ও योग्यता →",
-    "btnBackEmployment": "← পেছনে: কর্মসংস্থান নথি",
-    "btnNextReferences": "পরবর্তী: রেফারেন্স",
-    "btnBackEducation": "← পেছনে: শিক্ষা ও योग्यता",
-    "secPaySlipsDesc": "পূর্ববর্তী কর্মসংস্থানের শেষ ৩ মাসের মাসিক বেতন স্লিপ।",
     "descPaySlip1": "সবচেয়ে সাম্প্রতিক মাসের বেতন স্লিপ",
     "descPaySlip2": "দ্বিতীয় মাসের বেতন স্লিপ",
     "descPaySlip3": "তৃতীয় মাসের বেতন স্লিপ",
-    "btnUpload": "আপলোড",
-    "btnCamera": "ক্যামেরা",
-    "tagAutomatedOCR": "স্বয়ংক্রিয় OCR",
-    "tagDirectUpload": "সরাসরি ফাইল আপলোড",
-    "tagDirectPhoto": "সরাসরি ছবি আপলোড",
     "guideAcceptedDocs": "গ্রহণযোগ্য ফাইল ফরম্যাট: <strong>JPG, PNG, PDF</strong>",
     "guideMaxSize": "সর্বোচ্চ ফাইল সাইজ: 15 MB",
     "guideAcceptedDocsWithMax": "গ্রহণযোগ্য ফাইল ফরম্যাট: <strong>JPG, PNG, PDF</strong> &bull; সর্বোচ্চ ফাইল সাইজ: 15 MB",
     "btnUploadDoc": "নথি আপলোড করুন",
     "btnTakePhoto": "ছবি তুলুন",
     "btnUploadCert": "শংসাপত্র আপলোড করুন",
-    "btnManualPAN": "✏️ প্যান বিবরণ ম্যানুয়ালি লিখুন",
-    "btnManualAadhaar": "✏️ আধার বিবরণ ম্যানুয়ালি লিখুন",
-    "btnManualResidence": "✏️ ঠিকানা ম্যানুয়ালি লিখুন",
     "btnUploadShort": "আপলোড",
-    "btnPhotoShort": "ছবি",
     "btnCameraShort": "ক্যামেরা",
     "btnRetry": "পুনরায় চেষ্টা করুন",
     "btnReuploadRetake": "🔄 পুনরায় আপলোড / পুনরায় ছবি তুলুন",
@@ -2260,14 +1769,8 @@
     "headingPermanentSamePreview": "স্থায়ী ঠিকানার জন্য ব্যবহৃত বর্তমান ঠিকানা",
     "msgPermanentWillMatchCurrent": "যাচাই করার পরে আপনার স্থায়ী ঠিকানা স্বয়ংক্রিয়ভাবে বর্তমান ঠিকানার সাথে মিলবে।",
     "tagSameAsCurrent": "বর্তমান ঠিকানার অনুরূপ",
-    "secPaySlipsTitle": "বেতন স্লিপ (গত ৩ মাস)",
-    "paneAdditionalTitle": "অতিরিক্ত বিবরণ: কর্মচারীর ছবি",
-    "paneAdditionalDesc": "প্রশ্নাবলীতে যাওয়ার আগে অনুগ্রহ করে কর্মচারী রেকর্ডের জন্য হালকা ব্যাকগ্রাউন্ড সহ একটি সাম্প্রতিক পাসপোর্ট আকারের ছবি আপলোড করুন।",
-    "secPassportPhotoTitle": "পাসপোর্ট আকারের ছবি (১টি আবশ্যক)",
     "descPassportPhotoStudio": "হালকা ব্যাকগ্রাউন্ড সহ সামনে থেকে তোলা একটি সাম্প্রতিক পাসপোর্ট সাইজের ছবি।",
-    "docCompletionPhotoHint": "প্রশ্নাবলীতে যাওয়ার আগে অনুগ্রহ করে আপনার ছবি আপলোড করুন।",
     "btnAddEducationCert": "+ অতিরিক্ত শংসাপত্র আপলোড করুন",
-    "btnNextAdditional": "পরবর্তী: অতিরিক্ত বিবরণ →",
     "docProcessing": "নথি আপলোড এবং ওসিআর বিশ্লেষণ হচ্ছে...",
     "docUploading": "নথি আপলোড হচ্ছে...",
     "certUploading": "শংসাপত্র আপলোড হচ্ছে...",
@@ -2292,17 +1795,10 @@
     "btnChangeReplace": "🔄 পরিবর্তন / প্রতিস্থাপন করুন",
     "fileAttachedSuccess": "✓ আপলোড করা হয়েছে এবং অনবোর্ডিং আবেদনের সাথে সংযুক্ত",
     "btnViewFile": "👁️ দেখুন",
-    "overallDocsCompletion": "সামগ্রিক নথি সমাপ্তি",
-    "overallDocsCount": "{uploaded}টি নথি আপলোড করা হয়েছে ({done}/{total}টি প্রয়োজনীয় সম্পন্ন)",
-    "overallDocsPill": "{pct}% সম্পন্ন",
-    "overallDocsReady": "প্রয়োজনীয় নথি প্রস্তুত ✓",
-    "overallDocsHint": "পরিচয় যাচাইকরণ: আধার, প্যান এবং আবাসিক প্রমাণের স্বয়ংক্রিয় OCR যাচাইকরণ করা হয়।",
     "badgeOptionalEmp": "{done}/5 (ঐচ্ছিক)",
     "badgeUploadedOptional": "{count}টি আপলোড করা হয়েছে (ঐচ্ছিক)",
     "badgePhotoCount": "{done}/1 ছবি",
     "badgeAllPhotosStatus": "1 টির মধ্যে {done}টি আপলোড করা হয়েছে",
-    "msgIdAndPhotoDone": "✓ প্রয়োজনীয় পরিচয় নথি এবং ছবি সম্পূর্ণ হয়েছে। আপনি প্রশ্নাবলীতে যেতে পারেন।",
-    "msgIdRequiredBeforeProceed": "এগিয়ে যাওয়ার আগে পরিচয় নথি আপলোড এবং নিশ্চিত করতে হবে।",
     "btnBackDocs": "ফিরে যান: নথি",
     "placeholderAnswer": "আপনার উত্তর লিখুন বা বলুন...",
     "certAdditionalSaved": "✓ অতিরিক্ত যোগ্যতা সংরক্ষিত হয়েছে",
@@ -2327,26 +1823,14 @@
     "msgNetRequestFailed": "নেটওয়ার্ক অনুরোধ ব্যর্থ হয়েছে। অনুগ্রহ করে আপনার ইন্টারনেট সংযোগ পরীক্ষা করুন।",
     "tagMasked": "[লুকানো]",
     "catAdditional": "অতিরিক্ত বিবরণ",
-    "tagRequired": "বাধ্যতামূলক",
-    "tagOptional": "ঐচ্ছিক",
-    "tagCompleted": "সম্পূর্ণ",
-    "tagPending": "মুলতুবি",
-    "tagPhoto": "ছবি",
-    "tagDocsReady": "নথি প্রস্তুত",
     "badgeProcessing": "প্রক্রিয়াকরণ হচ্ছে...",
-    "uploadFailed": "আপলোড ব্যর্থ হয়েছে",
-    "uploadSuccessful": "আপলোড সফল হয়েছে",
-    "btnReplaceDoc": "নথি পরিবর্তন করুন",
-    "btnRemoveDoc": "নথি মুছে ফেলুন",
     "btnContinue": "চালিয়ে যান",
-    "btnPrevious": "পূর্ববর্তী",
     "btnSaveContinue": "সংরক্ষণ করুন এবং চালিয়ে যান",
     "ariaUploadResidenceCurrent": "ডিভাইস থেকে বর্তমান আবাসিক প্রমাণ আপলোড করুন",
     "ariaCameraResidenceCurrent": "ক্যামেরা দিয়ে আবাসিক প্রমাণের ছবি তুলুন",
     "ariaUploadResidencePerm": "ডিভাইস থেকে স্থায়ী আবাসিক প্রমাণ আপলোড করুন",
     "ariaCameraResidencePerm": "ক্যামেরা দিয়ে ছবি তুলুন",
     "docWizardStep": "নথি {current} / {total}",
-    "docWizardProgress": "নথি উইজার্ড অগ্রগতি",
     "btnListenAgain": "পুনরায় শুনুন",
     "ariaListenAgain": "নির্দেশনাটি জোরে শুনুন",
     "msgConfirmDocToContinue": "অগ্রসর হওয়ার আগে অনুগ্রহ করে এই নথির বিবরণ নিশ্চিত করুন।",
@@ -2354,7 +1838,6 @@
     "msgPermanentAddressSameNote": "আপনার স্থায়ী ঠিকানা আপনার যাচাইকৃত বর্তমান ঠিকানার সাথে মিলবে। পৃথক আপলোডের প্রয়োজন নেই।",
     "tagDocStepMandatory": "বাধ্যতামূলক",
     "tagDocStepOptional": "ঐচ্ছিক",
-    "tagDocStepConfirmed": "নিশ্চিত",
     "catResidence": "ঠিকানা যাচাইকরণ",
     "voice_Aadhaar": "অনুগ্রহ করে আপনার আধার কার্ড আপলোড করুন। পরিষ্কার ছবি তুলুন বা ফাইল আপলোড করুন।",
     "voice_PAN": "অনুগ্রহ করে আপনার প্যান কার্ড আপলোড করুন। বিশদগুলি স্পষ্টভাবে দৃশ্যমান তা নিশ্চিত করুন।",
@@ -2368,14 +1851,11 @@
     "voice_EducationCert": "যদি উপলব্ধ থাকে তবে অনুগ্রহ করে আপনার শিক্ষাগত শংসাপত্র বা মার্কশিট আপলোড করুন। এটি ঐচ্ছিক।",
     "voice_PassportPhoto1": "অনুগ্রহ করে হালকা পটভূমির সাথে আপনার পাসপোর্ট সাইজের ছবি আপলোড করুন।",
     "ariaCameraPreview": "ক্যামেরা লাইভ প্রিভিউ",
-    "lblDocPhotoCompulsory": "নথির ছবি (বাধ্যতামূলক)",
-    "hintDocPhotoCompulsory": "ম্যানুয়ালি বিশদ প্রবেশ করানোর সময়ও আপনার নথির একটি পরিষ্কার ছবি আপলোড করা বাধ্যতামূলক।",
     "msgPhotoCompulsory": "{doc}-এর জন্য ছবি আপলোড বাধ্যতামূলক। অনুগ্রহ করে একটি ছবি আপলোড বা তুলুন।",
     "badgePhotoAttached": "✓ ছবি সংযুক্ত",
     "badgePhotoMissing": "⚠️ ছবি প্রয়োজন",
     "btnConfirmPhoto": "✓ ছবি নিশ্চিত করুন",
     "btnRetakePhoto": "🔄 পুনরায় তুলুন / পরিবর্তন করুন",
-    "btnUploadPhoto": "ছবি আপলোড করুন",
     "badgePendingConfirm": "ছবি প্রস্তুত — নীচে নিশ্চিত করুন",
     "photoReadyToUpload": "ছবি প্রস্তুত — নিশ্চিত করলে আপলোড করা হবে।"
   }
@@ -2417,40 +1897,6 @@
       }).catch(function () {});
     }
   };
-
-  function setupDragAndDrop() {
-    ["Aadhaar", "PAN"].forEach(function (docType) {
-      const card = $("card" + docType);
-      if (!card) return;
-      ["dragenter", "dragover"].forEach(function (eventName) {
-        card.addEventListener(eventName, function (e) {
-          e.preventDefault();
-          e.stopPropagation();
-          card.classList.add("dragover");
-        }, false);
-      });
-      ["dragleave", "drop"].forEach(function (eventName) {
-        card.addEventListener(eventName, function (e) {
-          e.preventDefault();
-          e.stopPropagation();
-          card.classList.remove("dragover");
-        }, false);
-      });
-      card.addEventListener("drop", function (e) {
-        const dt = e.dataTransfer;
-        const files = dt.files;
-        if (files && files.length > 0) {
-          const file = files[0];
-          if (file.size > 15 * 1024 * 1024) {
-            showGlobalAlert(t("fileTooLarge"), true);
-            return;
-          }
-          return processDocumentFile(docType, file);
-        }
-      }, false);
-    });
-  }
-
 
   // Helper DOM selectors
   function $(id) {
@@ -2498,7 +1944,6 @@
 
   // Expose globally for dev console and cross-module inspection
   window.t = t;
-  window.getTranslation = t;
 
   function getCsrfToken() {
     if (typeof window !== "undefined") {
@@ -2633,10 +2078,10 @@
         stageId = "stageDocuments";
         setTimeout(() => {
           if (!isIdentityConfirmed()) {
-            switchDocCategory("identity");
+            showDocStep(0);
             showGlobalAlert(t("msgConfirmIdentityDocsFirst"), true);
           } else {
-            switchDocCategory("additional");
+            showDocStep(10);
             showGlobalAlert(t("msgUploadPhotoFirst"), true);
           }
         }, 50);
@@ -2836,11 +2281,9 @@
       }
     });
 
-    // 9b. Professional References & Extra Education Certs
-    renderReferences();
+    // 9b. Extra Education Certs
     renderExtraEducationCerts();
 
-    checkDocumentCompletion();
     initDragAndDrop();
     updateVoiceStatusNotice();
 
@@ -3087,7 +2530,6 @@
         state.documents = getDefaultDocState();
         state.currentDocStepIndex = 0;
         sessionStorage.removeItem("onb_doc_step");
-        checkDocumentCompletion();
         initDragAndDrop();
         if (typeof window.showDocStep === "function") {
           window.showDocStep(state.currentDocStepIndex || 0, false);
@@ -3215,7 +2657,6 @@
         `;
         resultsEl.style.display = "block";
       }
-      checkDocumentCompletion();
       initDragAndDrop();
       if (typeof window.showDocStep === "function") {
         window.showDocStep(state.currentDocStepIndex || 0, false);
@@ -3249,7 +2690,6 @@
         `;
         resultsEl.style.display = "block";
       }
-      checkDocumentCompletion();
       initDragAndDrop();
       if (typeof window.showDocStep === "function") {
         window.showDocStep(state.currentDocStepIndex || 0, false);
@@ -3341,7 +2781,6 @@
         console.error("Document upload processing exception:", err);
         renderExtractionFailure(docType, "Document processing error: " + err.message, {});
       } finally {
-        checkDocumentCompletion();
         initDragAndDrop();
         if (typeof window.showDocStep === "function") {
           window.showDocStep(state.currentDocStepIndex || 0, false);
@@ -3762,21 +3201,19 @@
     }
 
     state.documents[docType].status = "pending";
-    checkDocumentCompletion();
     initDragAndDrop();
     if (typeof window.showDocStep === "function") {
       window.showDocStep(state.currentDocStepIndex || 0, false);
     }
   };
 
-  window.confirmPassportPhoto = async function () {
+  async function uploadConfirmedPendingDoc(docType, isPassportPhoto) {
     hideGlobalAlert();
-    const docType = "PassportPhoto1";
     ensureDocState(docType);
     const pendingFile = state.documents[docType]?.pendingFile;
     if (!pendingFile) {
       if (state.documents[docType]?.status === "Uploaded") return;
-      showGlobalAlert(t("msgUploadPhotoFirst"), true);
+      showGlobalAlert(t(isPassportPhoto ? "msgUploadPhotoFirst" : "msgConfirmDocToContinue"), true);
       return;
     }
 
@@ -3788,7 +3225,7 @@
     if (resultsEl) resultsEl.style.display = "none";
 
     const formData = new FormData();
-    formData.append("file", pendingFile, pendingFile.name || "passport_photo.jpg");
+    formData.append("file", pendingFile, pendingFile.name || (isPassportPhoto ? "passport_photo.jpg" : `${docType.toLowerCase()}.jpg`));
     formData.append("doc_type", docType);
     formData.append("store_file", "1");
 
@@ -3807,91 +3244,43 @@
         state.documents[docType].pendingFile = null;
         state.documents[docType].hasPhoto = true;
 
-        if (badge) {
-          badge.innerText = t("badgeUploaded");
-          badge.className = "status-badge badge-confirmed photo-slot-status";
+        if (isPassportPhoto) {
+          if (badge) {
+            badge.innerText = t("badgeUploaded");
+            badge.className = "status-badge badge-confirmed photo-slot-status";
+          }
+          if (resultsEl) {
+            resultsEl.innerHTML = `
+              <div style="text-align: center; margin-top: 6px;">
+                <button type="button" class="photo-btn-sm" onclick="retryDocument('${docType}')">${t("btnChangeReplace")}</button>
+              </div>
+            `;
+            resultsEl.style.display = "block";
+          }
+        } else {
+          renderUploadedFileBox(docType, data.message.doc_id || pendingFile.name, data.message.file_url);
+          if (badge) {
+            badge.innerText = t("badgeUploaded");
+            badge.className = "status-badge badge-confirmed";
+          }
         }
-        if (resultsEl) {
-          resultsEl.innerHTML = `
-            <div style="text-align: center; margin-top: 6px;">
-              <button type="button" class="photo-btn-sm" onclick="retryDocument('${docType}')">${t("btnChangeReplace")}</button>
-            </div>
-          `;
-          resultsEl.style.display = "block";
-        }
-        checkDocumentCompletion();
         initDragAndDrop();
         if (typeof window.showDocStep === "function") {
           window.showDocStep(state.currentDocStepIndex || 0, false);
         }
       } else {
         if (resultsEl) resultsEl.style.display = "block";
-        showGlobalAlert(extractErrorMessage(data, "Photo upload failed."), true);
+        showGlobalAlert(extractErrorMessage(data, isPassportPhoto ? "Photo upload failed." : "Upload failed."), true);
       }
     } catch (err) {
       if (progressEl) progressEl.style.display = "none";
       if (resultsEl) resultsEl.style.display = "block";
       showGlobalAlert(t("msgNetRequestFailed"), true);
     }
-  };
+  }
 
-  window.confirmNonOcrDoc = async function (docType) {
-    hideGlobalAlert();
-    ensureDocState(docType);
-    const pendingFile = state.documents[docType]?.pendingFile;
-    if (!pendingFile) {
-      if (state.documents[docType]?.status === "Uploaded") return;
-      showGlobalAlert(t("msgConfirmDocToContinue"), true);
-      return;
-    }
-
-    const progressEl = $("progress" + docType);
-    const resultsEl = $("results" + docType);
-    const badge = $("badge" + docType);
-
-    if (progressEl) progressEl.style.display = "flex";
-    if (resultsEl) resultsEl.style.display = "none";
-
-    const formData = new FormData();
-    formData.append("file", pendingFile, pendingFile.name || `${docType.toLowerCase()}.jpg`);
-    formData.append("doc_type", docType);
-    formData.append("store_file", "1");
-
-    try {
-      const res = await apiFetch("/api/method/employee_onboarding.api.ocr.upload_and_process_document", {
-        method: "POST",
-        headers: { "X-Onboarding-Token": state.sessionToken },
-        body: formData
-      });
-      const data = await res.json();
-      if (progressEl) progressEl.style.display = "none";
-
-      if (data.message && data.message.success) {
-        state.documents[docType].status = "Uploaded";
-        state.documents[docType].file_url = data.message.file_url;
-        state.documents[docType].pendingFile = null;
-        state.documents[docType].hasPhoto = true;
-
-        renderUploadedFileBox(docType, data.message.doc_id || pendingFile.name, data.message.file_url);
-        if (badge) {
-          badge.innerText = t("badgeUploaded");
-          badge.className = "status-badge badge-confirmed";
-        }
-        checkDocumentCompletion();
-        initDragAndDrop();
-        if (typeof window.showDocStep === "function") {
-          window.showDocStep(state.currentDocStepIndex || 0, false);
-        }
-      } else {
-        if (resultsEl) resultsEl.style.display = "block";
-        showGlobalAlert(extractErrorMessage(data, "Upload failed."), true);
-      }
-    } catch (err) {
-      if (progressEl) progressEl.style.display = "none";
-      if (resultsEl) resultsEl.style.display = "block";
-      showGlobalAlert(t("msgNetRequestFailed"), true);
-    }
-  };
+  window.confirmPassportPhoto = () => uploadConfirmedPendingDoc("PassportPhoto1", true);
+  window.confirmNonOcrDoc = (docType) => uploadConfirmedPendingDoc(docType, false);
 
   window.restorePreviousDocData = function (docType) {
     ensureDocState(docType);
@@ -3915,7 +3304,6 @@
         badge.innerText = isConf ? t("badgeConfirmed") : t("badgeExtracted");
         badge.className = isConf ? "status-badge badge-confirmed" : "status-badge badge-extracted";
       }
-      checkDocumentCompletion();
       initDragAndDrop();
     }
   };
@@ -3997,7 +3385,6 @@
         }
 
         renderConfirmedCheckRow(docType);
-        checkDocumentCompletion();
         initDragAndDrop();
         if (typeof window.showDocStep === "function") {
           window.showDocStep(state.currentDocStepIndex || 0, false);
@@ -4018,121 +3405,6 @@
       }
     }
   };
-
-  function checkDocumentCompletion() {
-    const aadhaarStatus = state.documents.Aadhaar?.status;
-    const panStatus = state.documents.PAN?.status;
-    const resCurrentStatus = state.documents.ResidenceProofCurrent?.status;
-    const resPermStatus = state.documents.ResidenceProofPermanent?.status;
-
-    const panPhoto = hasDocPhoto("PAN");
-    const aadhaarPhoto = hasDocPhoto("Aadhaar");
-    const resCurrentPhoto = hasDocPhoto("ResidenceProofCurrent");
-    const resPermPhoto = state.sameAsCurrentAddress || hasDocPhoto("ResidenceProofPermanent");
-
-    const aadhaarOk = ["User Confirmed", "Manually Entered"].includes(aadhaarStatus) && aadhaarPhoto;
-    const panOk = ["User Confirmed", "Manually Entered"].includes(panStatus) && panPhoto;
-    const resCurrentOk = ["User Confirmed", "Manually Entered"].includes(resCurrentStatus) && resCurrentPhoto;
-    const resPermOk = state.sameAsCurrentAddress || (["User Confirmed", "Manually Entered"].includes(resPermStatus) && resPermPhoto);
-    const idTotal = state.sameAsCurrentAddress ? 3 : 4;
-    const idDone = (panOk ? 1 : 0) + (aadhaarOk ? 1 : 0) + (resCurrentOk ? 1 : 0) + (!state.sameAsCurrentAddress && resPermOk ? 1 : 0);
-    const idOk = idDone === idTotal;
-
-    // 2. Employment Category (Optional)
-    const empDocs = ["AppointmentLetter", "RelievingLetter", "PaySlip1", "PaySlip2", "PaySlip3"];
-    const empDone = empDocs.filter(d => state.documents[d]?.status === "Uploaded").length;
-
-    // 3. Education Category (Optional)
-    const extraCertsCount = (state.extraEducationCerts || []).length;
-    const baseEduDone = state.documents.EducationCert?.status === "Uploaded" ? 1 : 0;
-    const eduDone = baseEduDone + extraCertsCount;
-
-    // 4. Additional Details Category (1 Photograph required, No references required)
-    const photoDone = state.documents.PassportPhoto1?.status === "Uploaded" ? 1 : 0;
-    const photoOk = photoDone === 1;
-
-    // Mandatory documents: Confirmed Identity + 1 Photograph
-    const mandatoryComplete = idOk && photoOk;
-
-    const btn = $("btnContinueToQuestions");
-    const hint = $("docCompletionHint");
-
-    if (btn) btn.disabled = !mandatoryComplete;
-    if (hint) {
-      if (mandatoryComplete) {
-        hint.innerText = t("msgIdAndPhotoDone");
-        hint.style.color = "var(--status-success)";
-      } else if (!idOk) {
-        hint.innerText = t("msgIdRequiredBeforeProceed");
-        hint.style.color = "var(--text-secondary)";
-      } else {
-        hint.innerText = t("docCompletionPhotoHint");
-        hint.style.color = "var(--text-secondary)";
-      }
-    }
-
-    // 1. Identity Category Badge
-    const bIdentity = $("catBadgeIdentity");
-    if (bIdentity) {
-      bIdentity.innerText = `${idDone}/${idTotal}`;
-      if (idDone === idTotal) bIdentity.classList.add("badge-done");
-      else bIdentity.classList.remove("badge-done");
-    }
-
-    // 2. Employment Category Badge (Optional)
-    const bEmp = $("catBadgeEmployment");
-    if (bEmp) {
-      bEmp.innerText = t("badgeOptionalEmp", { done: empDone, total: 5 }, `${empDone}/5 (Optional)`);
-      if (empDone > 0) bEmp.classList.add("badge-done");
-      else bEmp.classList.remove("badge-done");
-    }
-
-    // 3. Education Category Badge (Optional)
-    const bEdu = $("catBadgeEducation");
-    if (bEdu) {
-      bEdu.innerText = t("badgeUploadedOptional", { count: eduDone }, `${eduDone} Uploaded (Optional)`);
-      if (eduDone > 0) bEdu.classList.add("badge-done");
-      else bEdu.classList.remove("badge-done");
-    }
-
-    // 4. Additional Details Category Badge (1 Photo)
-    const bAdd = $("catBadgeAdditional");
-    if (bAdd) {
-      bAdd.innerText = t("badgePhotoCount", { done: photoDone }, `${photoDone}/1 Photo`);
-      if (photoDone === 1) bAdd.classList.add("badge-done");
-      else bAdd.classList.remove("badge-done");
-    }
-    const bAllPhotos = $("badgeAllPhotos");
-    if (bAllPhotos) {
-      bAllPhotos.innerText = t("badgeAllPhotosStatus", { done: photoDone }, `${photoDone} of 1 Uploaded`);
-      bAllPhotos.className = photoDone === 1 ? "status-badge badge-confirmed" : "status-badge badge-pending";
-    }
-
-    // Overall Progress Calculation (based on mandatory: idTotal + 1 photo)
-    const totalMandatory = idTotal + 1;
-    const mandatoryDone = idDone + photoDone;
-    const totalUploaded = idDone + empDone + eduDone + photoDone;
-    const pct = Math.min(100, Math.round((mandatoryDone / totalMandatory) * 100));
-
-    const countText = $("overallDocsCountText");
-    if (countText) {
-      countText.innerText = t("overallDocsCount", { uploaded: totalUploaded, done: mandatoryDone, total: totalMandatory }, `${totalUploaded} documents uploaded (${mandatoryDone}/${totalMandatory} required completed)`);
-    }
-
-    const fillBar = $("overallDocsProgressFill");
-    if (fillBar) {
-      fillBar.style.width = `${pct}%`;
-      if (pct === 100) fillBar.classList.add("fill-done");
-      else fillBar.classList.remove("fill-done");
-    }
-
-    const pillBadge = $("overallDocsBadge");
-    if (pillBadge) {
-      pillBadge.innerText = pct === 100 ? t("overallDocsReady") : t("overallDocsPill", { pct: pct }, `${pct}% Completed`);
-      if (pct === 100) pillBadge.classList.add("all-done");
-      else pillBadge.classList.remove("all-done");
-    }
-  }
 
   // ============================================================
   // SEQUENTIAL DOCUMENT WIZARD & VOICE ASSISTANCE ENGINE
@@ -4299,12 +3571,6 @@
       activeCard.style.display = "block";
     }
 
-    // Update wizard header
-    const catIconEl = $("docWizardCategoryIcon");
-    const catNameEl = $("docWizardCategoryName");
-    if (catIconEl) catIconEl.innerText = currentStep.categoryIcon;
-    if (catNameEl) catNameEl.innerText = t(currentStep.categoryKey);
-
     const stepBadgeEl = $("docWizardStepBadge");
     if (stepBadgeEl) {
       stepBadgeEl.innerText = t("docWizardStep", { current: index + 1, total: DOC_STEPS.length });
@@ -4333,16 +3599,6 @@
     if (descEl) {
       const descKey = currentStep.type === "PassportPhoto1" ? "descPassportPhotoStudio" : ("desc" + currentStep.type);
       descEl.innerText = t(descKey, null, "");
-    }
-
-    // Update wizard progress bar
-    const progressFill = $("docWizardFill");
-    const progressTrack = $("docWizardProgressBar");
-    const pct = Math.round(((index + 1) / DOC_STEPS.length) * 100);
-    if (progressFill) progressFill.style.width = pct + "%";
-    if (progressTrack) {
-      progressTrack.setAttribute("aria-valuenow", index + 1);
-      progressTrack.setAttribute("aria-valuetext", `${index + 1} of ${DOC_STEPS.length}`);
     }
 
     // Update Navigation Buttons: exactly Two
@@ -4461,69 +3717,6 @@
   }
   window.navigateDocWizard = navigateDocWizard;
 
-  function switchDocCategory(cat) {
-    if (cat === "references") cat = "additional";
-    const categories = ["identity", "employment", "education", "additional"];
-    if (!categories.includes(cat)) cat = "identity";
-
-    // Enforce identity confirmed before allowing navigation to other categories
-    if (cat !== "identity" && !isIdentityConfirmed()) {
-      const missing = [];
-      const panPhoto = hasDocPhoto("PAN");
-      const aadhaarPhoto = hasDocPhoto("Aadhaar");
-      const resCurrentPhoto = hasDocPhoto("ResidenceProofCurrent");
-      const resPermPhoto = state.sameAsCurrentAddress || hasDocPhoto("ResidenceProofPermanent");
-
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.PAN?.status) || !panPhoto) missing.push(t("titlePAN"));
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.Aadhaar?.status) || !aadhaarPhoto) missing.push(t("titleAadhaar"));
-      if (!["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofCurrent?.status) || !resCurrentPhoto) missing.push(t("titleResidenceProofCurrent"));
-      if (!state.sameAsCurrentAddress && (!["User Confirmed", "Manually Entered"].includes(state.documents.ResidenceProofPermanent?.status) || !resPermPhoto)) missing.push(t("titleResidenceProofPermanent"));
-      showGlobalAlert(t("msgConfirmIdentityDocsFirstWithMissing", { missing: missing.join(", ") }), true);
-      cat = "identity";
-    }
-
-    categories.forEach(c => {
-      const tabName = "tab" + c.charAt(0).toUpperCase() + c.slice(1);
-      const paneName = "pane" + c.charAt(0).toUpperCase() + c.slice(1);
-      const tab = $(tabName);
-      const pane = $(paneName);
-      if (tab) {
-        if (c === cat) {
-          tab.classList.add("active");
-          tab.setAttribute("aria-selected", "true");
-        } else {
-          tab.classList.remove("active");
-          tab.setAttribute("aria-selected", "false");
-        }
-      }
-      if (pane) {
-        if (c === cat) {
-          pane.classList.add("active");
-          pane.style.display = "block";
-        } else {
-          pane.classList.remove("active");
-          pane.style.display = "none";
-        }
-      }
-    });
-
-    if (cat === "identity") {
-      showDocStep(0);
-    } else if (cat === "employment") {
-      showDocStep(4);
-    } else if (cat === "education") {
-      showDocStep(9);
-    } else if (cat === "additional") {
-      showDocStep(10);
-    }
-
-    const stage = $("stageDocuments");
-    if (stage && typeof stage.scrollIntoView === "function") {
-      stage.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  }
-  window.switchDocCategory = switchDocCategory;
-
   // Additional Education Certificates handler
   state.extraEducationCerts = [];
   window.addAdditionalEducationCert = function () {
@@ -4556,7 +3749,6 @@
             file_url: data.message.file_url
           });
           renderExtraEducationCerts();
-          checkDocumentCompletion();
         initDragAndDrop();
         if (typeof window.showDocStep === "function") {
           window.showDocStep(state.currentDocStepIndex || 0, false);
@@ -4603,7 +3795,6 @@
     if (state.extraEducationCerts && state.extraEducationCerts[idx]) {
       state.extraEducationCerts.splice(idx, 1);
       renderExtraEducationCerts();
-      checkDocumentCompletion();
       initDragAndDrop();
     }
   };
@@ -4698,98 +3889,9 @@
         permCard.style.display = "block";
       }
     }
-    checkDocumentCompletion();
     initDragAndDrop();
     if (typeof window.showDocStep === "function") {
       window.showDocStep(state.currentDocStepIndex || 0, false);
-    }
-  };
-
-  function renderReferences() {
-    const container = $("referencesListContainer");
-    if (!container) return;
-
-    if (!state.references || state.references.length === 0) {
-      container.innerHTML = `
-        <div style="text-align: center; padding: 24px 16px; background: var(--bg-subtle); border: 1px dashed var(--border-medium); border-radius: 8px; color: var(--text-muted);">
-          <p style="margin: 0; font-size: 0.9rem;">${t("noReferencesYet")}</p>
-          <button type="button" class="btn-secondary btn-sm" onclick="addReferenceRow()" style="margin-top: 10px;">${t("btnAddReference")}</button>
-        </div>
-      `;
-      checkDocumentCompletion();
-      initDragAndDrop();
-      return;
-    }
-
-    let html = "";
-    state.references.forEach((ref, idx) => {
-      html += `
-        <div class="reference-item-box">
-          <div class="reference-item-header">
-            <span class="reference-item-num">
-              <span>👤</span> #${idx + 1} ${t("secReferenceItem", null, "Reporting Manager")}
-            </span>
-            <button type="button" class="reference-btn-delete" onclick="removeReferenceRow(${idx})">
-              <span>🗑️</span> ${t("btnRemoveReference")}
-            </button>
-          </div>
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
-            <div>
-              <label class="form-label" style="font-size: 12px; margin-bottom: 4px;">${t("lblManagerName")}</label>
-              <input type="text" class="form-input form-input-sm" value="${escapeHtml(ref.reference_name || ref.name || '')}" onchange="updateReferenceField(${idx}, 'reference_name', this.value)" placeholder="e.g. Ramesh Sharma">
-            </div>
-            <div>
-              <label class="form-label" style="font-size: 12px; margin-bottom: 4px;">${t("lblCompany")}</label>
-              <input type="text" class="form-input form-input-sm" value="${escapeHtml(ref.company || '')}" onchange="updateReferenceField(${idx}, 'company', this.value)" placeholder="e.g. Tanishq Retail">
-            </div>
-            <div>
-              <label class="form-label" style="font-size: 12px; margin-bottom: 4px;">${t("lblDesignation")}</label>
-              <input type="text" class="form-input form-input-sm" value="${escapeHtml(ref.designation || '')}" onchange="updateReferenceField(${idx}, 'designation', this.value)" placeholder="e.g. Store Manager">
-            </div>
-            <div>
-              <label class="form-label" style="font-size: 12px; margin-bottom: 4px;">${t("lblPhone")}</label>
-              <input type="tel" class="form-input form-input-sm" value="${escapeHtml(ref.contact_number || ref.phone || '')}" onchange="updateReferenceField(${idx}, 'contact_number', this.value)" placeholder="e.g. 9820012345">
-            </div>
-            <div>
-              <label class="form-label" style="font-size: 12px; margin-bottom: 4px;">${t("lblEmail")}</label>
-              <input type="email" class="form-input form-input-sm" value="${escapeHtml(ref.email || '')}" onchange="updateReferenceField(${idx}, 'email', this.value)" placeholder="e.g. manager@example.com">
-            </div>
-            <div>
-              <label class="form-label" style="font-size: 12px; margin-bottom: 4px;">${t("lblRelationship")}</label>
-              <input type="text" class="form-input form-input-sm" value="${escapeHtml(ref.reporting_relationship || ref.relationship || '')}" onchange="updateReferenceField(${idx}, 'reporting_relationship', this.value)" placeholder="e.g. Direct Reporting Manager">
-            </div>
-          </div>
-        </div>
-      `;
-    });
-    container.innerHTML = html;
-    checkDocumentCompletion();
-      initDragAndDrop();
-  }
-
-  window.addReferenceRow = function () {
-    if (!state.references) state.references = [];
-    state.references.push({
-      reference_name: "",
-      company: "",
-      designation: "",
-      contact_number: "",
-      email: "",
-      reporting_relationship: "Direct Manager"
-    });
-    renderReferences();
-  };
-
-  window.removeReferenceRow = function (idx) {
-    if (state.references && state.references[idx] !== undefined) {
-      state.references.splice(idx, 1);
-      renderReferences();
-    }
-  };
-
-  window.updateReferenceField = function (idx, field, value) {
-    if (state.references && state.references[idx]) {
-      state.references[idx][field] = (value || "").trim();
     }
   };
 
@@ -4844,7 +3946,6 @@
 
         if (data.message.professional_references) {
           state.references = data.message.professional_references;
-          renderReferences();
         }
 
         data.message.documents.forEach(d => {
@@ -4915,7 +4016,6 @@
           renderSameAsCurrentPermanentPreview();
         }
 
-        checkDocumentCompletion();
         initDragAndDrop();
         if (typeof window.showDocStep === "function") {
           window.showDocStep(state.currentDocStepIndex || 0, false);
@@ -5436,7 +4536,6 @@
         badge.className = "status-badge badge-extracted";
       }
       renderDocumentActionButtons(docType);
-      checkDocumentCompletion();
     }
 
     const existing = state.documents[docType]?.data || {};
@@ -5656,7 +4755,6 @@
         if (actionsEl) actionsEl.style.display = "none";
         const manualTrigger = $("manualTrigger" + docType);
         if (manualTrigger) manualTrigger.style.display = "none";
-        checkDocumentCompletion();
         initDragAndDrop();
         if (typeof window.showDocStep === "function") {
           window.showDocStep(state.currentDocStepIndex || 0, false);
@@ -5677,7 +4775,7 @@
 
     // 1. Strict Identity Validation (Mandatory Step 1)
     if (!isIdentityConfirmed()) {
-      switchDocCategory("identity");
+      showDocStep(0);
       const missing = [];
       const panPhoto = hasDocPhoto("PAN");
       const aadhaarPhoto = hasDocPhoto("Aadhaar");
@@ -5694,7 +4792,7 @@
 
     // 2. Photo Validation (1 Photograph required)
     if (state.documents.PassportPhoto1?.status !== "Uploaded") {
-      switchDocCategory("additional");
+      showDocStep(10);
       showGlobalAlert(t("msgUploadPhotoFirst"), true);
       return;
     }
@@ -5763,7 +4861,7 @@
         btnPrev.innerHTML = `&larr; ${t("btnBackDocs")}`;
         btnPrev.onclick = function() {
           showStage("stageDocuments");
-          switchDocCategory("additional");
+          showDocStep(10);
           updateStepper(3, "step3");
         };
       } else {
@@ -6399,7 +5497,7 @@
     } else {
       updateStepper(3, "step3");
       showStage("stageDocuments");
-      switchDocCategory("additional");
+      showDocStep(10);
     }
   };
 
@@ -6530,7 +5628,6 @@
     const otpPhoneGroup = $("otpPhoneGroup");
     if (otpPhoneGroup) otpPhoneGroup.style.display = "block";
 
-    checkDocumentCompletion();
     initDragAndDrop();
   }
 
@@ -6544,7 +5641,7 @@
     }
     applyTranslations(state.language);
     initSpeechSynthesis();
-    setupDragAndDrop();
+    initDragAndDrop();
 
     const token = sessionStorage.getItem("onb_token");
     const draft = sessionStorage.getItem("onb_draft");

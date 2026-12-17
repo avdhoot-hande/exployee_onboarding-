@@ -5,7 +5,6 @@ import unittest
 from employee_onboarding.utils.translator import (
 	translate_email,
 	translate_field,
-	convert_indic_digits,
 )
 
 

@@ -1,19 +1,23 @@
 # Copyright (c) 2026, Avdhoot Hande and contributors
 # For license information, please see license.txt
 
+import copy
 import io
 import json
-import os
 import re
-import shutil
+import time
 import cv2
 import numpy as np
 from PIL import Image, ImageOps
-import pytesseract
 
 import frappe
 from frappe import _
 from employee_onboarding.api.auth import get_authenticated_session
+from employee_onboarding.services.ocr_provider import (
+	OCRProviderError,
+	extract_text_from_array,
+	get_ocr_config,
+)
 
 
 # ============================================================
@@ -82,30 +86,6 @@ def mask_aadhaar_number(raw_num: str) -> str:
 	if len(digits) == 4:
 		return f"XXXX-XXXX-{digits[-4:]}"
 	return "[INVALID AADHAAR]"
-
-
-# ============================================================
-# PRE-FLIGHT SYSTEM CHECKS
-# ============================================================
-
-def check_tesseract_setup(requested_lang: str = "eng") -> tuple[bool, str]:
-	"""
-	Verifies the system Tesseract binary and required language packs.
-	"""
-	if not shutil.which("tesseract"):
-		return False, _("Tesseract OCR executable is not installed on the system server.")
-
-	try:
-		available = pytesseract.get_languages()
-		lang_map = {"en": "eng", "hi": "hin", "mr": "mar", "gu": "guj", "bn": "ben"}
-		target_lang = lang_map.get(requested_lang, requested_lang)
-
-		if target_lang != "eng" and target_lang not in available:
-			return False, _("Tesseract language pack '{0}' is missing on the server.").format(target_lang)
-	except Exception as exc:
-		return False, f"Tesseract inspection failed: {str(exc)}"
-
-	return True, ""
 
 
 # ============================================================
@@ -580,111 +560,37 @@ def text_quality_score(text: str, doc_type: str = "PAN") -> float:
 	return max(0.0, score)
 
 
-def calculate_average_confidence(data: dict) -> float:
-	if not data or "conf" not in data:
-		return 0.0
-	values = []
-	for val in data["conf"]:
-		try:
-			conf = float(val)
-			if conf >= 0:
-				values.append(conf)
-		except Exception:
-			continue
-	return (sum(values) / len(values)) if values else 0.0
-
-
-def run_ocr_for_orientation(img_np: np.ndarray, doc_type: str = "PAN", lang: str = "eng") -> dict:
-	images = create_preprocessed_images(img_np)
-	results = []
-
-	for image in images:
-		for psm in (6, 11, 12):
-			try:
-				txt = pytesseract.image_to_string(image, config=f"--psm {psm}", lang=lang).strip()
-				if txt:
-					results.append(txt)
-			except Exception:
-				continue
-
-	if not results:
-		return {"text": "", "confidence": 0.0, "score": 0.0, "data": None}
-
-	best_text = max(results, key=lambda t: text_quality_score(t, doc_type=doc_type))
-	data = None
-	for image in [img_np, images[1], images[2]]:
-		try:
-			candidate_data = pytesseract.image_to_data(image, config="--psm 6", output_type=pytesseract.Output.DICT)
-			data = candidate_data
-			break
-		except Exception:
-			continue
-
-	confidence = calculate_average_confidence(data)
-	quality = text_quality_score(best_text, doc_type=doc_type)
-	score = quality + (confidence * 0.35)
-
-	return {"text": best_text, "confidence": confidence, "score": score, "data": data}
-
-
-def normalize_ocr_line(line: str) -> str:
-	return re.sub(r"\s+", " ", line.strip().lower())
-
-
-def merge_orientation_texts(orientation_results: list[dict], best_result: dict) -> str:
-	selected_text = best_result.get("text", "")
-	selected_lines = [l.strip() for l in selected_text.splitlines() if l.strip()]
-
-	final_lines = []
-	seen = set()
-
-	for line in selected_lines:
-		norm = normalize_ocr_line(line)
-		if norm and norm not in seen:
-			final_lines.append(line)
-			seen.add(norm)
-
-	for res in sorted(orientation_results, key=lambda item: item["score"], reverse=True):
-		if res.get("rotation") == best_result.get("rotation"):
-			continue
-		cand_lines = [l.strip() for l in res.get("text", "").splitlines() if l.strip()]
-		for line in cand_lines:
-			norm = normalize_ocr_line(line)
-			if not norm or norm in seen:
-				continue
-			if text_quality_score(line) < 5.0:
-				continue
-			final_lines.append(line)
-			seen.add(norm)
-
-	return "\n".join(final_lines)
-
-
 def run_multi_rotation_ocr(img_np: np.ndarray, doc_type: str = "PAN", lang: str = "eng") -> tuple[str, float]:
 	"""
-	Executes OCR across rotations (0, 90, 180, 270) with smart tiered performance optimization:
-	1. Performs rapid orientation discovery: evaluates upright angle (0 deg) first; if clear text
-	   and domain signals are detected (score >= 60), rotational search is bypassed.
-	2. If angle 0 is unclear, evaluates 90/180/270 to ensure 100% rotation resilience.
-	3. Executes targeted multi-variant extraction on winning orientation:
-	   - CLAHE uniform block pass (structural context & agency headers)
-	   - Adaptive Gaussian threshold pass (isolates personal names & micro-contrast dates cleanly without holographic background noise)
-	Achieves fast 2-4s scan speed while eliminating HTTP timeouts on mobile connections.
+	Executes OCR across rotations (0, 90, 180, 270) via the configured OCR provider:
+	1. Evaluates upright angle (0 deg) first; if clear text and domain signals are detected,
+	   rotational search is bypassed.
+	2. If angle 0 is unclear, evaluates 90/180/270 to ensure rotation resilience.
+	3. On local Tesseract, runs targeted CLAHE + adaptive threshold passes on the winning
+	   orientation. On local_server (RapidOCR), sends natural RGB images without binary thresholding.
 	"""
 	scaled = resize_for_ocr(img_np)
 	rotations = get_rotations(scaled)
+	provider_name = get_ocr_config()["ocr_provider"]
+	is_local_server = provider_name == "local_server"
+
+	def _prep_for_discovery(rgb_img: np.ndarray) -> np.ndarray:
+		if is_local_server:
+			return rgb_img
+		gray = cv2.cvtColor(rgb_img, cv2.COLOR_RGB2GRAY) if len(rgb_img.shape) == 3 else rgb_img
+		return cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(gray)
 
 	# 1. Rapid orientation discovery (evaluates upright first)
 	angle_scores = {}
 	angle_texts = {}
+	angle_confs = {}
 
-	rot0 = rotations[0]
-	gray0 = cv2.cvtColor(rot0, cv2.COLOR_RGB2GRAY) if len(rot0.shape) == 3 else rot0
-	clahe0 = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(gray0)
-	txt0 = pytesseract.image_to_string(clahe0, config="--psm 6", lang=lang).strip()
+	res0 = extract_text_from_array(_prep_for_discovery(rotations[0]), lang=lang, psm=6, include_confidence=is_local_server)
+	txt0 = (res0.get("text") or "").strip()
 	sc0 = text_quality_score(txt0, doc_type=doc_type)
 	angle_scores[0] = sc0
 	angle_texts[0] = txt0
+	angle_confs[0] = float(res0.get("confidence") or 0.0)
 
 	# Fast exit ONLY if upright angle already has strong readable text and verified domain signals
 	up0 = txt0.upper()
@@ -701,19 +607,24 @@ def run_multi_rotation_ocr(img_np: np.ndarray, doc_type: str = "PAN", lang: str 
 		best_angle = 0
 	else:
 		for angle in (90, 180, 270):
-			rot = rotations[angle]
-			gray = cv2.cvtColor(rot, cv2.COLOR_RGB2GRAY) if len(rot.shape) == 3 else rot
-			clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(gray)
-			txt = pytesseract.image_to_string(clahe, config="--psm 6", lang=lang).strip()
+			res = extract_text_from_array(_prep_for_discovery(rotations[angle]), lang=lang, psm=6, include_confidence=is_local_server)
+			txt = (res.get("text") or "").strip()
 			sc = text_quality_score(txt, doc_type=doc_type)
 			angle_scores[angle] = sc
 			angle_texts[angle] = txt
+			angle_confs[angle] = float(res.get("confidence") or 0.0)
 		best_angle = max(angle_scores, key=angle_scores.get)
 
 	best_rot = rotations[best_angle]
 	best_sc = angle_scores.get(best_angle, 0.0)
 
-	# 2. Targeted multi-variant read on winning orientation
+	if is_local_server:
+		final_text = angle_texts.get(best_angle, "").strip()
+		server_conf = angle_confs.get(best_angle, 0.0)
+		conf = server_conf if server_conf > 0 else (min(98.0, max(50.0, 50.0 + (best_sc * 0.2))) if final_text else 0.0)
+		return final_text, round(conf, 2)
+
+	# 2. Targeted multi-variant read on winning orientation (Tesseract)
 	images = create_preprocessed_images(best_rot)
 	# images: [0: original, 1: clahe, 2: otsu, 3: adaptive on gray, 4: sharpened]
 	results = []
@@ -741,7 +652,7 @@ def run_multi_rotation_ocr(img_np: np.ndarray, doc_type: str = "PAN", lang: str 
 	# Adaptive threshold sparse (--psm 11) runs in ~0.35s and isolates personal name words
 	# and dates cleanly from security guilloche holograms.
 	try:
-		txt_adapt = pytesseract.image_to_string(images[3], config="--psm 11", lang=lang).strip()
+		txt_adapt = (extract_text_from_array(images[3], lang=lang, psm=11, include_confidence=False).get("text") or "").strip()
 		if txt_adapt:
 			results.append(txt_adapt)
 	except Exception:
@@ -759,7 +670,7 @@ def run_multi_rotation_ocr(img_np: np.ndarray, doc_type: str = "PAN", lang: str 
 		]
 		for im, psm in pass_configs:
 			try:
-				txt = pytesseract.image_to_string(im, config=f"--psm {psm}", lang=lang).strip()
+				txt = (extract_text_from_array(im, lang=lang, psm=psm, include_confidence=False).get("text") or "").strip()
 				if txt:
 					results.append(txt)
 					if has_doc_id(txt):
@@ -1050,8 +961,7 @@ def evaluate_pan_extraction(raw_text: str) -> tuple[bool, dict, str]:
 		if len(words) >= 2:
 			cand = " ".join(words[:3])
 			if not extracted_father_name or cand.casefold() != extracted_father_name.casefold():
-				ok, st = is_valid_name_candidate(cand)
-				if ok:
+				if is_valid_name_candidate(cand)[0]:
 					extracted_name = cand
 					name_status = "uncertain"
 
@@ -1945,6 +1855,64 @@ def cleanup_old_file_record(draft_name: str, old_file_url: str):
 		frappe.logger("ocr").warning(f"Error cleaning up old file record {old_file_url} for {draft_name}: {exc}")
 
 
+def _save_doc_row_with_retry(draft_name: str, doc_type: str, update_fn, new_file_url: str | None = None):
+	"""Atomically updates or appends a child document row with optimistic-lock retries."""
+	for attempt in range(5):
+		try:
+			parent_doc = frappe.get_doc("employee_details", draft_name, for_update=True)
+			target_row = next(
+				(r for r in parent_doc.document if (r.type or "").strip().lower() == doc_type.lower()),
+				None,
+			)
+			old_file_url = target_row.doc if (target_row and target_row.doc) else None
+			if not target_row:
+				target_row = parent_doc.append("document", {"type": doc_type})
+
+			result = update_fn(parent_doc, target_row)
+			parent_doc.save(ignore_permissions=True)
+			frappe.db.commit()
+			if old_file_url and new_file_url and old_file_url != new_file_url:
+				cleanup_old_file_record(draft_name, old_file_url)
+			return result
+		except (frappe.TimestampMismatchError, frappe.QueryDeadlockError):
+			frappe.db.rollback()
+			if attempt == 4:
+				raise
+			time.sleep(0.2 * (attempt + 1))
+
+
+def _sync_residence_fields(parent_doc, data: dict, is_perm: bool, translate_fn, target_row=None) -> None:
+	"""Syncs confirmed residence address, city, state, and pin code onto parent_doc."""
+	skip_vals = ("[not detected]", "none", "null", "")
+	for key, cur_field, perm_field in (
+		("address", "address", "permanent_address"),
+		("city", "city", "permanent_city"),
+		("state", "state", "permanent_state"),
+	):
+		if data.get(key):
+			cleaned = str(data[key]).strip()
+			if cleaned.lower() not in skip_vals:
+				translated = translate_fn(key, cleaned)
+				setattr(parent_doc, perm_field if is_perm else cur_field, translated)
+				if not is_perm and parent_doc.same_as_current_address:
+					setattr(parent_doc, perm_field, translated)
+				data[key] = translated
+
+	if data.get("zip_code"):
+		raw_pin = re.sub(r"\D", "", str(data["zip_code"]))
+		if len(raw_pin) == 6:
+			pin_int = int(raw_pin)
+			if is_perm:
+				parent_doc.permanent_zip_code = pin_int
+			else:
+				parent_doc.zip_code = pin_int
+				if parent_doc.same_as_current_address:
+					parent_doc.permanent_zip_code = pin_int
+			data["zip_code"] = pin_int
+			if target_row is not None:
+				target_row.doc_id = str(pin_int)
+
+
 @frappe.whitelist(allow_guest=True)
 def upload_and_process_document() -> dict:
 	"""
@@ -1999,41 +1967,20 @@ def upload_and_process_document() -> dict:
 		})
 		file_doc.insert(ignore_permissions=True)
 
-		import time
-		target_retry = 1
-		for attempt in range(5):
-			try:
-				parent_doc = frappe.get_doc("employee_details", draft_name, for_update=True)
-				target_row = None
-				for row in parent_doc.document:
-					if (row.type or "").strip().lower() == doc_type.lower():
-						target_row = row
-						break
+		def _apply_direct_upload(_parent_doc, target_row):
+			target_row.doc = file_doc.file_url
+			target_row.doc_val = f"File uploaded: {filename}"
+			target_row.confidence = 100.0
+			target_row.extraction_status = "Uploaded"
+			target_row.doc_id = filename
+			target_row.extracted_data = json.dumps({"filename": filename, "file_url": file_doc.file_url, "doc_type": doc_type})
+			target_row.failure_reason = ""
+			target_row.retry_count = (target_row.retry_count or 0) + 1
+			return target_row.retry_count
 
-				old_file_url = target_row.doc if (target_row and target_row.doc) else None
-				if not target_row:
-					target_row = parent_doc.append("document", {"type": doc_type})
-
-				target_row.doc = file_doc.file_url
-				target_row.doc_val = f"File uploaded: {filename}"
-				target_row.confidence = 100.0
-				target_row.extraction_status = "Uploaded"
-				target_row.doc_id = filename
-				target_row.extracted_data = json.dumps({"filename": filename, "file_url": file_doc.file_url, "doc_type": doc_type})
-				target_row.failure_reason = ""
-				target_row.retry_count = (target_row.retry_count or 0) + 1
-				target_retry = target_row.retry_count
-
-				parent_doc.save(ignore_permissions=True)
-				frappe.db.commit()
-				if old_file_url and old_file_url != file_doc.file_url:
-					cleanup_old_file_record(draft_name, old_file_url)
-				break
-			except (frappe.TimestampMismatchError, frappe.QueryDeadlockError):
-				frappe.db.rollback()
-				if attempt == 4:
-					raise
-				time.sleep(0.2 * (attempt + 1))
+		target_retry = _save_doc_row_with_retry(
+			draft_name, doc_type, _apply_direct_upload, new_file_url=file_doc.file_url
+		)
 
 		return {
 			"success": True,
@@ -2049,21 +1996,25 @@ def upload_and_process_document() -> dict:
 	# Decode and validate dimensions / PDF
 	img_pages = validate_and_decode_upload(file_bytes, filename)
 
-	# Run OCR in-memory (no database lock held during heavy CPU work)
+	# Run OCR in-memory via configured ocr_provider (no database lock held during OCR work)
 	tess_lang = "eng"
-	raw_ocr, confidence = run_multi_rotation_ocr(img_pages[0], doc_type=doc_type, lang=tess_lang)
+	try:
+		raw_ocr, confidence = run_multi_rotation_ocr(img_pages[0], doc_type=doc_type, lang=tess_lang)
 
-	# For Aadhaar, combine with bottom slice only if number wasn't caught in full pass
-	if doc_type.upper().startswith("AADHAAR"):
-		has_aadhaar_number = bool(re.search(r"\b(?:\d{4}\s*\d{4}\s*\d{4}|[Xx*]{4}\s*[Xx*]{4}\s*\d{4})\b", raw_ocr))
-		if not has_aadhaar_number:
-			h, w = img_pages[0].shape[:2]
-			bottom_crop = img_pages[0][int(h * 0.55):, :]
-			try:
-				bottom_ocr = pytesseract.image_to_string(bottom_crop, config="--psm 6", lang="eng")
-				raw_ocr = raw_ocr + "\n" + bottom_ocr
-			except Exception:
-				pass
+		# For Aadhaar, combine with bottom slice only if number wasn't caught in full pass
+		if doc_type.upper().startswith("AADHAAR"):
+			has_aadhaar_number = bool(re.search(r"\b(?:\d{4}\s*\d{4}\s*\d{4}|[Xx*]{4}\s*[Xx*]{4}\s*\d{4})\b", raw_ocr))
+			if not has_aadhaar_number:
+				h = img_pages[0].shape[0]
+				bottom_crop = img_pages[0][int(h * 0.55):, :]
+				try:
+					bottom_ocr = extract_text_from_array(bottom_crop, lang="eng", psm=6, include_confidence=False).get("text") or ""
+					if bottom_ocr:
+						raw_ocr = raw_ocr + "\n" + bottom_ocr
+				except Exception:
+					pass
+	except OCRProviderError as exc:
+		frappe.throw(_("OCR processing service is temporarily unavailable: {0}").format(str(exc)), frappe.ValidationError)
 
 	# Redact all Aadhaar occurrences before storage
 	redacted_ocr = redact_aadhaar_sequences(raw_ocr)
@@ -2106,90 +2057,69 @@ def upload_and_process_document() -> dict:
 	# Concurrency-safe atomic persistence:
 	# Reloads parent_doc with for_update lock immediately before saving,
 	# retrying on timestamp mismatch or deadlock to ensure concurrent uploads never fail or overwrite each other.
-	saved_status = extraction_status
-	saved_doc_id = doc_id
 	saved_extracted = extracted or {}
-	saved_reason = failure_reason
-	saved_retry = 1
 
-	import time
-	for attempt in range(5):
-		try:
-			parent_doc = frappe.get_doc("employee_details", draft_name, for_update=True)
-			target_row = None
-			for row in parent_doc.document:
-				if (row.type or "").strip().lower() == doc_type.lower():
-					target_row = row
-					break
+	def _apply_ocr_result(parent_doc, target_row):
+		if should_store_file and file_url:
+			target_row.doc = file_url
+		target_row.doc_val = redacted_ocr
+		target_row.confidence = round(confidence, 2)
+		target_row.extraction_status = extraction_status
+		target_row.doc_id = doc_id
+		target_row.extracted_data = extracted_json
+		target_row.failure_reason = failure_reason
+		target_row.retry_count = (target_row.retry_count or 0) + 1
 
-			old_file_url = target_row.doc if (target_row and target_row.doc) else None
-			if not target_row:
-				target_row = parent_doc.append("document", {"type": doc_type})
+		# Set parent_doc.aadhaar_number if complete 12 digits exist
+		if doc_type.upper() == "AADHAAR":
+			if doc_id:
+				digits = re.sub(r"\D", "", str(doc_id))
+				if len(digits) == 12 and validate_verhoeff(digits):
+					parent_doc.aadhaar_number = digits
+			aadhaar_name = extracted.get("name")
+			name_meta = extracted.get("fields_meta", {}).get("name", {})
+			if aadhaar_name and name_meta.get("status") == "extracted":
+				from employee_onboarding.api.onboarding import populate_name_fields
+				pan_already_set = any(
+					(d.type or "").strip().lower() == "pan"
+					and d.extraction_status in ("Confirmed", "User Confirmed", "Success", "Extracted")
+					for d in parent_doc.document
+				)
+				if not pan_already_set and (not parent_doc.candidate_name or parent_doc.first_name == "Applicant"):
+					populate_name_fields(parent_doc, aadhaar_name)
 
-			if should_store_file and file_url:
-				target_row.doc = file_url
-			target_row.doc_val = redacted_ocr
-			target_row.confidence = round(confidence, 2)
-			target_row.extraction_status = extraction_status
-			target_row.doc_id = doc_id
-			target_row.extracted_data = extracted_json
-			target_row.failure_reason = failure_reason
-			target_row.retry_count = (target_row.retry_count or 0) + 1
+		elif doc_type.upper() == "PAN":
+			if doc_id:
+				pan_val = str(doc_id).strip().upper()
+				if re.match(r"^[A-Z]{5}[0-9]{4}[A-Z]$", pan_val):
+					parent_doc.pan_number = pan_val
+			pan_name = extracted.get("name")
+			name_meta = extracted.get("fields_meta", {}).get("name", {})
+			if pan_name and name_meta.get("status") == "extracted":
+				from employee_onboarding.api.onboarding import populate_name_fields
+				populate_name_fields(parent_doc, pan_name)
 
-			# Set parent_doc.aadhaar_number if complete 12 digits exist
-			if doc_type.upper() == "AADHAAR":
-				if doc_id:
-					digits = re.sub(r"\D", "", str(doc_id))
-					if len(digits) == 12 and validate_verhoeff(digits):
-						parent_doc.aadhaar_number = digits
-				aadhaar_name = extracted.get("name")
-				name_meta = extracted.get("fields_meta", {}).get("name", {})
-				if aadhaar_name and name_meta.get("status") == "extracted":
-					from employee_onboarding.api.onboarding import populate_name_fields
-					pan_already_set = False
-					for d in parent_doc.document:
-						if (d.type or "").strip().lower() == "pan" and d.extraction_status in ("Confirmed", "User Confirmed", "Success", "Extracted"):
-							pan_already_set = True
-							break
-					if not pan_already_set and (not parent_doc.candidate_name or parent_doc.first_name == "Applicant"):
-						populate_name_fields(parent_doc, aadhaar_name)
+		return (
+			target_row.extraction_status,
+			target_row.doc_id,
+			target_row.failure_reason,
+			target_row.retry_count,
+		)
 
-			elif doc_type.upper() == "PAN":
-				if doc_id:
-					pan_val = str(doc_id).strip().upper()
-					if re.match(r"^[A-Z]{5}[0-9]{4}[A-Z]$", pan_val):
-						parent_doc.pan_number = pan_val
-				pan_name = extracted.get("name")
-				name_meta = extracted.get("fields_meta", {}).get("name", {})
-				if pan_name and name_meta.get("status") == "extracted":
-					from employee_onboarding.api.onboarding import populate_name_fields
-					populate_name_fields(parent_doc, pan_name)
+	saved_status, saved_doc_id, saved_reason, saved_retry = _save_doc_row_with_retry(
+		draft_name,
+		doc_type,
+		_apply_ocr_result,
+		new_file_url=file_url if should_store_file else None,
+	)
 
-			saved_status = target_row.extraction_status
-			saved_doc_id = target_row.doc_id
-			saved_reason = target_row.failure_reason
-			saved_retry = target_row.retry_count
-
-			parent_doc.save(ignore_permissions=True)
-			frappe.db.commit()
-			if should_store_file and old_file_url and file_url and old_file_url != file_url:
-				cleanup_old_file_record(draft_name, old_file_url)
-			break
-		except (frappe.TimestampMismatchError, frappe.QueryDeadlockError):
-			frappe.db.rollback()
-			if attempt == 4:
-				raise
-			time.sleep(0.2 * (attempt + 1))
-
-	import copy
 	client_doc_id = saved_doc_id
 	client_extracted = copy.deepcopy(saved_extracted)
 	if doc_type.upper() == "AADHAAR":
 		client_doc_id = mask_aadhaar_number(saved_doc_id)
-		if "aadhaar_full" in client_extracted:
-			client_extracted["aadhaar_full"] = mask_aadhaar_number(client_extracted["aadhaar_full"])
-		if "aadhaar_id" in client_extracted:
-			client_extracted["aadhaar_id"] = mask_aadhaar_number(client_extracted["aadhaar_id"])
+		for k in ("aadhaar_full", "aadhaar_id"):
+			if k in client_extracted:
+				client_extracted[k] = mask_aadhaar_number(client_extracted[k])
 
 	return {
 		"success": True,
@@ -2404,57 +2334,8 @@ def confirm_document_fields(doc_type: str = None, confirmed_data: str | dict = N
 		is_perm = "PERMANENT" in upper_dt
 		if data.get("epic_no") and not target_row.doc_id:
 			target_row.doc_id = str(data["epic_no"]).strip()
-		if data.get("address"):
-			addr_clean = str(data["address"]).strip()
-			if addr_clean.lower() not in ("[not detected]", "none", "null", ""):
-				from employee_onboarding.utils.translator import translate_field
-				trans_addr = translate_field("address", addr_clean)
-				if is_perm:
-					parent_doc.permanent_address = trans_addr
-				else:
-					parent_doc.address = trans_addr
-					if parent_doc.same_as_current_address:
-						parent_doc.permanent_address = trans_addr
-				data["address"] = trans_addr
-
-		if data.get("city"):
-			city_clean = str(data["city"]).strip()
-			if city_clean.lower() not in ("[not detected]", "none", "null", ""):
-				from employee_onboarding.utils.translator import translate_field
-				trans_city = translate_field("city", city_clean)
-				if is_perm:
-					parent_doc.permanent_city = trans_city
-				else:
-					parent_doc.city = trans_city
-					if parent_doc.same_as_current_address:
-						parent_doc.permanent_city = trans_city
-				data["city"] = trans_city
-
-		if data.get("state"):
-			state_clean = str(data["state"]).strip()
-			if state_clean.lower() not in ("[not detected]", "none", "null", ""):
-				from employee_onboarding.utils.translator import translate_field
-				trans_state = translate_field("state", state_clean)
-				if is_perm:
-					parent_doc.permanent_state = trans_state
-				else:
-					parent_doc.state = trans_state
-					if parent_doc.same_as_current_address:
-						parent_doc.permanent_state = trans_state
-				data["state"] = trans_state
-
-		if data.get("zip_code"):
-			raw_pin = re.sub(r"\D", "", str(data["zip_code"]))
-			if raw_pin and len(raw_pin) == 6:
-				pin_int = int(raw_pin)
-				if is_perm:
-					parent_doc.permanent_zip_code = pin_int
-				else:
-					parent_doc.zip_code = pin_int
-					if parent_doc.same_as_current_address:
-						parent_doc.permanent_zip_code = pin_int
-				data["zip_code"] = pin_int
-				target_row.doc_id = str(pin_int)
+		from employee_onboarding.utils.translator import translate_field
+		_sync_residence_fields(parent_doc, data, is_perm, translate_field, target_row=target_row)
 
 	target_row.extraction_status = "User Confirmed"
 

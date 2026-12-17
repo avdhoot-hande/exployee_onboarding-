@@ -27,13 +27,7 @@ from employee_onboarding.api.ocr import (
 	evaluate_pan_extraction,
 	evaluate_residence_proof_extraction,
 	extract_aadhaar_english_name,
-	extract_address_lines,
-	extract_city,
-	extract_pincode,
-	extract_residence_holder_name,
-	extract_state,
 	is_ocr_document,
-	is_valid_name_candidate,
 	mask_aadhaar_number,
 	parse_and_validate_dob,
 	redact_aadhaar_sequences,
@@ -2345,7 +2339,6 @@ fAUMBAJ MAHARASHTRA 400086'''
 		self.assertTrue(ext["is_uncertain"])
 
 	def test_aadhaar_multi_orientation_ocr(self):
-		import io
 		from PIL import Image, ImageDraw
 
 		img = Image.new("RGB", (900, 600), color="white")
@@ -2619,7 +2612,6 @@ fAUMBAJ MAHARASHTRA 400086'''
 		2. Progression to Employment or other categories is blocked until identity documents are confirmed.
 		3. Editing or retrying an identity document resets its confirmation status.
 		"""
-		import re
 		app_path = frappe.get_app_path("employee_onboarding")
 		html_path = os.path.join(app_path, "www", "onboarding.html")
 		js_path = os.path.join(app_path, "public", "js", "onboarding_portal.js")
@@ -2629,15 +2621,15 @@ fAUMBAJ MAHARASHTRA 400086'''
 		with open(js_path, "r", encoding="utf-8") as f:
 			js_text = f.read()
 
-		# 1. Pane 1 footer navigation uses goToEmployment()
-		self.assertIn('id="btnNextEmployment" onclick="goToEmployment()"', html_text)
+		# 1. Unified wizard navigation uses navigateDocWizard()
+		self.assertIn('id="btnDocWizardNext" onclick="navigateDocWizard(1)"', html_text)
 
-		# 2. JS defines isIdentityConfirmed and window.goToEmployment
+		# 2. JS defines isIdentityConfirmed and navigateDocWizard
 		self.assertIn("function isIdentityConfirmed()", js_text)
-		self.assertIn("window.goToEmployment = function ()", js_text)
+		self.assertIn("async function navigateDocWizard(delta)", js_text)
 
-		# 3. switchDocCategory checks isIdentityConfirmed
-		self.assertIn('if (cat !== "identity" && !isIdentityConfirmed())', js_text)
+		# 3. navigateDocWizard blocks forward progression when mandatory step is unsatisfied
+		self.assertIn("if (delta > 0 && !isDocumentStepSatisfied(currentStep.type))", js_text)
 
 		# 4. openManualCorrection resets confirmation if previous status was 'User Confirmed'
 		self.assertIn('if (state.documents[docType].status === "User Confirmed")', js_text)
@@ -2653,21 +2645,16 @@ fAUMBAJ MAHARASHTRA 400086'''
 		2. Application submission succeeds without these documents.
 		3. Frontend UI clearly indicates (Optional) status.
 		"""
-		import re
 		app_path = frappe.get_app_path("employee_onboarding")
-		html_path = os.path.join(app_path, "www", "onboarding.html")
 		js_path = os.path.join(app_path, "public", "js", "onboarding_portal.js")
 
-		with open(html_path, "r", encoding="utf-8") as f:
-			html_text = f.read()
 		with open(js_path, "r", encoding="utf-8") as f:
 			js_text = f.read()
 
-		# UI indicators for optional categories
-		self.assertIn("Previous Employment Records (Optional)", html_text)
-		self.assertIn("Education &amp; Qualifications (Optional)", html_text)
-		self.assertIn("${empDone}/5 (Optional)", js_text)
-		self.assertIn("${eduDone} Uploaded (Optional)", js_text)
+		# UI indicators for optional steps in DOC_STEPS
+		self.assertIn('type: "AppointmentLetter", cardId: "cardAppointmentLetter", categoryKey: "catEmployment", categoryIcon: "📑", mandatory: false', js_text)
+		self.assertIn('type: "EducationCert", cardId: "cardEducationCert", categoryKey: "catEducation", categoryIcon: "🎓", mandatory: false', js_text)
+		self.assertIn('t("tagDocStepOptional")', js_text)
 
 		# Backend submission test with NO employment or education documents
 		phone = "98200" + str(random.randint(10000, 99999))
@@ -2750,7 +2737,6 @@ fAUMBAJ MAHARASHTRA 400086'''
 		3. Continue to Questionnaire button is present on Pane 4.
 		4. Questionnaire stage is gated and cannot be accessed prematurely.
 		"""
-		import re
 		app_path = frappe.get_app_path("employee_onboarding")
 		html_path = os.path.join(app_path, "www", "onboarding.html")
 		js_path = os.path.join(app_path, "public", "js", "onboarding_portal.js")
@@ -2769,8 +2755,9 @@ fAUMBAJ MAHARASHTRA 400086'''
 		self.assertNotIn('id="cardPassportPhoto3"', html_text)
 		self.assertNotIn('id="cardReferences"', html_text)
 
-		# 3. Continue to Questionnaire button on Pane 4
-		self.assertIn('id="btnContinueToQuestions" onclick="proceedToQuestions()"', html_text)
+		# 3. Wizard continue button advances via navigateDocWizard / proceedToQuestions
+		self.assertIn('id="btnDocWizardNext" onclick="navigateDocWizard(1)"', html_text)
+		self.assertIn("proceedToQuestions();", js_text)
 
 		# 4. Questionnaire stage check in showStage()
 		self.assertIn('if (stageId === "stageQuestionnaire" || stageId === "stageReview")', js_text)
@@ -2835,7 +2822,6 @@ XYZ 123 456
 		3. JS captureSnapshot crops only for identity cards; captures full natural frame for all other documents.
 		4. Torch button is available in both modes.
 		"""
-		import re
 		app_path = frappe.get_app_path("employee_onboarding")
 		css_path = os.path.join(app_path, "public", "css", "onboarding_portal.css")
 		js_path = os.path.join(app_path, "public", "js", "onboarding_portal.js")
@@ -2870,7 +2856,6 @@ XYZ 123 456
 		2. OTP buttons container uses .otp-actions-row with mobile stacking (<480px).
 		3. DigiLocker Phase 2 uses non-breaking space and nowrap styling.
 		"""
-		import re
 		app_path = frappe.get_app_path("employee_onboarding")
 		html_path = os.path.join(app_path, "www", "onboarding.html")
 		css_path = os.path.join(app_path, "public", "css", "onboarding_portal.css")
@@ -2905,9 +2890,7 @@ XYZ 123 456
 		3. cleanup_old_file_record function exists and purges previous File record safely.
 		4. OCR and non-OCR document uploads invoke cleanup_old_file_record on replacement.
 		"""
-		import inspect
-		from employee_onboarding.api.ocr import cleanup_old_file_record, upload_and_process_document
-		import re
+		from employee_onboarding.api.ocr import cleanup_old_file_record
 		app_path = frappe.get_app_path("employee_onboarding")
 		js_path = os.path.join(app_path, "public", "js", "onboarding_portal.js")
 		ocr_path = os.path.join(app_path, "api", "ocr.py")
@@ -3000,24 +2983,18 @@ XYZ 123 456
 		hi_dict = dict(re.findall(r'"([^"]+)":\s*"([^"]*)"', m_hi.group(1)))
 		en_dict = dict(re.findall(r'"([^"]+)":\s*"([^"]*)"', m_en.group(1)))
 
-		# 1. Section A: Main Page Header & Document Progress Summary
+		# 1. Section A: Main Page Header & Category Labels
 		self.assertEqual(hi_dict.get("docHeading"), "पहचान और दस्तावेज़ सत्यापन")
-		self.assertEqual(hi_dict.get("overallDocsCompletion"), "दस्तावेज़ अपलोड की कुल स्थिति")
 		self.assertEqual(hi_dict.get("catIdentity"), "पहचान संबंधी दस्तावेज़")
 		self.assertEqual(hi_dict.get("catEmployment"), "रोजगार संबंधी दस्तावेज़")
 		self.assertEqual(hi_dict.get("catEducation"), "शिक्षा और योग्यताएँ")
 		self.assertEqual(hi_dict.get("catAdditional"), "अतिरिक्त जानकारी")
-		self.assertEqual(hi_dict.get("tagRequired"), "अनिवार्य")
-		self.assertEqual(hi_dict.get("tagOptional"), "वैकल्पिक")
+		self.assertEqual(hi_dict.get("tagDocStepMandatory"), "अनिवार्य")
+		self.assertEqual(hi_dict.get("tagDocStepOptional"), "वैकल्पिक")
 		self.assertEqual(hi_dict.get("badgeUploaded"), "अपलोड हुआ")
 		self.assertEqual(hi_dict.get("badgeNotUploaded"), "अपलोड नहीं हुआ")
-		self.assertEqual(hi_dict.get("tagCompleted"), "पूर्ण")
-		self.assertEqual(hi_dict.get("tagPending"), "लंबित")
-		self.assertEqual(hi_dict.get("tagPhoto"), "फोटो")
-		self.assertEqual(hi_dict.get("tagDocsReady"), "दस्तावेज़ तैयार हैं")
 
 		# 2. Section B: Identity & Residence Documents
-		self.assertEqual(hi_dict.get("tagAutomatedOCR"), "स्वचालित OCR")
 		self.assertEqual(hi_dict.get("titlePAN"), "मूल पैन कार्ड")
 		self.assertEqual(hi_dict.get("titleAadhaar"), "मूल आधार कार्ड")
 		self.assertEqual(hi_dict.get("titleResidenceProofCurrent"), "वर्तमान निवास प्रमाण")
@@ -3025,15 +3002,6 @@ XYZ 123 456
 		self.assertEqual(hi_dict.get("labelSameAsCurrent"), "स्थायी पता वर्तमान आवासीय पते के समान है")
 		self.assertEqual(hi_dict.get("btnUploadDoc"), "दस्तावेज़ अपलोड करें")
 		self.assertEqual(hi_dict.get("btnTakePhoto"), "फोटो लें")
-		self.assertEqual(hi_dict.get("btnManualPAN"), "✏️ पैन विवरण स्वयं दर्ज करें")
-		self.assertEqual(hi_dict.get("btnManualAadhaar"), "✏️ आधार विवरण स्वयं दर्ज करें")
-		self.assertEqual(hi_dict.get("btnManualResidence"), "✏️ पता स्वयं दर्ज करें")
-		self.assertEqual(hi_dict.get("docAccepted"), "स्वीकार्य फ़ाइल प्रारूप:")
-		self.assertEqual(hi_dict.get("docMaxSize"), "अधिकतम फ़ाइल आकार: 15 MB")
-		self.assertEqual(hi_dict.get("uploadFailed"), "अपलोड विफल")
-		self.assertEqual(hi_dict.get("uploadSuccessful"), "अपलोड सफल")
-		self.assertEqual(hi_dict.get("btnReplaceDoc"), "दस्तावेज़ बदलें")
-		self.assertEqual(hi_dict.get("btnRemoveDoc"), "दस्तावेज़ हटाएं")
 		self.assertEqual(hi_dict.get("btnRetry"), "पुनः प्रयास करें")
 		self.assertEqual(hi_dict.get("fieldPANNumber"), "पैन नंबर")
 		self.assertEqual(hi_dict.get("fieldAadhaarNumber"), "आधार नंबर")
@@ -3056,34 +3024,23 @@ XYZ 123 456
 		self.assertEqual(hi_dict.get("btnReuploadRetake"), "🔄 पुनः अपलोड / पुनः खींचें")
 
 		# 3. Section C: Previous Employment Records
-		self.assertEqual(hi_dict.get("paneEmploymentTitle"), "पूर्व रोज़गार रिकॉर्ड (वैकल्पिक)")
 		self.assertEqual(hi_dict.get("titleAppointmentLetter"), "नियुक्ति पत्र")
 		self.assertEqual(hi_dict.get("titleRelievingLetter"), "कार्यमुक्ति पत्र")
-		self.assertEqual(hi_dict.get("secPaySlipsTitle"), "वेतन पर्चियां (पिछले 3 माह)")
 		self.assertEqual(hi_dict.get("titlePaySlip1"), "वेतन पर्ची — माह 1")
 		self.assertEqual(hi_dict.get("titlePaySlip2"), "वेतन पर्ची — माह 2")
 		self.assertEqual(hi_dict.get("titlePaySlip3"), "वेतन पर्ची — माह 3")
-		self.assertEqual(hi_dict.get("btnNextEmployment"), "आगे बढ़ें: रोजगार संबंधी दस्तावेज़ →")
-		self.assertEqual(hi_dict.get("btnBackIdentity"), "← पीछे: पहचान संबंधी दस्तावेज़")
-		self.assertEqual(hi_dict.get("btnNextEducation"), "आगे बढ़ें: शिक्षा और योग्यताएँ →")
 
 		# 4. Section D: Education & Qualifications
-		self.assertEqual(hi_dict.get("paneEducationTitle"), "शिक्षा और योग्यताएं (वैकल्पिक)")
 		self.assertEqual(hi_dict.get("titleEducationCert"), "शैक्षणिक प्रमाण पत्र और अंकतालिकाएं")
 		self.assertEqual(hi_dict.get("btnAddEducationCert"), "+ अतिरिक्त प्रमाण पत्र अपलोड करें")
 		self.assertEqual(hi_dict.get("certAdditionalSaved"), "✓ अतिरिक्त योग्यता सहेजी गई")
 		self.assertEqual(hi_dict.get("btnRemove"), "दस्तावेज़ हटाएं")
-		self.assertEqual(hi_dict.get("btnBackEmployment"), "← पीछे: रोजगार संबंधी दस्तावेज़")
-		self.assertEqual(hi_dict.get("btnNextAdditional"), "आगे बढ़ें: अतिरिक्त जानकारी →")
 
 		# 5. Section E: Additional Details: Photograph & Navigation
-		self.assertEqual(hi_dict.get("paneAdditionalTitle"), "अतिरिक्त विवरण: कर्मचारी का फोटो")
-		self.assertEqual(hi_dict.get("secPassportPhotoTitle"), "पासपोर्ट आकार का फोटो (1 आवश्यक)")
 		self.assertEqual(hi_dict.get("titlePassportPhoto1"), "कर्मचारी का फोटो")
-		self.assertEqual(hi_dict.get("btnBackEducation"), "← पीछे: शिक्षा और योग्यताएँ")
 		self.assertEqual(hi_dict.get("btnContinueToQuestions"), "प्रश्नावली पर आगे बढ़ें →")
 		self.assertEqual(hi_dict.get("btnContinue"), "जारी रखें")
-		self.assertEqual(hi_dict.get("btnPrevious"), "पिछला")
+		self.assertEqual(hi_dict.get("btnBack"), "पीछे")
 		self.assertEqual(hi_dict.get("btnSaveContinue"), "सहेजें और जारी रखें")
 
 		# 6. Dynamic Document Titles & Placeholders
@@ -3106,7 +3063,6 @@ XYZ 123 456
 		6. Permanent address reuse logic satisfies step 4 without duplicate document upload.
 		7. Final step continues to Questionnaire via proceedToQuestions() without accidental full submission.
 		"""
-		import json, re
 		app_path = frappe.get_app_path("employee_onboarding")
 		html_path = os.path.join(app_path, "www", "onboarding.html")
 		js_path = os.path.join(app_path, "public", "js", "onboarding_portal.js")
@@ -3151,10 +3107,10 @@ XYZ 123 456
 		self.assertIn('proceedToQuestions();', js_text)
 
 		# 6. Wizard header components exist
-		self.assertIn('id="docWizardCategoryName"', html_text)
+		self.assertIn('id="docWizardMainTitle"', html_text)
 		self.assertIn('id="docWizardStepBadge"', html_text)
 		self.assertIn('id="docWizardReqPill"', html_text)
-		self.assertIn('id="docWizardProgressBar"', html_text)
+		self.assertIn('id="docWizardMainDesc"', html_text)
 
 	def test_voice_assistance_for_every_document(self):
 		"""
@@ -3165,7 +3121,7 @@ XYZ 123 456
 		4. All 11 documents have dedicated voice_* translation keys in en, mr, hi, gu, and bn.
 		5. Speech synthesis maps to Indian language tags (en-IN, hi-IN, mr-IN, gu-IN, bn-IN).
 		"""
-		import json, re
+		import re
 		app_path = frappe.get_app_path("employee_onboarding")
 		html_path = os.path.join(app_path, "www", "onboarding.html")
 		js_path = os.path.join(app_path, "public", "js", "onboarding_portal.js")
