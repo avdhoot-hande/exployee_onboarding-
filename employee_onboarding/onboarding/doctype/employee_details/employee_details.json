@@ -19,6 +19,7 @@
   "gender",
   "selected_language",
   "employee_photo",
+  "employee_photo_preview_html",
   "section_kyc_ids",
   "pan_number",
   "column_break_kyc",
@@ -149,6 +150,11 @@
    "fieldtype": "Attach Image",
    "hidden": 1,
    "label": "Employee Photo"
+  },
+  {
+   "fieldname": "employee_photo_preview_html",
+   "fieldtype": "HTML",
+   "label": "Employee Photo Preview"
   },
   {
    "fieldname": "section_kyc_ids",

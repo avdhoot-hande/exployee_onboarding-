@@ -56,6 +56,7 @@ class TestOnboardingFlow(IntegrationTestCase):
 	def setUp(self):
 		frappe.set_user("Administrator")
 		self._orig_dev_mode = frappe.conf.get("developer_mode")
+		frappe.conf.developer_mode = 1
 		frappe.cache.delete_value("onb_rl:ip:127.0.0.1")
 		for p in ("9876500001", "9876500002", "9876500003", "9876500005", "9822001122"):
 			frappe.cache.delete_value(f"onb_rl:phone:{p}")
@@ -2629,7 +2630,7 @@ fAUMBAJ MAHARASHTRA 400086'''
 		self.assertIn("async function navigateDocWizard(delta)", js_text)
 
 		# 3. navigateDocWizard blocks forward progression when mandatory step is unsatisfied
-		self.assertIn("if (delta > 0 && !isDocumentStepSatisfied(currentStep.type))", js_text)
+		self.assertIn("if (!isDocumentStepSatisfied(currentStep.type))", js_text)
 
 		# 4. openManualCorrection resets confirmation if previous status was 'User Confirmed'
 		self.assertIn('if (state.documents[docType].status === "User Confirmed")', js_text)
