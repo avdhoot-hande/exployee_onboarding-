@@ -56,8 +56,25 @@ class TestOnboardingFlow(IntegrationTestCase):
 	def setUp(self):
 		frappe.set_user("Administrator")
 		self._orig_dev_mode = frappe.conf.get("developer_mode")
+		frappe.conf.developer_mode = 1
 		frappe.cache.delete_value("onb_rl:ip:127.0.0.1")
-		for p in ("9876500001", "9876500002", "9876500003", "9876500005", "9822001122"):
+		for p in (
+			"9876500001",
+			"9876500002",
+			"9876500003",
+			"9876500005",
+			"9822001122",
+			"9876599998",
+			"9811122233",
+			"9822222222",
+			"9822334455",
+			"9844444444",
+			"9876543219",
+			"9833445566",
+			"9844556677",
+			"9877889900",
+			"9811223344",
+		):
 			frappe.cache.delete_value(f"onb_rl:phone:{p}")
 			frappe.cache.delete_value(f"onb_otp:{p}")
 			frappe.cache.delete_value(f"onb_lock:{p}")

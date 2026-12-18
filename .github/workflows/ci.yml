@@ -75,10 +75,20 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-yarn-
 
-      - name: Install MariaDB Client
+      - name: Install MariaDB Client & OCR Dependencies
         run: |
-          sudo apt update
-          sudo apt-get install mariadb-client
+          sudo apt-get update
+          sudo apt-get install -y \
+            mariadb-client \
+            tesseract-ocr \
+            tesseract-ocr-eng \
+            tesseract-ocr-hin \
+            tesseract-ocr-mar \
+            tesseract-ocr-guj \
+            tesseract-ocr-ben \
+            poppler-utils \
+            libgl1 \
+            libglib2.0-0
 
       - name: Setup
         run: |
