@@ -38,7 +38,7 @@ use_json_request_body = True
 # ------------------
 
 # include js, css files in header of desk.html
-# app_include_css = "/assets/employee_onboarding/css/employee_onboarding.css"
+app_include_css = "/assets/employee_onboarding/css/employee_details_desk.css"
 # app_include_js = "/assets/employee_onboarding/js/employee_onboarding.js"
 
 # include js, css files in header of web template

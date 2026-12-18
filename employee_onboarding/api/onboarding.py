@@ -574,6 +574,8 @@ def submit_manual_document(doc_type: str = None, manual_fields: str | dict = Non
 	target_row.is_manually_entered = 1
 	target_row.extraction_status = "Manually Entered"
 	target_row.doc_id = doc_id
+	if doc_type.strip().lower().startswith("passportphoto") and target_row.doc:
+		draft.employee_photo = target_row.doc
 
 	# Sync manual entry fields to parent profile
 	if fields.get("name"):

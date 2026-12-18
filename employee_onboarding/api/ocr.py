@@ -1977,6 +1977,8 @@ def upload_and_process_document() -> dict:
 			target_row.extracted_data = json.dumps({"filename": filename, "file_url": file_doc.file_url, "doc_type": doc_type})
 			target_row.failure_reason = ""
 			target_row.retry_count = (target_row.retry_count or 0) + 1
+			if doc_type.lower().startswith("passportphoto"):
+				_parent_doc.employee_photo = file_doc.file_url
 			return target_row.retry_count
 
 		target_retry = _save_doc_row_with_retry(

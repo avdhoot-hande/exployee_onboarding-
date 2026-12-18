@@ -1,0 +1,565 @@
+/* Desk UI enhancements for employee_details detailed view */
+
+.emp-desk-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 3px 10px;
+	border-radius: 999px;
+	font-size: 11.5px;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.emp-desk-pill.pill-green {
+	background: #ecfdf5;
+	color: #047857;
+	border: 1px solid #a7f3d0;
+}
+
+.emp-desk-pill.pill-orange {
+	background: #fffbeb;
+	color: #b45309;
+	border: 1px solid #fde68a;
+}
+
+.emp-desk-pill.pill-blue {
+	background: #eff6ff;
+	color: #1d4ed8;
+	border: 1px solid #bfdbfe;
+}
+
+.emp-desk-pill.pill-red {
+	background: #fef2f2;
+	color: #b91c1c;
+	border: 1px solid #fecaca;
+}
+
+.emp-desk-pill.pill-gray {
+	background: var(--bg-light-gray, #f1f5f9);
+	color: var(--text-muted);
+	border: 1px solid var(--border-color);
+}
+
+/* Top-right Employee Portrait Card inside Basic & Identity tab */
+.emp-desk-photo-card-wrap {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	justify-content: flex-start;
+	gap: 8px;
+	padding-top: 4px;
+}
+
+.emp-desk-photo-frame {
+	position: relative;
+	width: 140px;
+	height: 168px;
+	border-radius: 10px;
+	overflow: hidden;
+	border: 2px solid var(--border-color);
+	background: var(--bg-light-gray, #f1f5f9);
+	box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+}
+
+.emp-desk-photo-frame.is-clickable {
+	cursor: pointer;
+	transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.emp-desk-photo-frame.is-clickable:hover {
+	transform: translateY(-2px);
+	border-color: var(--primary);
+	box-shadow: 0 8px 18px rgba(15, 23, 42, 0.14);
+}
+
+.emp-desk-photo-img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: center top;
+	display: block;
+}
+
+.emp-desk-photo-overlay {
+	position: absolute;
+	inset: 0;
+	background: rgba(15, 23, 42, 0.45);
+	color: #fff;
+	font-size: 11px;
+	font-weight: 600;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	opacity: 0;
+	transition: opacity 0.15s ease;
+}
+
+.emp-desk-photo-frame.is-clickable:hover .emp-desk-photo-overlay {
+	opacity: 1;
+}
+
+.emp-desk-photo-placeholder {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	color: var(--text-muted);
+	text-align: center;
+	padding: 8px;
+}
+
+.emp-desk-photo-initials {
+	width: 44px;
+	height: 44px;
+	border-radius: 999px;
+	background: var(--bg-gray, #e2e8f0);
+	color: var(--text-color);
+	font-weight: 700;
+	font-size: 16px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.emp-desk-photo-caption {
+	font-size: 11px;
+	font-weight: 600;
+	color: var(--text-muted);
+}
+
+/* Document Gallery */
+.emp-docs-toolbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin-bottom: 16px;
+}
+
+.emp-docs-filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.emp-filter-btn {
+	border: 1px solid var(--border-color);
+	background: var(--card-bg);
+	color: var(--text-color);
+	border-radius: 999px;
+	padding: 5px 12px;
+	font-size: 12px;
+	font-weight: 500;
+	cursor: pointer;
+	transition: all 0.12s ease;
+}
+
+.emp-filter-btn:hover {
+	background: var(--subtle-fg, #f8fafc);
+}
+
+.emp-filter-btn.active {
+	background: var(--primary);
+	border-color: var(--primary);
+	color: #fff;
+}
+
+.emp-docs-stats {
+	font-size: 12px;
+	color: var(--text-muted);
+	font-weight: 500;
+}
+
+.emp-docs-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+	gap: 14px;
+}
+
+.emp-doc-card {
+	border: 1px solid var(--border-color);
+	border-radius: 10px;
+	background: var(--card-bg);
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.emp-doc-card:hover {
+	border-color: var(--primary);
+	box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+
+.emp-doc-preview {
+	position: relative;
+	height: 156px;
+	background: var(--subtle-fg, #f8fafc);
+	border-bottom: 1px solid var(--border-color);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+}
+
+.emp-doc-preview.is-clickable {
+	cursor: pointer;
+}
+
+.emp-doc-preview img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	transition: transform 0.2s ease;
+}
+
+.emp-doc-preview.is-clickable:hover img {
+	transform: scale(1.03);
+}
+
+.emp-doc-preview-badge {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	padding: 2px 8px;
+	border-radius: 999px;
+	font-size: 10.5px;
+	font-weight: 600;
+	background: rgba(15, 23, 42, 0.72);
+	color: #fff;
+}
+
+.emp-doc-pdf-box,
+.emp-doc-empty-box {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	padding: 16px;
+	text-align: center;
+	color: var(--text-muted);
+}
+
+.emp-doc-pdf-icon {
+	font-size: 30px;
+	line-height: 1;
+}
+
+.emp-doc-file-ext {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 6px;
+	font-size: 11px;
+	font-weight: 700;
+	background: #fee2e2;
+	color: #b91c1c;
+}
+
+.emp-doc-filename {
+	font-size: 11.5px;
+	max-width: 210px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	color: var(--text-color);
+}
+
+.emp-doc-body {
+	padding: 12px 14px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	flex: 1 1 auto;
+}
+
+.emp-doc-title-row {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.emp-doc-title {
+	font-size: 13.5px;
+	font-weight: 700;
+	color: var(--heading-color, var(--text-color));
+	margin: 0;
+	cursor: pointer;
+}
+
+.emp-doc-title:hover {
+	color: var(--primary);
+}
+
+.emp-doc-cat {
+	font-size: 11px;
+	color: var(--text-muted);
+}
+
+.emp-doc-id-line {
+	font-size: 12px;
+	color: var(--text-color);
+	font-family: var(--font-stack-monospace, monospace);
+	background: var(--subtle-fg, #f8fafc);
+	padding: 3px 8px;
+	border-radius: 6px;
+	border: 1px solid var(--border-color);
+	word-break: break-all;
+}
+
+.emp-doc-badges {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+}
+
+.emp-doc-actions {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	padding: 10px 14px;
+	border-top: 1px solid var(--border-color);
+	background: var(--subtle-fg, #f8fafc);
+}
+
+.emp-doc-action-group {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+/* Professional & Checklist Cards */
+.emp-summary-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+	gap: 14px;
+}
+
+.emp-info-card {
+	border: 1px solid var(--border-color);
+	border-radius: 10px;
+	padding: 14px 16px;
+	background: var(--card-bg);
+}
+
+.emp-info-card h5 {
+	margin: 0 0 10px 0;
+	font-size: 13.5px;
+	font-weight: 700;
+	color: var(--heading-color, var(--text-color));
+}
+
+.emp-mini-doc-list {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.emp-mini-doc-item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 8px 10px;
+	border-radius: 8px;
+	border: 1px solid var(--border-color);
+	background: var(--subtle-fg, #f8fafc);
+	cursor: pointer;
+	transition: border-color 0.12s ease;
+}
+
+.emp-mini-doc-item:hover {
+	border-color: var(--primary);
+}
+
+.emp-ref-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: 10px;
+}
+
+.emp-ref-card {
+	border: 1px solid var(--border-color);
+	border-radius: 8px;
+	padding: 10px 12px;
+	background: var(--subtle-fg, #f8fafc);
+	font-size: 12.5px;
+}
+
+.emp-ref-name {
+	font-weight: 700;
+	font-size: 13px;
+	color: var(--heading-color, var(--text-color));
+}
+
+.emp-checklist-progress {
+	height: 8px;
+	background: var(--bg-light-gray, #e2e8f0);
+	border-radius: 999px;
+	overflow: hidden;
+	margin: 8px 0 14px;
+}
+
+.emp-checklist-bar {
+	height: 100%;
+	background: #10b981;
+	border-radius: 999px;
+	transition: width 0.25s ease;
+}
+
+.emp-checklist-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: 8px 14px;
+}
+
+.emp-checklist-item {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 7px 10px;
+	border-radius: 8px;
+	border: 1px solid var(--border-color);
+	background: var(--card-bg);
+	font-size: 12.5px;
+}
+
+.emp-checklist-dot {
+	width: 20px;
+	height: 20px;
+	border-radius: 999px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 11px;
+	font-weight: 700;
+	flex: 0 0 auto;
+}
+
+.emp-checklist-dot.ok {
+	background: #ecfdf5;
+	color: #047857;
+}
+
+.emp-checklist-dot.warn {
+	background: #fffbeb;
+	color: #b45309;
+}
+
+.emp-checklist-dot.err {
+	background: #fef2f2;
+	color: #b91c1c;
+}
+
+/* Modal Viewer */
+.emp-viewer-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+	gap: 16px;
+	align-items: start;
+}
+
+.emp-viewer-stage-wrap {
+	border: 1px solid var(--border-color);
+	border-radius: 10px;
+	background: #0f172a;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+}
+
+.emp-viewer-toolbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 8px 12px;
+	background: rgba(255, 255, 255, 0.06);
+	border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.emp-viewer-canvas {
+	height: 480px;
+	overflow: auto;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 16px;
+}
+
+.emp-viewer-img {
+	max-width: 100%;
+	max-height: 100%;
+	object-fit: contain;
+	transition: transform 0.18s ease;
+	border-radius: 4px;
+}
+
+.emp-viewer-pdf {
+	width: 100%;
+	height: 480px;
+	border: none;
+	background: #fff;
+}
+
+.emp-viewer-side {
+	border: 1px solid var(--border-color);
+	border-radius: 10px;
+	padding: 14px;
+	background: var(--card-bg);
+	max-height: 525px;
+	overflow-y: auto;
+}
+
+.emp-kv-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 12.5px;
+	margin-top: 8px;
+}
+
+.emp-kv-table th,
+.emp-kv-table td {
+	padding: 6px 8px;
+	border-bottom: 1px solid var(--border-color);
+	text-align: left;
+	vertical-align: top;
+}
+
+.emp-kv-table th {
+	color: var(--text-muted);
+	font-weight: 600;
+	width: 42%;
+}
+
+.emp-empty-state {
+	padding: 28px 16px;
+	text-align: center;
+	color: var(--text-muted);
+	border: 1px dashed var(--border-color);
+	border-radius: 10px;
+	background: var(--subtle-fg, #f8fafc);
+}
+
+@media (max-width: 768px) {
+	.emp-desk-photo-card-wrap {
+		align-items: flex-start;
+	}
+	.emp-viewer-layout {
+		grid-template-columns: 1fr;
+	}
+	.emp-viewer-canvas,
+	.emp-viewer-pdf {
+		height: 340px;
+	}
+}
