@@ -1784,6 +1784,7 @@ fAUMBAJ MAHARASHTRA 400086'''
 		Verifies when candidate submits responses in Marathi, the record is stored
 		in the employee_details DocType in English.
 		"""
+		frappe.conf.developer_mode = 1
 		phone = "9876543219"
 		otp = "123456"
 
